@@ -4,7 +4,7 @@ import {
   BarChart3, FileText, Activity, MapPin, Calendar, Settings2,
   ChevronDown, ChevronRight, Store, BookUser, MessageSquare,
   CheckSquare, Heart, CircleDot, Bell, Megaphone, Gift,
-  BarChart2, Clock, Brain, PieChart, Briefcase, Navigation, Radio, List,
+  BarChart2, Clock, Brain, PieChart, Briefcase, Navigation, Radio, List, Wallet,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -113,6 +113,14 @@ const NAV = [
   },
 ];
 
+// Top-level modules. CRM holds every item in NAV; Accounts is reserved for the upcoming accounts module.
+const MODULES = [
+  { id: 'crm',      label: 'CRM',      icon: Briefcase },
+  { id: 'accounts', label: 'Accounts', icon: Wallet    },
+];
+
+const getInitModule = (pathname) => (pathname.startsWith('/accounts') ? 'accounts' : 'crm');
+
 const SALES_PATHS   = ['/leads', '/instore-leads', '/pipeline', '/contacts'];
 const CUSTOMER_PATHS= ['/customer-intelligence', '/interaction-logs', '/customer-segmentation', '/marriage-purchase'];
 const ENGAGE_PATHS  = ['/engagement'];
@@ -145,6 +153,7 @@ export default function Sidebar() {
   const navigate    = useNavigate();
   const location    = useLocation();
   const [open, setOpen] = useState(() => getInitOpen(location.pathname));
+  const [module, setModule] = useState(() => getInitModule(location.pathname));
 
   const toggle = (id) => setOpen((s) => ({ ...s, [id]: !s[id] }));
 
@@ -154,6 +163,30 @@ export default function Sidebar() {
   };
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/');
+
+  // Collapsible top-level module entry (CRM, Accounts)
+  const renderModuleHeader = (m) => {
+    const expanded = module === m.id;
+    return (
+      <button
+        key={m.id}
+        onClick={() => setModule(expanded ? null : m.id)}
+        className="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150"
+        style={{
+          color:      expanded ? '#ffffff' : '#9ca3af',
+          background: expanded ? 'linear-gradient(135deg, #f72f6e, #c40f56)' : 'transparent',
+        }}
+      >
+        <span className="flex items-center gap-2.5">
+          <m.icon className="w-4 h-4 shrink-0" />
+          {m.label}
+        </span>
+        {expanded
+          ? <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+          : <ChevronRight className="w-3.5 h-3.5 opacity-50" />}
+      </button>
+    );
+  };
 
   const visible = NAV
     .filter((item) => item.id === 'masters' || item.roles?.includes(user?.role))
@@ -176,6 +209,9 @@ export default function Sidebar() {
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
+        {renderModuleHeader(MODULES[0])}
+        {module === 'crm' && (
+        <div className="ml-3 pl-2 space-y-0.5 border-l" style={{ borderColor: 'rgba(247,47,110,0.2)' }}>
         {visible.map((item) => {
 
           if (item.children) {
@@ -248,6 +284,15 @@ export default function Sidebar() {
             </button>
           );
         })}
+        </div>
+        )}
+
+        {renderModuleHeader(MODULES[1])}
+        {module === 'accounts' && (
+          <p className="ml-3 pl-5 py-2 text-[11px] border-l" style={{ color: '#6b7280', borderColor: 'rgba(247,47,110,0.2)' }}>
+            Coming soon
+          </p>
+        )}
       </nav>
 
       {/* User info */}
