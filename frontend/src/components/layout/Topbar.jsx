@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { LogOut, Building2, GitBranch, Bell, Menu } from 'lucide-react';
+import { LogOut, Building2, GitBranch, Bell, Menu, DatabaseBackup } from 'lucide-react';
+import { useTabs } from '../../context/TabContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useGlobalFilter } from '../../context/GlobalFilterContext.jsx';
 
@@ -11,7 +12,14 @@ export default function Topbar({ onMenu }) {
   const navigate = useNavigate();
   const { companies, branches, companyId, branchId, setCompanyId, setBranchId } = useGlobalFilter();
 
+  const { openTab } = useTabs();
+
   const handleLogout = () => { logout(); navigate('/login'); };
+
+  const openBackup = () => {
+    openTab({ id: 'backup', label: 'Data Backup', path: '/masters/backup' });
+    navigate('/masters/backup');
+  };
 
   const roleLabel = { ADMIN: 'Administrator', MANAGER: 'Branch Manager', SALES: 'Sales Executive' };
 
@@ -52,6 +60,14 @@ export default function Topbar({ onMenu }) {
 
       {/* Right */}
       <div className="flex items-center gap-2 sm:gap-3 ml-auto shrink-0">
+        {/* Data backup (Admin only) */}
+        {user?.role === 'ADMIN' && (
+          <button onClick={openBackup} title="Data Backup" aria-label="Data Backup"
+            className="flex w-9 h-9 rounded-xl bg-gray-50 border border-gray-200 items-center justify-center hover:bg-brand-50 hover:border-brand-200 text-gray-500 hover:text-brand-600 transition-colors">
+            <DatabaseBackup className="w-4 h-4" />
+          </button>
+        )}
+
         {/* Notification bell (hidden on phones to save space) */}
         <button className="hidden sm:flex relative w-9 h-9 rounded-xl bg-gray-50 border border-gray-200 items-center justify-center hover:bg-gray-100 transition-colors">
           <Bell className="w-4 h-4 text-gray-500" />
