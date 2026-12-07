@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { X, UserCheck } from 'lucide-react';
 
-const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white';
+const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white';
 
 // Convert a lead to a customer and record the bill (invoice) details
 export default function ConvertCustomerModal({ open, lead, onConvert, onClose }) {
@@ -39,7 +39,7 @@ export default function ConvertCustomerModal({ open, lead, onConvert, onClose })
       <div role="dialog" aria-label="Convert to Customer" className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between px-6 pt-5 pb-3 border-b border-gray-100">
           <div>
-            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2"><UserCheck className="w-5 h-5 text-pink-500" /> Convert to Customer</h2>
+            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2"><UserCheck className="w-5 h-5 text-brand-500" /> Convert to Customer</h2>
             <p className="text-xs text-gray-400 mt-0.5">{lead.firstName} {lead.lastName}</p>
           </div>
           <button onClick={() => onClose(false)} aria-label="Close" className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400"><X className="w-4 h-4" /></button>
@@ -59,7 +59,7 @@ export default function ConvertCustomerModal({ open, lead, onConvert, onClose })
           {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
           <div className="flex justify-end gap-3 pt-1">
             <button type="button" onClick={() => onClose(false)} className="px-5 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Cancel</button>
-            <button disabled={saving} className="px-6 py-2 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold disabled:opacity-60">
+            <button disabled={saving} className="px-6 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-60">
               {saving ? 'Converting…' : 'Convert'}
             </button>
           </div>

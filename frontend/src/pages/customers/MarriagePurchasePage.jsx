@@ -13,7 +13,7 @@ const STATUS_STYLE = {
   COMPLETED: 'text-emerald-700 bg-emerald-50 border-emerald-200',
 };
 const STATUS_LABEL = { PENDING: 'Pending', ASSIGNED: 'Assigned', COMPLETED: 'Completed' };
-const I = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white';
+const I = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white';
 const L = 'block text-[10px] font-semibold text-gray-500 tracking-widest mb-1.5';
 
 export default function MarriagePurchasePage() {
@@ -60,7 +60,7 @@ export default function MarriagePurchasePage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <Heart className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -78,7 +78,7 @@ export default function MarriagePurchasePage() {
               <p className="text-[10px] text-gray-400 leading-none tracking-wide">TOTAL PURCHASES</p>
               <p className="text-lg font-bold text-gray-900 leading-tight text-right font-mono">{total}</p>
             </div>
-            <Heart className="w-4 h-4 text-pink-300" />
+            <Heart className="w-4 h-4 text-brand-300" />
           </div>
           <div className="flex rounded-lg border border-gray-200 p-0.5">
             <button onClick={() => setLayout('card')} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold ${layout === 'card' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}><Grid className="w-3.5 h-3.5" /> Card</button>
@@ -90,7 +90,7 @@ export default function MarriagePurchasePage() {
 
       {/* Summary cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <SumCard label="Total Bridal Purchases" value={summary.total}     hint="Purchased customers"      icon={Heart}       iconClass="text-pink-400" />
+        <SumCard label="Total Bridal Purchases" value={summary.total}     hint="Purchased customers"      icon={Heart}       iconClass="text-brand-400" />
         <SumCard label="Pending Actions"        value={summary.pending}   hint="Representatives to assign" icon={Clock}       iconClass="text-amber-400" valueClass="text-amber-600" />
         <SumCard label="Completed Attendance"   value={summary.completed} hint="Attended by company"       icon={CheckCircle2} iconClass="text-emerald-400" valueClass="text-emerald-600" />
       </div>
@@ -127,8 +127,8 @@ export default function MarriagePurchasePage() {
       {/* Empty state */}
       {!loading && items.length === 0 && (
         <div className="bg-white border border-gray-200 rounded-2xl flex flex-col items-center justify-center py-20 gap-3">
-          <div className="w-14 h-14 rounded-2xl bg-pink-50 flex items-center justify-center">
-            <Heart className="w-6 h-6 text-pink-300" />
+          <div className="w-14 h-14 rounded-2xl bg-brand-50 flex items-center justify-center">
+            <Heart className="w-6 h-6 text-brand-300" />
           </div>
           <p className="text-sm font-semibold text-gray-800">No Marriage Purchases Found</p>
           <p className="text-xs text-blue-500">No bridal clients matching the selected criteria</p>
@@ -191,7 +191,7 @@ export default function MarriagePurchasePage() {
                 <div><p className="text-[9px] font-semibold text-gray-400 tracking-widest">AMOUNT</p><p className="font-semibold text-gray-900 mt-0.5">{r.amount > 0 ? inr(r.amount) : '—'}</p></div>
                 <div><p className="text-[9px] font-semibold text-gray-400 tracking-widest">ATTENDEE</p><p className="text-gray-700 mt-0.5">{r.attendee || 'Not assigned'}</p></div>
               </div>
-              <button onClick={() => setAssigning(r)} className="w-full py-1.5 rounded-lg bg-pink-50 text-pink-600 text-xs font-semibold hover:bg-pink-100 border border-pink-200">
+              <button onClick={() => setAssigning(r)} className="w-full py-1.5 rounded-lg bg-brand-50 text-brand-600 text-xs font-semibold hover:bg-brand-100 border border-brand-200">
                 {r.attendeeId ? 'Reassign Attendee' : 'Assign Attendee'}
               </button>
             </div>
@@ -247,14 +247,14 @@ function AssignModal({ contact, staff, onClose, onAssign }) {
         <form onSubmit={submit} className="px-6 py-5 space-y-4">
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1.5">Select Representative</label>
-            <select value={userId} onChange={(e) => setUserId(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+            <select value={userId} onChange={(e) => setUserId(e.target.value)} className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400">
               <option value="">Unassigned</option>
               {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </div>
           <div className="flex gap-3">
             <button type="button" onClick={onClose} className="flex-1 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Cancel</button>
-            <button disabled={saving} className="flex-1 py-2.5 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold disabled:opacity-60">
+            <button disabled={saving} className="flex-1 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-60">
               {saving ? 'Saving…' : 'Assign'}
             </button>
           </div>

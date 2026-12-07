@@ -144,7 +144,7 @@ export default function InstoreLeadsPage() {
       <div className="bg-white border-b border-gray-200 px-6 py-4">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-pink-500 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center shrink-0">
               <Store className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -179,7 +179,7 @@ export default function InstoreLeadsPage() {
             </button>
             <button
               onClick={() => { setEditing(null); setFormOpen(true); }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-sm font-medium transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium transition-colors"
             >
               <Plus className="w-4 h-4" /> New Instore Lead
             </button>
@@ -225,8 +225,8 @@ export default function InstoreLeadsPage() {
                   <tr key={lead.id} className="border-b border-gray-100 hover:bg-gray-50/70 align-top">
 
                     <td className="px-4 py-4">
-                      <p className="text-[10px] text-pink-500 font-medium">{fmt(lead.createdAt)}</p>
-                      <button onClick={() => navigate(`/leads/${lead.id}`)} className="text-sm font-semibold text-gray-900 hover:text-pink-600 text-left uppercase">
+                      <p className="text-[10px] text-brand-500 font-medium">{fmt(lead.createdAt)}</p>
+                      <button onClick={() => navigate(`/leads/${lead.id}`)} className="text-sm font-semibold text-gray-900 hover:text-brand-600 text-left uppercase">
                         {name}
                       </button>
                     </td>
@@ -285,7 +285,7 @@ export default function InstoreLeadsPage() {
                     <td className="px-4 py-4">
                       {lead.assignedTo ? (
                         <span className="flex items-center gap-2 text-xs text-gray-700 whitespace-nowrap">
-                          <span className="w-6 h-6 rounded-full bg-pink-100 text-pink-600 text-[10px] font-bold flex items-center justify-center shrink-0">
+                          <span className="w-6 h-6 rounded-full bg-brand-100 text-brand-600 text-[10px] font-bold flex items-center justify-center shrink-0">
                             {lead.assignedTo.name[0]}
                           </span>
                           {lead.assignedTo.name}
@@ -296,7 +296,7 @@ export default function InstoreLeadsPage() {
                     <td className="px-4 py-4">
                       <div className="flex items-center gap-1">
                         {(!lead.isWon && !lead.isLost) && (
-                          <button onClick={() => setStageModal(lead)} className="p-1.5 rounded-md text-pink-500 hover:bg-pink-50"><ArrowRight className="w-4 h-4" /></button>
+                          <button onClick={() => setStageModal(lead)} className="p-1.5 rounded-md text-brand-500 hover:bg-brand-50"><ArrowRight className="w-4 h-4" /></button>
                         )}
                         <button onClick={(e) => openMenu(e, lead)} className="p-1.5 rounded-md text-gray-500 hover:bg-gray-100"><MoreVertical className="w-4 h-4" /></button>
                       </div>
@@ -355,7 +355,7 @@ export default function InstoreLeadsPage() {
 function CopyBtn({ done, onClick }) {
   return (
     <button type="button" onClick={onClick} title="Copy number"
-      className="p-0.5 rounded text-gray-300 hover:text-pink-500 hover:bg-gray-100">
+      className="p-0.5 rounded text-gray-300 hover:text-brand-500 hover:bg-gray-100">
       {done ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
     </button>
   );

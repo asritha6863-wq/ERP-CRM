@@ -100,7 +100,7 @@ export default function Dashboard() {
               key={p}
               onClick={() => setPeriod(p)}
               className={`px-3 py-1 text-xs font-semibold rounded-lg transition-colors ${
-                period === p ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-100'
+                period === p ? 'bg-brand-600 text-white' : 'text-gray-500 hover:bg-gray-100'
               }`}
             >
               {p}
@@ -113,7 +113,7 @@ export default function Dashboard() {
         <div className="rounded-lg border border-red-200 bg-red-50 text-red-700 text-sm px-4 py-3">{error}</div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <KpiCard
           title="Total Pipeline" icon={IndianRupee} colorClass="bg-indigo-500" loading={loading && !crm}
           value={crm ? lakh(crm.totalPipeline) : null}
@@ -221,7 +221,7 @@ export default function Dashboard() {
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${(v / 100000).toFixed(0)}L`} />
                 <Tooltip formatter={(v) => inr(v)} />
-                <Line type="monotone" dataKey="value" stroke="#6366f1" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="value" stroke="#2563eb" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </ChartCard>
@@ -253,7 +253,7 @@ export default function Dashboard() {
               <XAxis dataKey="stage" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${(v / 100000).toFixed(0)}L`} />
               <Tooltip formatter={(v) => inr(v)} />
-              <Bar dataKey="value" fill="#6366f1" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="value" fill="#2563eb" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -289,7 +289,7 @@ function WorkPanel({ icon: Icon, title, subtitle, count, onViewAll, loading, emp
     <div className="bg-white rounded-xl border border-gray-200 p-5">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gray-900 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center">
             <Icon className="w-4 h-4 text-white" />
           </div>
           <div>
@@ -300,10 +300,10 @@ function WorkPanel({ icon: Icon, title, subtitle, count, onViewAll, loading, emp
             <p className="text-xs text-gray-500">{subtitle}</p>
           </div>
         </div>
-        <button onClick={onViewAll} className="text-xs font-semibold text-pink-600 hover:text-pink-700 shrink-0">View all</button>
+        <button onClick={onViewAll} className="text-xs font-semibold text-brand-600 hover:text-brand-700 shrink-0">View all</button>
       </div>
       {loading && empty ? (
-        <p className="text-sm text-gray-400 py-8 text-center">Loading�</p>
+        <p className="text-sm text-gray-400 py-8 text-center">…</p>
       ) : empty ? (
         <p className="text-sm text-gray-400 py-8 text-center">{emptyText}</p>
       ) : (

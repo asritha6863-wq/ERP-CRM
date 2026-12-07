@@ -268,18 +268,18 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
                 <div key={s.number} className="flex items-center flex-1 last:flex-none">
                   <div className="flex flex-col items-center gap-1">
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
-                      done   ? 'bg-pink-500 text-white' :
-                      active ? 'border-2 border-pink-500 text-pink-500' :
+                      done   ? 'bg-brand-600 text-white' :
+                      active ? 'border-2 border-brand-500 text-brand-500' :
                                'border-2 border-gray-300 text-gray-400'
                     }`}>
                       {done ? <Check className="w-4 h-4" /> : s.number}
                     </div>
-                    <span className={`text-xs font-medium ${active ? 'text-pink-500' : done ? 'text-gray-600' : 'text-gray-400'}`}>
+                    <span className={`text-xs font-medium ${active ? 'text-brand-500' : done ? 'text-gray-600' : 'text-gray-400'}`}>
                       {s.label}
                     </span>
                   </div>
                   {i < STEPS.length - 1 && (
-                    <div className={`flex-1 h-0.5 mb-5 mx-2 ${done ? 'bg-pink-500' : 'bg-gray-200'}`} />
+                    <div className={`flex-1 h-0.5 mb-5 mx-2 ${done ? 'bg-brand-500' : 'bg-gray-200'}`} />
                   )}
                 </div>
               );
@@ -303,7 +303,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
                 <button
                   type="button"
                   onClick={() => set('selectExisting', !form.selectExisting)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${form.selectExisting ? 'bg-pink-500' : 'bg-gray-300'}`}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${form.selectExisting ? 'bg-brand-500' : 'bg-gray-300'}`}
                 >
                   <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${form.selectExisting ? 'translate-x-6' : 'translate-x-1'}`} />
                 </button>
@@ -388,7 +388,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
                     <button
                       type="button"
                       onClick={() => set('dnf', !form.dnf)}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${form.dnf ? 'bg-pink-500' : 'bg-gray-300'}`}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${form.dnf ? 'bg-brand-500' : 'bg-gray-300'}`}
                     >
                       <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${form.dnf ? 'translate-x-6' : 'translate-x-1'}`} />
                     </button>
@@ -540,7 +540,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
           {step < STEPS.length ? (
             <button
               onClick={handleNext}
-              className="flex items-center gap-1.5 bg-pink-500 hover:bg-pink-600 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors"
+              className="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors"
             >
               Next Step
               <ChevronRight className="w-4 h-4" />
@@ -549,7 +549,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
             <button
               onClick={handleCreate}
               disabled={saving}
-              className="flex items-center gap-1.5 bg-pink-500 hover:bg-pink-600 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors disabled:opacity-60"
+              className="flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors disabled:opacity-60"
             >
               <Check className="w-4 h-4" />
               {saving ? 'Saving…' : 'Create Lead'}
@@ -590,5 +590,5 @@ function MasterSelect({ value, onChange, options, placeholder }) {
 }
 
 // INPUT_BASE has no width so it can be combined with fixed/flex widths; INPUT is full width
-const INPUT_BASE = 'rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 bg-white';
+const INPUT_BASE = 'rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 bg-white';
 const INPUT = `w-full ${INPUT_BASE}`;

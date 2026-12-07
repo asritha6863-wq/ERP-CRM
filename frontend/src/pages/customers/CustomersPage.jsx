@@ -66,7 +66,7 @@ export default function CustomersPage() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <UserCheck className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -83,7 +83,7 @@ export default function CustomersPage() {
             <p className="text-lg font-bold text-gray-900 leading-tight text-right font-mono">{result.total.toLocaleString('en-IN')}</p>
           </div>
           <button onClick={() => setImportOpen(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 text-sm text-gray-600">Import</button>
-          <button onClick={() => setFormOpen(true)} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium">
+          <button onClick={() => setFormOpen(true)} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium">
             <Plus className="w-4 h-4" /> New Customer
           </button>
         </div>
@@ -93,7 +93,7 @@ export default function CustomersPage() {
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search name, phone, email, city…"
-            aria-label="Search customers" className="pl-9 pr-3 py-2 w-72 rounded-lg border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-pink-400" />
+            aria-label="Search customers" className="pl-9 pr-3 py-2 w-72 rounded-lg border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
         </div>
         <select value={filters.typeId} onChange={setFilter('typeId')} className={SELECT} aria-label="Customer type">
           <option value="">All Types</option>
@@ -160,5 +160,5 @@ export default function CustomersPage() {
   );
 }
 
-const SELECT = 'rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-pink-400';
+const SELECT = 'rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-brand-400';
 

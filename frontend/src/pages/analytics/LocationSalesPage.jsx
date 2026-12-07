@@ -131,7 +131,7 @@ export default function LocationSalesPage() {
                     key={id}
                     onClick={() => setTab(id)}
                     className={`pb-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
-                      tab === id ? 'text-pink-600 border-pink-500' : 'text-gray-500 border-transparent hover:text-gray-700'
+                      tab === id ? 'text-brand-600 border-brand-500' : 'text-gray-500 border-transparent hover:text-gray-700'
                     }`}
                   >
                     {label}
@@ -140,7 +140,7 @@ export default function LocationSalesPage() {
               </div>
               <button
                 onClick={exportCurrent}
-                className="mb-3 flex items-center gap-1.5 px-4 py-2 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-xs font-semibold transition-colors"
+                className="mb-3 flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition-colors"
               >
                 <Download className="w-3.5 h-3.5" /> Export current view
               </button>
@@ -196,7 +196,7 @@ function Panel({ title, icon: Icon, onExport, children }) {
     <section className="bg-white border border-gray-200 rounded-2xl p-5">
       <div className="flex items-center justify-between mb-4">
         <h2 className="flex items-center gap-2 text-sm font-bold text-gray-900">
-          <Icon className="w-4 h-4 text-pink-500" /> {title}
+          <Icon className="w-4 h-4 text-brand-500" /> {title}
         </h2>
         <button onClick={onExport} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs text-gray-600 hover:bg-gray-50">
           <Download className="w-3.5 h-3.5" /> Export

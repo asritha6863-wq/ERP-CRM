@@ -59,7 +59,7 @@ export default function CampaignManagerPage() {
       {/* Header */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <Send className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -91,7 +91,7 @@ export default function CampaignManagerPage() {
           {canCreate && (
             <button
               onClick={() => setModalOpen(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium transition-colors"
             >
               <Plus className="w-4 h-4" /> New Campaign
             </button>
@@ -191,7 +191,7 @@ function CampaignModal({ open, onClose, onSaved }) {
         <div className="flex items-start justify-between px-8 pt-7 pb-4 bg-gray-50 rounded-t-3xl">
           <div>
             <h2 className="text-2xl font-bold text-gray-900">New Campaign</h2>
-            <p className="text-[11px] font-bold text-pink-500 tracking-widest uppercase mt-1">Design a new marketing engagement</p>
+            <p className="text-[11px] font-bold text-brand-500 tracking-widest uppercase mt-1">Design a new marketing engagement</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-gray-500 hover:text-gray-800">
             <X className="w-4 h-4" />
@@ -231,7 +231,7 @@ function CampaignModal({ open, onClose, onSaved }) {
           <button
             type="submit"
             disabled={saving}
-            className="w-full rounded-2xl bg-gradient-to-r from-pink-500 to-pink-700 hover:from-pink-600 hover:to-pink-800 text-white text-sm font-bold tracking-[0.25em] uppercase py-4 shadow-lg shadow-pink-200 transition-colors disabled:opacity-60"
+            className="w-full rounded-2xl bg-gradient-to-r from-brand-500 to-brand-700 hover:from-brand-600 hover:to-brand-800 text-white text-sm font-bold tracking-[0.25em] uppercase py-4 shadow-lg shadow-brand-200 transition-colors disabled:opacity-60"
           >
             {saving ? 'Saving…' : 'Launch Campaign'}
           </button>
@@ -250,4 +250,4 @@ function Field({ label, children }) {
   );
 }
 
-const INPUT = 'w-full rounded-2xl border border-gray-100 bg-gray-50 px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white';
+const INPUT = 'w-full rounded-2xl border border-gray-100 bg-gray-50 px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white';

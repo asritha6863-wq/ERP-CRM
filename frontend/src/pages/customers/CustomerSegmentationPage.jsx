@@ -21,13 +21,13 @@ const TAG_COLOR = {
   'ACQUISITION':   'text-blue-600 bg-blue-50 border-blue-200',
   'DORMANT':       'text-gray-500 bg-gray-100 border-gray-200',
   'FOLLOW-UP':     'text-orange-600 bg-orange-50 border-orange-200',
-  'OCCASION':      'text-pink-600 bg-pink-50 border-pink-200',
+  'OCCASION':      'text-brand-600 bg-brand-50 border-brand-200',
   'EXCHANGE':      'text-teal-600 bg-teal-50 border-teal-200',
   'CREDIT LEDGER': 'text-red-600 bg-red-50 border-red-200',
   'ACTIVE':        'text-emerald-700 bg-emerald-50 border-emerald-200',
 };
 
-const I = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white';
+const I = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white';
 const L = 'block text-xs font-medium text-gray-600 mb-1.5';
 
 export default function CustomerSegmentationPage() {
@@ -65,7 +65,7 @@ export default function CustomerSegmentationPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <CircleDot className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -79,7 +79,7 @@ export default function CustomerSegmentationPage() {
         <div className="flex items-center gap-2">
           <button className="p-2 rounded-lg border border-gray-200 text-gray-400"><Maximize2 className="w-4 h-4" /></button>
           <button onClick={() => { setPreload(null); setModalOpen(true); }}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium">
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium">
             <Plus className="w-4 h-4" /> New Segment
           </button>
         </div>
@@ -226,7 +226,7 @@ function SegmentModal({ preload, lookups, onClose, onSaved }) {
           <div className="border border-gray-200 rounded-xl p-4 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-xs font-bold text-gray-700 tracking-widest uppercase">
-                <Filter className="w-4 h-4 text-pink-500" /> Segment Conditions &amp; Criteria
+                <Filter className="w-4 h-4 text-brand-500" /> Segment Conditions &amp; Criteria
               </h3>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-gray-500">MATCH:</span>
@@ -316,7 +316,7 @@ function SegmentModal({ preload, lookups, onClose, onSaved }) {
 
           <div className="grid grid-cols-2 gap-3 pt-1">
             <button type="button" onClick={onClose} className="py-3 rounded-xl border-2 border-gray-200 text-sm font-bold text-gray-600 hover:bg-gray-50">Cancel</button>
-            <button disabled={saving} className="py-3 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-sm font-bold disabled:opacity-60">
+            <button disabled={saving} className="py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold disabled:opacity-60">
               {saving ? 'Saving…' : 'Create Segment'}
             </button>
           </div>

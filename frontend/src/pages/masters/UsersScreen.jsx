@@ -12,7 +12,7 @@ const ROLE_META = {
   SALES:   { label: 'Sales',   desc: 'Basic access to leads and tasks only.',                          color: 'bg-teal-100 text-teal-700 border-teal-200',     icon: User },
 };
 
-const IN = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white transition';
+const IN = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition';
 const LB = 'block text-xs font-semibold text-gray-600 mb-1.5';
 
 const EMPTY = { name: '', email: '', password: '', role: 'SALES', branchId: '', dateOfBirth: '', customAccess: false, permissions: [] };
@@ -51,7 +51,7 @@ function PermissionPicker({ permissions, onChange }) {
       <div className="flex items-center justify-between bg-gray-50 border-b border-gray-200 px-3 py-2">
         <span className="text-xs font-semibold text-gray-700">{count} / {total} sections selected</span>
         <div className="flex gap-3 text-xs">
-          <button type="button" className="text-pink-600 font-medium hover:underline"
+          <button type="button" className="text-brand-600 font-medium hover:underline"
             onClick={() => onChange([...ALL_ACCESS_IDS])}>All</button>
           <button type="button" className="text-gray-400 hover:underline"
             onClick={() => onChange([])}>None</button>
@@ -70,7 +70,7 @@ function PermissionPicker({ permissions, onChange }) {
               {/* Section header */}
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input type="checkbox"
-                  className="accent-pink-500 w-4 h-4"
+                  className="accent-brand-500 w-4 h-4"
                   checked={n === ids.length}
                   ref={(el) => { if (el) el.indeterminate = n > 0 && n < ids.length; }}
                   onChange={() => togglePerm(ids)} />
@@ -88,7 +88,7 @@ function PermissionPicker({ permissions, onChange }) {
                   {sec.children.map((c) => (
                     <label key={c.id} className="flex items-center gap-2 cursor-pointer select-none">
                       <input type="checkbox"
-                        className="accent-pink-500 w-3.5 h-3.5"
+                        className="accent-brand-500 w-3.5 h-3.5"
                         checked={permissions.includes(c.id)}
                         onChange={() => togglePerm([c.id])} />
                       <span className="text-xs text-gray-600">{c.label}</span>
@@ -158,7 +158,7 @@ export default function UsersScreen() {
 
       {/* Search */}
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or email…"
-        className="w-full max-w-sm rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400" />
+        className="w-full max-w-sm rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
 
       {error && <div className="bg-red-50 text-red-600 text-sm rounded-lg px-4 py-3 border border-red-200">{error}</div>}
 
@@ -202,7 +202,7 @@ export default function UsersScreen() {
                     </span>
                   )}
                   {permsCount !== null ? (
-                    <span className="flex items-center gap-1 bg-pink-50 border border-pink-200 text-pink-600 rounded-md px-2 py-0.5">
+                    <span className="flex items-center gap-1 bg-brand-50 border border-brand-200 text-brand-600 rounded-md px-2 py-0.5">
                       {permsCount} sections
                     </span>
                   ) : (
@@ -325,7 +325,7 @@ export default function UsersScreen() {
                         ? ALL_ACCESS_IDS.filter((i) => !MASTER_IDS.includes(i))
                         : f.permissions,
                     }))}
-                      className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${form.customAccess ? 'bg-pink-500' : 'bg-gray-200'}`}>
+                      className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${form.customAccess ? 'bg-brand-500' : 'bg-gray-200'}`}>
                       <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${form.customAccess ? 'translate-x-5' : ''}`} />
                     </div>
                   </label>
@@ -339,7 +339,7 @@ export default function UsersScreen() {
             <div className="sticky bottom-0 bg-white border-t border-gray-100 px-6 py-4 flex justify-end gap-3">
               <button onClick={closeDrawer} className="px-5 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Cancel</button>
               <button onClick={handleSave} disabled={saving}
-                className="px-7 py-2 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold disabled:opacity-60 transition">
+                className="px-7 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-60 transition">
                 {saving ? 'Saving…' : drawer.mode === 'edit' ? 'Save Changes' : 'Create User'}
               </button>
             </div>

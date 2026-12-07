@@ -64,7 +64,7 @@ export default function CustomerProfilePage() {
       {/* Profile card */}
       <section className="bg-white border border-gray-200 rounded-2xl p-5 flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gray-900 text-white text-xl font-bold flex items-center justify-center shrink-0">
+          <div className="w-14 h-14 rounded-2xl bg-brand-600 text-white text-xl font-bold flex items-center justify-center shrink-0">
             {(c.firstName?.[0] || '?').toUpperCase()}
           </div>
           <div>
@@ -85,7 +85,7 @@ export default function CustomerProfilePage() {
           </div>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => setVisitOpen(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold"><Plus className="w-3.5 h-3.5" /> Log Visit</button>
+          <button onClick={() => setVisitOpen(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold"><Plus className="w-3.5 h-3.5" /> Log Visit</button>
           <button onClick={() => setEditOpen(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50"><Pencil className="w-3.5 h-3.5" /> Edit</button>
         </div>
       </section>
@@ -104,7 +104,7 @@ export default function CustomerProfilePage() {
         <div className="flex gap-1 px-3 pt-3 border-b border-gray-100 overflow-x-auto" role="tablist">
           {TABS.map(([key, label]) => (
             <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-              className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px whitespace-nowrap ${tab === key ? 'text-pink-600 border-pink-500' : 'text-gray-500 border-transparent hover:text-gray-700'}`}>
+              className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px whitespace-nowrap ${tab === key ? 'text-brand-600 border-brand-500' : 'text-gray-500 border-transparent hover:text-gray-700'}`}>
               {label} <span className="text-[10px] text-gray-400 ml-1">{counts[key]}</span>
             </button>
           ))}
@@ -201,7 +201,7 @@ function VisitModal({ open, leads, customerId, onClose, onSaved }) {
           {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={onClose} className="px-5 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Cancel</button>
-            <button disabled={saving} className="px-6 py-2 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold disabled:opacity-60">{saving ? 'Saving…' : 'Save Visit'}</button>
+            <button disabled={saving} className="px-6 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-60">{saving ? 'Saving…' : 'Save Visit'}</button>
           </div>
         </form>
       </div>
@@ -230,4 +230,4 @@ function Tile({ label, value, valueClass = 'text-gray-900' }) {
   );
 }
 const LABEL = 'block text-[10px] font-semibold text-gray-500 tracking-widest mb-1.5';
-const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white';
+const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white';

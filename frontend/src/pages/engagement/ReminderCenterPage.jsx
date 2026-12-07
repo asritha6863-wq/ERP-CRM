@@ -50,7 +50,7 @@ export default function ReminderCenterPage() {
       {/* Header */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <Bell className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -93,7 +93,7 @@ export default function ReminderCenterPage() {
 
           <button
             onClick={() => setModalOpen(true)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium transition-colors"
           >
             <Plus className="w-4 h-4" /> New Reminder
           </button>
@@ -225,7 +225,7 @@ export default function ReminderCenterPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button onClick={() => toggleStatus(r)} className="text-xs text-gray-500 hover:text-pink-600">
+                      <button onClick={() => toggleStatus(r)} className="text-xs text-gray-500 hover:text-brand-600">
                         {done ? 'Re-open' : 'Complete'}
                       </button>
                     </td>
@@ -328,7 +328,7 @@ function ReminderModal({ open, onClose, staff, onSaved }) {
           <button
             type="submit"
             disabled={saving}
-            className="w-full rounded-2xl bg-pink-500 hover:bg-pink-600 text-white text-sm font-bold tracking-[0.25em] uppercase py-4 shadow-lg shadow-pink-200 transition-colors disabled:opacity-60"
+            className="w-full rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold tracking-[0.25em] uppercase py-4 shadow-lg shadow-brand-200 transition-colors disabled:opacity-60"
           >
             {saving ? 'Saving…' : 'Activate Reminder'}
           </button>
@@ -356,5 +356,5 @@ function ModalField({ label, children }) {
   );
 }
 
-const INPUT       = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400';
-const MODAL_INPUT = 'w-full rounded-2xl border border-gray-100 bg-gray-50 px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white';
+const INPUT       = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400';
+const MODAL_INPUT = 'w-full rounded-2xl border border-gray-100 bg-gray-50 px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white';

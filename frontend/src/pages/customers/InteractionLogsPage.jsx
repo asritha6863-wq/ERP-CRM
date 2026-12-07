@@ -26,7 +26,7 @@ const CHANNEL_COLOR = {
 
 const dmy = (s) => (s ? String(s).slice(0, 10).split('-').reverse().join('/') : '—');
 const L   = 'block text-[10px] font-semibold text-gray-600 tracking-widest mb-1.5 uppercase';
-const I   = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white';
+const I   = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white';
 
 export default function InteractionLogsPage() {
   const { lookups } = useLookups();
@@ -65,7 +65,7 @@ export default function InteractionLogsPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <MessageSquare className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -91,7 +91,7 @@ export default function InteractionLogsPage() {
           </div>
           <button className="p-2 rounded-lg border border-gray-200 text-gray-400"><Maximize2 className="w-4 h-4" /></button>
           <button onClick={() => setModalOpen(true)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium">
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium">
             <Plus className="w-4 h-4" /> Log Interaction
           </button>
         </div>
@@ -294,7 +294,7 @@ function LogModal({ lookups, onClose, onSaved }) {
               <input value={form.contactId ? (cSearch || 'Customer selected') : cSearch}
                 onChange={(e) => { setCSearch(e.target.value); if (form.contactId) setForm((f) => ({ ...f, contactId: '' })); }}
                 placeholder="Select Customer"
-                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400" />
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
               {form.contactId && (
                 <button type="button" onClick={() => { setForm((f) => ({ ...f, contactId: '' })); setCSearch(''); }}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X className="w-4 h-4" /></button>
@@ -317,13 +317,13 @@ function LogModal({ lookups, onClose, onSaved }) {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={L}>Channel</label>
-              <select value={form.channel} onChange={set('channel')} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+              <select value={form.channel} onChange={set('channel')} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400">
                 {CHANNELS.map((c) => <option key={c} value={c}>{c.replace('_', ' ')}</option>)}
               </select>
             </div>
             <div>
               <label className={L}>Logged By</label>
-              <select value={form.loggedById} onChange={set('loggedById')} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400">
+              <select value={form.loggedById} onChange={set('loggedById')} className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400">
                 <option value="">Select Staff</option>
                 {(lookups.staff || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
@@ -335,13 +335,13 @@ function LogModal({ lookups, onClose, onSaved }) {
             <label className={L}>Interaction Notes</label>
             <textarea rows={5} maxLength={2000} value={form.notes} onChange={set('notes')}
               placeholder="Add details about the conversation..."
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 resize-none" />
+              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 resize-none" />
           </div>
 
           {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
 
           <button disabled={saving}
-            className="w-full py-4 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white text-sm font-bold tracking-[0.2em] uppercase disabled:opacity-60">
+            className="w-full py-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold tracking-[0.2em] uppercase disabled:opacity-60">
             {saving ? 'Saving…' : 'Save Interaction Log'}
           </button>
         </form>

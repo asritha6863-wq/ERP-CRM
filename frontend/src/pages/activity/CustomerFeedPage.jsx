@@ -53,7 +53,7 @@ export default function CustomerFeedPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <MessageSquare className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -81,9 +81,9 @@ export default function CustomerFeedPage() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search feedback..." aria-label="Search feedback"
-              className="pl-9 pr-3 py-2 w-52 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-pink-400" />
+              className="pl-9 pr-3 py-2 w-52 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-brand-400" />
           </div>
-          <button onClick={() => navigate('/reports/customer-feedback')} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold">
+          <button onClick={() => navigate('/reports/customer-feedback')} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">
             <BarChart3 className="w-3.5 h-3.5" /> Feedback Report
           </button>
           <button className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-400" aria-label="Expand"><Maximize2 className="w-4 h-4" /></button>
@@ -142,7 +142,7 @@ export default function CustomerFeedPage() {
                   <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">{fmtDate(isPending ? r.createdAt : r.completedAt)}</td>
                   <td className="px-4 py-3 text-xs">{isPending ? r.attempts : <span className="flex items-center gap-1"><Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {r.rating}</span>}</td>
                   <td className="px-4 py-3 text-right">
-                    {isPending && <button onClick={() => setCalling(r)} className="px-3 py-1 rounded-md bg-pink-500 hover:bg-pink-600 text-white text-[11px] font-semibold">Call</button>}
+                    {isPending && <button onClick={() => setCalling(r)} className="px-3 py-1 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-semibold">Call</button>}
                   </td>
                 </tr>
               ))}
@@ -163,7 +163,7 @@ function FeedCard({ r, pending, onCall }) {
     <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
-          <span className="w-10 h-10 rounded-xl bg-pink-50 text-pink-500 text-base font-bold flex items-center justify-center shrink-0">
+          <span className="w-10 h-10 rounded-xl bg-brand-50 text-brand-500 text-base font-bold flex items-center justify-center shrink-0">
             {(r.customer[0] || '?').toUpperCase()}
           </span>
           <div className="min-w-0">
@@ -195,7 +195,7 @@ function FeedCard({ r, pending, onCall }) {
       {pending ? (
         <>
           {r.lastAttemptNote && <p className="text-[11px] italic text-gray-500 -mt-1">Last try: {r.lastAttemptNote}</p>}
-          <button onClick={onCall} className="flex items-center justify-center gap-2 w-full rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-xs font-bold tracking-widest uppercase py-2.5 transition-colors">
+          <button onClick={onCall} className="flex items-center justify-center gap-2 w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold tracking-widest uppercase py-2.5 transition-colors">
             <Phone className="w-3.5 h-3.5" /> Launch Feedback Call
           </button>
         </>
@@ -252,7 +252,7 @@ function CallModal({ request, onClose, onDone }) {
 
         <form onSubmit={submit} className="px-6 py-5 space-y-4">
           {request.phone ? (
-            <a href={telHref(request.phone)} className="flex items-center justify-center gap-2 w-full rounded-xl border-2 border-pink-200 bg-pink-50 text-pink-600 text-sm font-bold py-3 hover:bg-pink-100">
+            <a href={telHref(request.phone)} className="flex items-center justify-center gap-2 w-full rounded-xl border-2 border-brand-200 bg-brand-50 text-brand-600 text-sm font-bold py-3 hover:bg-brand-100">
               <Phone className="w-4 h-4" /> Call {request.phone}
             </a>
           ) : <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">No phone number on this lead.</p>}
@@ -260,7 +260,7 @@ function CallModal({ request, onClose, onDone }) {
           <div className="grid grid-cols-2 gap-2">
             {[['answered', 'Customer answered', Star], ['missed', 'No answer / call later', PhoneOff]].map(([id, label, Icon]) => (
               <button type="button" key={id} onClick={() => setMode(id)} aria-pressed={mode === id}
-                className={`flex items-center justify-center gap-1.5 rounded-xl border-2 py-2.5 text-xs font-semibold ${mode === id ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
+                className={`flex items-center justify-center gap-1.5 rounded-xl border-2 py-2.5 text-xs font-semibold ${mode === id ? 'border-gray-900 bg-brand-600 text-white' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
                 <Icon className="w-3.5 h-3.5" /> {label}
               </button>
             ))}
@@ -294,7 +294,7 @@ function CallModal({ request, onClose, onDone }) {
           {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={onClose} className="px-5 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Cancel</button>
-            <button disabled={saving} className="px-6 py-2 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold disabled:opacity-60">
+            <button disabled={saving} className="px-6 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-60">
               {saving ? 'Saving…' : mode === 'answered' ? 'Save Feedback' : 'Log Attempt'}
             </button>
           </div>
@@ -304,4 +304,4 @@ function CallModal({ request, onClose, onDone }) {
   );
 }
 
-const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white resize-none';
+const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white resize-none';

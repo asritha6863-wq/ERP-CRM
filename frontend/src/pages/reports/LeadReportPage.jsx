@@ -62,7 +62,7 @@ const PRIORITY_STYLE = {
   MEDIUM: 'text-amber-600 bg-amber-50 border-amber-200',
   LOW:    'text-slate-500 bg-slate-50 border-slate-200',
 };
-const STAGE_BAR = ['bg-pink-500', 'bg-blue-500', 'bg-gray-900', 'bg-gray-900', 'bg-gray-900'];
+const STAGE_BAR = ['bg-brand-500', 'bg-blue-500', 'bg-gray-900', 'bg-gray-900', 'bg-gray-900'];
 const PRIORITY_BAR = { HIGH: 'bg-red-500', MEDIUM: 'bg-amber-500', LOW: 'bg-slate-400' };
 
 const clean = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== '' && v != null));
@@ -184,7 +184,7 @@ export default function LeadReportPage({ instore = false }) {
         </Field>
       </div>
       <div className="flex gap-3 mt-4">
-        <button onClick={apply} className="px-8 py-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold">Apply</button>
+        <button onClick={apply} className="px-8 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Apply</button>
         <button onClick={clear} className="px-5 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Clear</button>
       </div>
     </section>
@@ -228,7 +228,7 @@ export default function LeadReportPage({ instore = false }) {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <FileText className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -282,7 +282,7 @@ export default function LeadReportPage({ instore = false }) {
           <button
             onClick={exportCsv}
             disabled={exporting}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold disabled:opacity-60"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold disabled:opacity-60"
           >
             <Download className="w-3.5 h-3.5" /> {exporting ? 'Exporting…' : 'Export Excel'}
           </button>
@@ -435,7 +435,7 @@ function ColumnPicker({ catalog, columns, onToggle, align = 'right' }) {
         <div className={`absolute ${align === 'right' ? 'right-0' : 'left-0'} mt-1 z-20 w-60 max-h-72 overflow-y-auto bg-white border border-gray-200 rounded-xl shadow-lg p-2`}>
           {catalog.map((c) => (
             <label key={c.key} className="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-gray-700 hover:bg-gray-50 cursor-pointer">
-              <input type="checkbox" checked={columns.includes(c.key)} onChange={() => onToggle(c.key)} className="accent-pink-500" />
+              <input type="checkbox" checked={columns.includes(c.key)} onChange={() => onToggle(c.key)} className="accent-brand-500" />
               {c.label}
             </label>
           ))}
@@ -532,5 +532,5 @@ function Select({ value, onChange, all, options }) {
   );
 }
 
-const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white';
+const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white';
 

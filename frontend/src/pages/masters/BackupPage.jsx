@@ -50,7 +50,7 @@ export default function BackupPage() {
   return (
     <div className="p-6 space-y-5 max-w-3xl">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
           <DatabaseBackup className="w-5 h-5 text-white" />
         </div>
         <div>
@@ -64,13 +64,13 @@ export default function BackupPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <button onClick={() => download('xlsx')} disabled={!!busy}
-          className="text-left bg-white border border-gray-200 rounded-xl p-5 hover:border-pink-300 hover:shadow-sm transition disabled:opacity-60">
+          className="text-left bg-white border border-gray-200 rounded-xl p-5 hover:border-brand-300 hover:shadow-sm transition disabled:opacity-60">
           <FileSpreadsheet className="w-6 h-6 text-emerald-600 mb-3" />
           <p className="font-semibold text-gray-900">{busy === 'xlsx' ? 'Preparing…' : 'Download Excel'}</p>
           <p className="text-xs text-gray-500 mt-1">One sheet per table. Easy to open and read.</p>
         </button>
         <button onClick={() => download('json')} disabled={!!busy}
-          className="text-left bg-white border border-gray-200 rounded-xl p-5 hover:border-pink-300 hover:shadow-sm transition disabled:opacity-60">
+          className="text-left bg-white border border-gray-200 rounded-xl p-5 hover:border-brand-300 hover:shadow-sm transition disabled:opacity-60">
           <FileJson className="w-6 h-6 text-indigo-600 mb-3" />
           <p className="font-semibold text-gray-900">{busy === 'json' ? 'Preparing…' : 'Download JSON'}</p>
           <p className="text-xs text-gray-500 mt-1">Complete, exact copy. Best for restoring data later.</p>

@@ -115,6 +115,11 @@ const NAV = [
   },
 ];
 
+// Menu row styles (one height, one padding, one icon size for every item)
+const ROW    = 'w-full flex items-center gap-3 h-9 px-3 rounded-lg text-sm transition-colors';
+const IDLE   = 'text-gray-600 hover:bg-gray-100 hover:text-gray-900';
+const ACTIVE = 'bg-brand-50 text-brand-700 font-semibold';
+
 // Top-level module. CRM holds every item in NAV.
 const MODULES = [
   { id: 'crm', label: 'CRM', icon: Briefcase },
@@ -173,19 +178,10 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
       <button
         key={m.id}
         onClick={() => setModule(expanded ? null : m.id)}
-        className="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150"
-        style={{
-          color:      expanded ? '#ffffff' : '#9ca3af',
-          background: expanded ? 'linear-gradient(135deg, #f72f6e, #c40f56)' : 'transparent',
-        }}
+        className="w-full flex items-center justify-between px-3 pt-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-600"
       >
-        <span className="flex items-center gap-2.5">
-          <m.icon className="w-4 h-4 shrink-0" />
-          {m.label}
-        </span>
-        {expanded
-          ? <ChevronDown className="w-3.5 h-3.5 opacity-80" />
-          : <ChevronRight className="w-3.5 h-3.5 opacity-50" />}
+        <span>{m.label}</span>
+        {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
       </button>
     );
   };
@@ -205,21 +201,21 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
       className={`no-print w-72 lg:w-64 flex flex-col shrink-0 h-[100dvh] overflow-hidden
         fixed inset-y-0 left-0 z-40 transition-transform duration-200 ease-out
         lg:sticky lg:top-0 lg:translate-x-0 ${drawerOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}
-      style={{ background: 'linear-gradient(180deg, #0f0f1a 0%, #161625 100%)', borderRight: '1px solid rgba(255,255,255,0.05)' }}>
+      style={{ background: '#ffffff', borderRight: '1px solid #e5e7eb' }}>
 
-      {/* Logo */}
-      <div className="px-5 py-5 border-b flex items-center justify-between gap-2" style={{ borderColor: 'rgba(255,255,255,0.07)' }}>
-        <NishkaLogo white />
-        <button onClick={onClose} className="lg:hidden p-2 -mr-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10" aria-label="Close menu">
+      {/* Logo — same height as the top bar so their bottom borders line up */}
+      <div className="h-14 sm:h-16 px-4 border-b border-gray-200 flex items-center justify-between gap-2 shrink-0">
+        <NishkaLogo />
+        <button onClick={onClose} className="lg:hidden p-2 -mr-2 rounded-lg text-gray-500 hover:bg-gray-100" aria-label="Close menu">
           <X className="w-5 h-5" />
         </button>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
+      <nav className="flex-1 overflow-y-auto py-3 px-3">
         {renderModuleHeader(MODULES[0])}
         {module === 'crm' && (
-        <div className="ml-3 pl-2 space-y-0.5 border-l" style={{ borderColor: 'rgba(247,47,110,0.2)' }}>
+        <div className="space-y-0.5">
         {visible.map((item) => {
 
           if (item.children) {
@@ -228,42 +224,21 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
 
             return (
               <div key={item.id}>
-                <button
-                  onClick={() => toggle(item.id)}
-                  className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-sm transition-all duration-150"
-                  style={{
-                    color: anyActive ? '#f72f6e' : '#9ca3af',
-                    background: anyActive ? 'rgba(247,47,110,0.08)' : 'transparent',
-                  }}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <item.icon className="w-4 h-4 shrink-0" />
-                    <span className="font-medium text-xs tracking-wide">{item.label}</span>
-                  </span>
-                  {isOpen
-                    ? <ChevronDown className="w-3.5 h-3.5 opacity-60" />
-                    : <ChevronRight className="w-3.5 h-3.5 opacity-40" />}
+                <button onClick={() => toggle(item.id)} className={`${ROW} ${anyActive ? 'text-gray-900 font-semibold' : IDLE}`}>
+                  <item.icon className={`w-[18px] h-[18px] shrink-0 ${anyActive ? 'text-brand-600' : 'text-gray-400'}`} />
+                  <span className="flex-1 text-left truncate">{item.label}</span>
+                  <ChevronRight className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
                 </button>
 
                 {isOpen && (
-                  <div className="ml-3 mt-0.5 space-y-0.5 border-l pl-3" style={{ borderColor: 'rgba(247,47,110,0.2)' }}>
+                  <div className="mt-0.5 mb-1 space-y-0.5">
                     {item.children.map((child) => {
                       const active = isActive(child.path);
                       return (
-                        <button
-                          key={child.id}
-                          onClick={() => handleNav(child)}
-                          className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-150"
-                          style={{
-                            color:      active ? '#f72f6e' : '#9ca3af',
-                            background: active ? 'rgba(247,47,110,0.12)' : 'transparent',
-                          }}
-                          onMouseEnter={(e) => { if (!active) e.currentTarget.style.color = '#d1d5db'; }}
-                          onMouseLeave={(e) => { if (!active) e.currentTarget.style.color = '#9ca3af'; }}
-                        >
-                          <child.icon className="w-3.5 h-3.5 shrink-0" />
-                          {child.label}
-                          {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-brand-500" />}
+                        <button key={child.id} onClick={() => handleNav(child)}
+                          // pl-[42px] lines the sub-item text up with the parent label (12px pad + 18px icon + 12px gap)
+                          className={`w-full flex items-center h-8 pl-[42px] pr-3 rounded-lg text-[13px] transition-colors ${active ? ACTIVE : IDLE}`}>
+                          <span className="truncate">{child.label}</span>
                         </button>
                       );
                     })}
@@ -275,20 +250,9 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
 
           const active = isActive(item.path);
           return (
-            <button
-              key={item.id}
-              onClick={() => handleNav(item)}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150"
-              style={{
-                color:      active ? '#f72f6e' : '#9ca3af',
-                background: active ? 'rgba(247,47,110,0.12)' : 'transparent',
-              }}
-              onMouseEnter={(e) => { if (!active) e.currentTarget.style.color = '#d1d5db'; }}
-              onMouseLeave={(e) => { if (!active) e.currentTarget.style.color = '#9ca3af'; }}
-            >
-              <item.icon className="w-4 h-4 shrink-0" />
-              {item.label}
-              {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-brand-500" />}
+            <button key={item.id} onClick={() => handleNav(item)} className={`${ROW} ${active ? ACTIVE : IDLE}`}>
+              <item.icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-brand-600' : 'text-gray-400'}`} />
+              <span className="flex-1 text-left truncate">{item.label}</span>
             </button>
           );
         })}
@@ -297,15 +261,14 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
       </nav>
 
       {/* User info */}
-      <div className="px-4 py-3 border-t" style={{ borderColor: 'rgba(255,255,255,0.07)' }}>
+      <div className="px-4 py-3 border-t border-gray-200">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
-            style={{ background: 'linear-gradient(135deg, #f72f6e, #c40f56)' }}>
+          <div className="w-8 h-8 rounded-full bg-brand-600 flex items-center justify-center text-xs font-semibold text-white shrink-0">
             {user?.name?.[0]?.toUpperCase() || '?'}
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-white truncate">{user?.name}</p>
-            <p className="text-[10px] truncate" style={{ color: '#6b7280' }}>{user?.role}</p>
+            <p className="text-sm font-medium text-gray-900 truncate">{user?.name}</p>
+            <p className="text-xs text-gray-500 truncate capitalize">{user?.role?.toLowerCase()}</p>
           </div>
         </div>
       </div>

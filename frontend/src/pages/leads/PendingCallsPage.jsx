@@ -8,7 +8,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useTabs } from '../../context/TabContext.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 
-const INPUT = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400';
+const INPUT = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400';
 
 const localDay = (d = new Date()) => d.toLocaleDateString('en-CA'); // YYYY-MM-DD in the user's timezone
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return localDay(d); };
@@ -54,7 +54,7 @@ export default function PendingCallsPage() {
       {/* Header */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <PhoneCall className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -66,7 +66,7 @@ export default function PendingCallsPage() {
           <div className="relative flex-1 sm:flex-none min-w-[10rem]">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or phone…"
-              className="pl-9 pr-3 py-2 rounded-lg border border-gray-200 text-sm w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-pink-400" />
+              className="pl-9 pr-3 py-2 rounded-lg border border-gray-200 text-sm w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-brand-400" />
           </div>
           <button onClick={() => setFiltersOpen((v) => !v)}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm ${
@@ -78,7 +78,7 @@ export default function PendingCallsPage() {
             <RefreshCw className="w-4 h-4" />
           </button>
           <button onClick={() => setAdding(true)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium">
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium">
             <Plus className="w-4 h-4" /> <span className="hidden sm:inline">Add Pending Call</span><span className="sm:hidden">Add</span>
           </button>
         </div>
@@ -115,7 +115,7 @@ export default function PendingCallsPage() {
           )}
           <div className="flex items-center gap-3 mt-4">
             <button disabled={dateRangeBad} onClick={() => applyFilters(draft)}
-              className="px-8 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold disabled:opacity-50">Apply</button>
+              className="px-8 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-50">Apply</button>
             <button onClick={() => { setDraft({ ...EMPTY_FILTERS }); clearFilters(); }}
               className="px-5 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Clear</button>
           </div>
@@ -156,7 +156,7 @@ export default function PendingCallsPage() {
                     <span className="flex-1 py-2.5 text-center rounded-lg bg-gray-50 text-gray-400 text-sm">No phone</span>
                   )}
                   <button onClick={() => setLogging(l)}
-                    className="flex-1 py-2.5 rounded-lg bg-pink-500 text-white text-sm font-semibold">Log Call</button>
+                    className="flex-1 py-2.5 rounded-lg bg-brand-600 text-white text-sm font-semibold">Log Call</button>
                 </div>
               </li>
             );
@@ -190,7 +190,7 @@ export default function PendingCallsPage() {
                   <tr key={l.id} className="hover:bg-gray-50">
                     <td className="px-4 py-2.5 font-mono text-xs text-gray-500">#{l.leadNo}</td>
                     <td className="px-4 py-2.5">
-                      <button onClick={() => openLead(l)} className="font-medium text-gray-900 hover:text-pink-600 text-left">{fullName(l)}</button>
+                      <button onClick={() => openLead(l)} className="font-medium text-gray-900 hover:text-brand-600 text-left">{fullName(l)}</button>
                     </td>
                     <td className="px-4 py-2.5">
                       {l.phone
@@ -202,7 +202,7 @@ export default function PendingCallsPage() {
                     <td className="px-4 py-2.5"><span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${r.cls}`}>{r.label}</span></td>
                     <td className="px-4 py-2.5 text-right">
                       <button onClick={() => setLogging(l)}
-                        className="px-3 py-1.5 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-xs font-semibold">Log Call</button>
+                        className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Log Call</button>
                     </td>
                   </tr>
                 );
@@ -291,7 +291,7 @@ function LogCallModal({ lead, onClose, onDone }) {
       <div className="flex justify-end gap-2 pt-1">
         <button onClick={onClose} className="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Cancel</button>
         <button onClick={save} disabled={saving}
-          className="px-5 py-2 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold disabled:opacity-60">
+          className="px-5 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-60">
           {saving ? 'Saving…' : 'Save Call'}
         </button>
       </div>
@@ -339,7 +339,7 @@ function AddPendingCallModal({ onClose, onDone }) {
         {picked ? (
           <div className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2 text-sm">
             <span>{fullName(picked)}{picked.phone ? ` · ${picked.phone}` : ''}</span>
-            <button onClick={() => { setPicked(null); setQuery(''); }} className="text-xs text-pink-600 font-semibold">Change</button>
+            <button onClick={() => { setPicked(null); setQuery(''); }} className="text-xs text-brand-600 font-semibold">Change</button>
           </div>
         ) : (
           <div>
@@ -365,7 +365,7 @@ function AddPendingCallModal({ onClose, onDone }) {
       <div className="flex justify-end gap-2 pt-1">
         <button onClick={onClose} className="px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Cancel</button>
         <button onClick={save} disabled={saving}
-          className="px-5 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold disabled:opacity-60">
+          className="px-5 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-60">
           {saving ? 'Adding…' : 'Add to List'}
         </button>
       </div>

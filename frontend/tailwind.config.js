@@ -7,29 +7,27 @@ export default {
   theme: {
     extend: {
       colors: {
-        // NISHKA brand pink palette
+        // Primary colour (standard business blue). All primary buttons, links,
+        // active menu items and focus rings use `brand-*`.
         brand: {
-          50:  '#fff0f5',
-          100: '#ffe0ec',
-          200: '#ffc1d9',
-          300: '#ff93bb',
-          400: '#ff5593',
-          500: '#f72f6e',   // primary brand pink
-          600: '#e8186a',   // slightly deeper
-          700: '#c40f56',
-          800: '#a30e49',
-          900: '#870f41',
-          950: '#52011f',
-        },
-        rose: {
-          DEFAULT: '#f72f6e',
+          50:  '#eff6ff',
+          100: '#dbeafe',
+          200: '#bfdbfe',
+          300: '#93c5fd',
+          400: '#60a5fa',
+          500: '#3b82f6',
+          600: '#2563eb',   // primary
+          700: '#1d4ed8',   // primary hover
+          800: '#1e40af',
+          900: '#1e3a8a',
+          950: '#172554',
         },
       },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
       },
       boxShadow: {
-        'brand': '0 4px 24px -4px rgba(247, 47, 110, 0.25)',
+        'brand': '0 1px 2px 0 rgba(37, 99, 235, 0.25)',
         'card':  '0 1px 3px 0 rgba(0,0,0,.06), 0 1px 2px -1px rgba(0,0,0,.06)',
         'card-hover': '0 4px 16px -4px rgba(0,0,0,.12)',
       },

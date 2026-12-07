@@ -16,8 +16,7 @@ export default function Topbar({ onMenu }) {
   const roleLabel = { ADMIN: 'Administrator', MANAGER: 'Branch Manager', SALES: 'Sales Executive' };
 
   return (
-    <header className="no-print bg-white border-b border-gray-100 px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4 shrink-0 z-10"
-      style={{ boxShadow: '0 1px 0 0 #f3f4f6' }}>
+    <header className="no-print bg-white border-b border-gray-200 h-14 sm:h-16 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 shrink-0 z-10">
 
       {/* Left — menu button (phones/tablets) and global selectors */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -60,8 +59,7 @@ export default function Topbar({ onMenu }) {
 
         {/* User avatar + info */}
         <div className="flex items-center gap-2 sm:gap-2.5 sm:pl-3 sm:border-l border-gray-100">
-          <div className="hidden sm:flex w-8 h-8 rounded-full items-center justify-center text-xs font-bold text-white shrink-0"
-            style={{ background: 'linear-gradient(135deg, #f72f6e, #c40f56)' }}>
+          <div className="hidden sm:flex w-8 h-8 rounded-full bg-brand-600 items-center justify-center text-xs font-semibold text-white shrink-0">
             {user?.name?.[0]?.toUpperCase() || '?'}
           </div>
           <div className="hidden md:block text-right">

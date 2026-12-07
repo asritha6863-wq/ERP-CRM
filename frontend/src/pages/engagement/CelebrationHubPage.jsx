@@ -81,7 +81,7 @@ export default function CelebrationHubPage() {
       {/* Header */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <Gift className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -101,8 +101,8 @@ export default function CelebrationHubPage() {
               <p className="text-[10px] text-gray-400 leading-none tracking-wide">TODAY'S CELEBRATIONS</p>
               <p className="text-lg font-bold text-gray-900 leading-tight text-right font-mono">{stats.today}</p>
             </div>
-            <span className="w-7 h-7 rounded-lg bg-pink-50 flex items-center justify-center">
-              <Cake className="w-3.5 h-3.5 text-pink-500" />
+            <span className="w-7 h-7 rounded-lg bg-brand-50 flex items-center justify-center">
+              <Cake className="w-3.5 h-3.5 text-brand-500" />
             </span>
           </div>
 
@@ -120,7 +120,7 @@ export default function CelebrationHubPage() {
       {/* Summary cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <SummaryCard
-          icon={Cake} tint="bg-pink-50 text-pink-500"
+          icon={Cake} tint="bg-brand-50 text-brand-500"
           label="Today" value={`${stats.today} ${stats.today === 1 ? 'Celebration' : 'Celebrations'}`}
         />
         <SummaryCard
@@ -155,7 +155,7 @@ export default function CelebrationHubPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, phone or code..."
-            className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-gray-50 border border-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+            className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-gray-50 border border-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
           />
         </div>
 
@@ -205,7 +205,7 @@ export default function CelebrationHubPage() {
 function Section({ title, items }) {
   return (
     <section className="space-y-3">
-      <div className="flex items-center gap-2 border-l-4 border-pink-500 pl-3">
+      <div className="flex items-center gap-2 border-l-4 border-brand-500 pl-3">
         <h2 className="text-xs font-bold text-gray-800 tracking-[0.2em]">{title}</h2>
         <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 rounded px-1.5 py-0.5">{items.length}</span>
       </div>
@@ -222,11 +222,11 @@ function CelebrationCard({ entry }) {
   return (
     <div className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col gap-3 min-h-[170px]">
       <div className="flex items-start justify-between">
-        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-pink-500 to-pink-700 flex items-center justify-center shadow-md shadow-pink-200">
+        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-md shadow-brand-200">
           <Icon className="w-5 h-5 text-white" />
         </div>
         <span className={`text-[10px] font-bold tracking-wide rounded-full px-2.5 py-0.5 border ${
-          isCustomer ? 'text-pink-600 bg-pink-50 border-pink-200' : 'text-indigo-600 bg-indigo-50 border-indigo-200'
+          isCustomer ? 'text-brand-600 bg-brand-50 border-brand-200' : 'text-indigo-600 bg-indigo-50 border-indigo-200'
         }`}>
           {entry.kind}
         </span>
@@ -242,7 +242,7 @@ function CelebrationCard({ entry }) {
       </div>
 
       <p className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700 mt-auto">
-        <span className="w-1.5 h-1.5 rounded-full bg-pink-600" />
+        <span className="w-1.5 h-1.5 rounded-full bg-brand-600" />
         {dayLabel(entry.date)}
         <span className="font-semibold text-gray-400 tracking-wide">· {entry.occasion}</span>
       </p>
@@ -294,12 +294,12 @@ function MonthGrid({ month, items, onPrev, onNext }) {
               {day && (
                 <>
                   <span className={`inline-flex w-6 h-6 items-center justify-center rounded-full text-xs ${
-                    isToday ? 'bg-pink-500 text-white font-bold' : 'text-gray-500'
+                    isToday ? 'bg-brand-500 text-white font-bold' : 'text-gray-500'
                   }`}>{day}</span>
                   <div className="space-y-0.5 mt-0.5">
                     {dayItems.slice(0, 3).map((e) => (
                       <p key={e.id} title={`${e.name} · ${e.occasion}`}
-                        className="text-[10px] truncate rounded px-1 py-0.5 bg-pink-50 text-pink-700 font-medium">
+                        className="text-[10px] truncate rounded px-1 py-0.5 bg-brand-50 text-brand-700 font-medium">
                         {e.name}
                       </p>
                     ))}
@@ -352,4 +352,4 @@ function DateBox({ label, value, onChange }) {
   );
 }
 
-const SELECT = 'rounded-lg border border-gray-100 bg-gray-50 px-3 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-pink-400';
+const SELECT = 'rounded-lg border border-gray-100 bg-gray-50 px-3 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-brand-400';

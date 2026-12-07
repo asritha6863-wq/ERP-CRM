@@ -133,13 +133,13 @@ export default function ImportModal({ open, onClose, onDone, title: titleProp = 
         <div>
           <div
             onClick={() => fileRef.current.click()}
-            className="border-2 border-dashed border-gray-300 rounded-xl p-10 text-center cursor-pointer hover:border-pink-400 hover:bg-pink-50 transition-colors"
+            className="border-2 border-dashed border-gray-300 rounded-xl p-10 text-center cursor-pointer hover:border-brand-400 hover:bg-brand-50 transition-colors"
           >
             <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
             <p className="text-sm text-gray-600">Click to upload or drag and drop</p>
             <p className="text-xs text-gray-400 mt-1">.xlsx or .csv — up to 20 MB (5,000+ rows supported)</p>
           </div>
-          <button type="button" onClick={() => downloadTemplate(fields, templateName)} className="mt-3 text-sm text-pink-600 hover:underline inline-flex items-center gap-1"><Download className="w-4 h-4" /> Download blank template (.xlsx)</button>
+          <button type="button" onClick={() => downloadTemplate(fields, templateName)} className="mt-3 text-sm text-brand-600 hover:underline inline-flex items-center gap-1"><Download className="w-4 h-4" /> Download blank template (.xlsx)</button>
           <input ref={fileRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={handleFile} />
           {error && <p className="text-red-500 text-sm mt-3">{error}</p>}
         </div>
@@ -157,7 +157,7 @@ export default function ImportModal({ open, onClose, onDone, title: titleProp = 
               <select
                 value={mapping[key] || ''}
                 onChange={(e) => setMapping((m) => ({ ...m, [key]: e.target.value }))}
-                className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400"
+                className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
               >
                 <option value="">— Skip —</option>
                 {headers.map((h) => <option key={h} value={h}>{h}</option>)}

@@ -63,7 +63,7 @@ export default function BdeLiveMapPage() {
 
       withLocation.forEach((d) => {
         const stale = isStale(d.lastSeenAt);
-        const color = stale ? '#9ca3af' : d.activeVisit ? '#10b981' : '#f72f6e';
+        const color = stale ? '#9ca3af' : d.activeVisit ? '#10b981' : '#2563eb';
         const size = selectedId === d.user.id ? 20 : 14;
         const icon = L.divIcon({
           className: '',
@@ -109,7 +109,7 @@ export default function BdeLiveMapPage() {
           <select
             value={selectedId}
             onChange={(e) => focusOn(e.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 bg-white min-w-[180px]"
+            className="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 bg-white min-w-[180px]"
           >
             <option value="">Select employee…</option>
             {data.map((d) => (
@@ -127,10 +127,10 @@ export default function BdeLiveMapPage() {
             </button>
           )}
           <div className="flex rounded-lg border border-gray-200 overflow-hidden">
-            <button onClick={() => setView('map')} className={`px-3 py-2 text-sm flex items-center gap-1.5 ${view === 'map' ? 'bg-pink-500 text-white' : 'bg-white text-gray-600'}`}>
+            <button onClick={() => setView('map')} className={`px-3 py-2 text-sm flex items-center gap-1.5 ${view === 'map' ? 'bg-brand-600 text-white' : 'bg-white text-gray-600'}`}>
               <MapIcon className="w-4 h-4" /> Map
             </button>
-            <button onClick={() => setView('list')} className={`px-3 py-2 text-sm flex items-center gap-1.5 ${view === 'list' ? 'bg-pink-500 text-white' : 'bg-white text-gray-600'}`}>
+            <button onClick={() => setView('list')} className={`px-3 py-2 text-sm flex items-center gap-1.5 ${view === 'list' ? 'bg-brand-600 text-white' : 'bg-white text-gray-600'}`}>
               <List className="w-4 h-4" /> List
             </button>
           </div>
@@ -142,8 +142,8 @@ export default function BdeLiveMapPage() {
 
       {/* Selected employee summary card */}
       {selected && (
-        <div className="bg-white rounded-xl border border-pink-200 p-4 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-full bg-pink-100 text-pink-600 font-bold flex items-center justify-center shrink-0 text-base">
+        <div className="bg-white rounded-xl border border-brand-200 p-4 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-full bg-brand-100 text-brand-600 font-bold flex items-center justify-center shrink-0 text-base">
             {selected.user.name[0]?.toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
@@ -173,9 +173,9 @@ export default function BdeLiveMapPage() {
           <p className="text-[10px] font-semibold text-emerald-500 tracking-widest">ON A VISIT NOW</p>
           <p className="text-2xl font-bold text-emerald-600 font-mono">{onDuty}</p>
         </div>
-        <div className="bg-white rounded-xl border border-pink-200 p-4">
-          <p className="text-[10px] font-semibold text-pink-500 tracking-widest">ONLINE (LAST 15 MIN)</p>
-          <p className="text-2xl font-bold text-pink-600 font-mono">{seenToday}</p>
+        <div className="bg-white rounded-xl border border-brand-200 p-4">
+          <p className="text-[10px] font-semibold text-brand-500 tracking-widest">ONLINE (LAST 15 MIN)</p>
+          <p className="text-2xl font-bold text-brand-600 font-mono">{seenToday}</p>
         </div>
       </div>
 
@@ -186,7 +186,7 @@ export default function BdeLiveMapPage() {
           <div ref={mapRef} style={{ height: '520px', width: '100%' }} />
           <div className="flex items-center gap-4 px-4 py-2.5 border-t border-gray-100 text-xs text-gray-500">
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" /> On a visit</span>
-            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-pink-500 inline-block" /> Online, no active visit</span>
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-brand-500 inline-block" /> Online, no active visit</span>
             <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-gray-400 inline-block" /> Offline (&gt;15 min)</span>
           </div>
         </div>
@@ -198,7 +198,7 @@ export default function BdeLiveMapPage() {
             const stale = isStale(d.lastSeenAt);
             return (
               <div key={d.user.id} className="flex items-center gap-4 px-5 py-4">
-                <div className="w-10 h-10 rounded-full bg-pink-100 text-pink-600 font-bold flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-full bg-brand-100 text-brand-600 font-bold flex items-center justify-center shrink-0">
                   {d.user.name[0]?.toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -211,8 +211,8 @@ export default function BdeLiveMapPage() {
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> On a visit
                     </span>
                   ) : (
-                    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-2.5 py-1 border ${stale ? 'text-gray-400 bg-gray-50 border-gray-200' : 'text-pink-600 bg-pink-50 border-pink-200'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${stale ? 'bg-gray-400' : 'bg-pink-500'}`} /> {stale ? 'Offline' : 'Online'}
+                    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-2.5 py-1 border ${stale ? 'text-gray-400 bg-gray-50 border-gray-200' : 'text-brand-600 bg-brand-50 border-brand-200'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${stale ? 'bg-gray-400' : 'bg-brand-500'}`} /> {stale ? 'Offline' : 'Online'}
                     </span>
                   )}
                   <p className="text-[11px] text-gray-400 mt-1 flex items-center justify-end gap-1"><Clock className="w-3 h-3" /> {timeAgo(d.lastSeenAt)}</p>
@@ -221,7 +221,7 @@ export default function BdeLiveMapPage() {
                   onClick={() => focusOn(d.user.id)}
                   disabled={d.lat === null}
                   title={d.lat === null ? 'No location shared yet' : 'Show on map'}
-                  className="p-2 rounded-lg border border-gray-200 text-pink-500 hover:bg-pink-50 disabled:opacity-40 disabled:hover:bg-white shrink-0"
+                  className="p-2 rounded-lg border border-gray-200 text-brand-500 hover:bg-brand-50 disabled:opacity-40 disabled:hover:bg-white shrink-0"
                 >
                   <Crosshair className="w-4 h-4" />
                 </button>

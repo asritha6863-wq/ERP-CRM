@@ -19,7 +19,7 @@ const STATUS_BAR   = {
 
 const dmy = (s) => (s ? String(s).slice(0, 10).split('-').reverse().join('/') : '—');
 const L   = 'block text-[10px] font-semibold text-gray-600 tracking-widest mb-1.5 uppercase';
-const I   = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white disabled:opacity-50';
+const I   = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white disabled:opacity-50';
 
 export default function AppointmentDeskPage() {
   const { user }    = useAuth();
@@ -59,7 +59,7 @@ export default function AppointmentDeskPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <CalendarCheck className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -86,7 +86,7 @@ export default function AppointmentDeskPage() {
           </div>
           <button className="p-2 rounded-lg border border-gray-200 text-gray-400"><Maximize2 className="w-4 h-4" /></button>
           <button onClick={() => { setEditing(null); setModalOpen(true); }}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium">
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium">
             <Plus className="w-4 h-4" /> New Booking
           </button>
         </div>
@@ -380,7 +380,7 @@ function BookingModal({ initial, lookups, user, onClose, onSaved }) {
               Cancel
             </button>
             <button disabled={saving}
-              className="py-3 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-sm font-bold uppercase tracking-widest disabled:opacity-60 flex items-center justify-center gap-2">
+              className="py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold uppercase tracking-widest disabled:opacity-60 flex items-center justify-center gap-2">
               <CheckCircle2 className="w-4 h-4" /> {saving ? 'Saving…' : 'Create Booking'}
             </button>
           </div>

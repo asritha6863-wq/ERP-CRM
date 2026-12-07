@@ -96,7 +96,7 @@ export default function PipelinePage() {
 
           {/* Left */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
               <LayoutGrid className="w-5 h-5 text-white" />
             </div>
             <div>
@@ -132,7 +132,7 @@ export default function PipelinePage() {
 
             <button
               onClick={() => setDealModal({ open: true, stageId: columns[0]?.stage.id || '', deal: null })}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium transition-colors"
             >
               <Plus className="w-4 h-4" />
               New Opportunity

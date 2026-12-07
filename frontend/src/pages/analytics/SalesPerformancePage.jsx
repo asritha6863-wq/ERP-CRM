@@ -33,7 +33,7 @@ export default function SalesPerformancePage() {
       {/* Header */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <Award className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -90,7 +90,7 @@ export default function SalesPerformancePage() {
             {data?.leaderboard.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-4 bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
                 <div className="flex items-center gap-4 min-w-0">
-                  <span className="w-9 h-9 rounded-lg bg-gray-900 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                  <span className="w-9 h-9 rounded-lg bg-brand-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
                     #{r.rank}
                   </span>
                   <div className="min-w-0">

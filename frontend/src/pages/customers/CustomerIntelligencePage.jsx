@@ -46,7 +46,7 @@ export default function CustomerIntelligencePage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <Activity className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -140,7 +140,7 @@ function CustomerCard({ customer: c, onClick }) {
       className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col gap-3 cursor-pointer hover:shadow-md hover:border-indigo-200 transition-all group"
     >
       <div className="flex items-start gap-3">
-        <div className="w-11 h-11 rounded-xl bg-gray-900 text-white text-base font-bold flex items-center justify-center shrink-0 group-hover:bg-indigo-700 transition-colors">
+        <div className="w-11 h-11 rounded-xl bg-brand-600 text-white text-base font-bold flex items-center justify-center shrink-0 group-hover:bg-indigo-700 transition-colors">
           {initials}
         </div>
         <div className="min-w-0">

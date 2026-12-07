@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import { EMPTY_FILTERS } from '../../hooks/useLeads.js';
 
-const INPUT = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400';
+const INPUT = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400';
 
 function Field({ label, children }) {
   return (
@@ -67,7 +67,7 @@ export default function LeadFilters({ filters, lookups, canSeeAll, onApply, onCl
         {canSeeAll && <Field label="Branch"><Select value={draft.branchId} onChange={set('branchId')} allLabel="All Branches" options={lookups.branches} /></Field>}
       </div>
       <div className="flex items-center gap-3 mt-4">
-        <button onClick={() => onApply(draft)} className="px-8 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold">Apply</button>
+        <button onClick={() => onApply(draft)} className="px-8 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Apply</button>
         <button onClick={() => { setDraft({ ...EMPTY_FILTERS }); onClear(); }} className="px-5 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Clear</button>
       </div>
     </div>

@@ -26,35 +26,27 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex" style={{ background: '#f8f8fb' }}>
+    <div className="min-h-screen flex" style={{ background: '#f9fafb' }}>
 
-      {/* Left panel — branding */}
-      <div className="hidden lg:flex lg:w-1/2 flex-col items-center justify-center p-12 relative overflow-hidden"
-        style={{ background: 'linear-gradient(145deg, #0f0f1a 0%, #1a0a14 50%, #2d0a1f 100%)' }}>
-        {/* Decorative circles */}
-        <div className="absolute -top-20 -left-20 w-96 h-96 rounded-full opacity-10"
-          style={{ background: 'radial-gradient(circle, #f72f6e, transparent)' }} />
-        <div className="absolute -bottom-20 -right-10 w-80 h-80 rounded-full opacity-10"
-          style={{ background: 'radial-gradient(circle, #f72f6e, transparent)' }} />
-
-        <div className="relative z-10 text-center max-w-sm">
-          <NishkaLogo white size="lg" />
-          <div className="mt-10 space-y-3">
-            <h1 className="text-3xl font-bold text-white leading-tight">
-              Jewellery CRM<br />
-              <span style={{ color: '#f72f6e' }}>Management Suite</span>
-            </h1>
-            <p className="text-sm text-gray-400 leading-relaxed">
-              Complete retail intelligence platform for leads, customers,
-              sales pipeline and business analytics.
-            </p>
+      {/* Left panel: branding */}
+      <div className="hidden lg:flex lg:w-1/2 flex-col justify-center p-16 bg-brand-600">
+        <div className="max-w-md">
+          {/* The logo image has a solid background, so it sits on a white tile */}
+          <div className="inline-flex bg-white rounded-xl px-5 py-4 shadow-sm">
+            <NishkaLogo size="lg" />
           </div>
+          <h1 className="mt-10 text-3xl font-semibold text-white leading-tight">
+            Jewellery CRM<br />Management Suite
+          </h1>
+          <p className="mt-3 text-base text-brand-100 leading-relaxed">
+            Leads, customers, sales pipeline and business analytics in one place.
+          </p>
 
-          <div className="mt-10 grid grid-cols-3 gap-4 text-center">
+          <div className="mt-10 grid grid-cols-3 gap-3">
             {[['Leads', 'Pipeline'], ['Customers', '360°'], ['Analytics', 'Live']].map(([a, b]) => (
-              <div key={a} className="rounded-2xl p-3" style={{ background: 'rgba(247,47,110,0.08)', border: '1px solid rgba(247,47,110,0.15)' }}>
-                <p className="text-sm font-bold text-white">{a}</p>
-                <p className="text-[10px] mt-0.5" style={{ color: '#f72f6e' }}>{b}</p>
+              <div key={a} className="rounded-xl p-3 bg-white/10 border border-white/15">
+                <p className="text-sm font-semibold text-white">{a}</p>
+                <p className="text-xs mt-0.5 text-brand-100">{b}</p>
               </div>
             ))}
           </div>
@@ -70,7 +62,7 @@ export default function Login() {
             <NishkaLogo size="lg" />
           </div>
 
-          <div className="bg-white rounded-3xl shadow-card p-8 border border-gray-100">
+          <div className="bg-white rounded-xl shadow-card p-8 border border-gray-200">
             <div className="mb-7">
               <h2 className="text-2xl font-bold text-gray-900">Welcome back</h2>
               <p className="text-sm text-gray-400 mt-1">Sign in to your CRM account</p>
@@ -118,7 +110,7 @@ export default function Login() {
                 type="submit"
                 disabled={loading}
                 className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm font-bold text-white transition-all disabled:opacity-70"
-                style={{ background: loading ? '#e57094' : 'linear-gradient(135deg, #f72f6e, #c40f56)', boxShadow: '0 4px 24px -4px rgba(247,47,110,0.4)' }}
+                style={{ background: loading ? '#93b4f5' : '#2563eb' }}
               >
                 {loading ? <><Loader2 className="w-4 h-4 animate-spin" /> Signing in…</> : 'Sign In'}
               </button>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, ArrowRight, Calendar } from 'lucide-react';
 
-const INPUT = 'w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 transition';
+const INPUT = 'w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 transition';
 
 export default function StageProgressionModal({ open, lead, stages, onSave, onClose }) {
   const [stageId, setStageId]   = useState('');
@@ -49,7 +49,7 @@ export default function StageProgressionModal({ open, lead, stages, onSave, onCl
 
         {/* Header */}
         <div className="px-6 pt-5 pb-4">
-          <span className="inline-block text-[10px] font-bold tracking-widest text-pink-500 bg-pink-50 border border-pink-200 rounded-full px-3 py-1 mb-2">
+          <span className="inline-block text-[10px] font-bold tracking-widest text-brand-500 bg-brand-50 border border-brand-200 rounded-full px-3 py-1 mb-2">
             STAGE PROGRESSION
           </span>
           <div className="flex items-start justify-between gap-2">
@@ -74,10 +74,10 @@ export default function StageProgressionModal({ open, lead, stages, onSave, onCl
               <ArrowRight className="w-4 h-4" />
             </div>
             <div className="flex-1 bg-gray-50 px-4 py-3 text-center">
-              <p className={`text-[10px] font-bold tracking-widest mb-1 ${unchanged ? 'text-pink-400' : 'text-pink-500'}`}>
+              <p className={`text-[10px] font-bold tracking-widest mb-1 ${unchanged ? 'text-brand-400' : 'text-brand-500'}`}>
                 TARGET STAGE {unchanged ? '(UNCHANGED)' : ''}
               </p>
-              <p className={`text-sm font-bold ${unchanged ? 'text-pink-500' : 'text-gray-900'}`}>
+              <p className={`text-sm font-bold ${unchanged ? 'text-brand-500' : 'text-gray-900'}`}>
                 {targetStage?.name || '—'}
               </p>
             </div>
@@ -97,7 +97,7 @@ export default function StageProgressionModal({ open, lead, stages, onSave, onCl
           {/* Next action date */}
           <div>
             <label className="flex items-center gap-2 text-xs font-bold tracking-widest text-gray-500 mb-2">
-              <Calendar className="w-3.5 h-3.5 text-pink-400" /> NEXT ACTION DATE <span className="text-pink-500">*</span>
+              <Calendar className="w-3.5 h-3.5 text-brand-400" /> NEXT ACTION DATE <span className="text-brand-500">*</span>
             </label>
             <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)}
               className={`${INPUT} ${!dueDate ? 'text-gray-400' : 'text-gray-900'}`} />
@@ -106,7 +106,7 @@ export default function StageProgressionModal({ open, lead, stages, onSave, onCl
           {/* Stage notes */}
           <div>
             <label className="block text-xs font-bold tracking-widest text-gray-500 mb-2">
-              STAGE NOTES <span className="text-pink-500">*</span>
+              STAGE NOTES <span className="text-brand-500">*</span>
             </label>
             <textarea
               rows={4}
@@ -126,7 +126,7 @@ export default function StageProgressionModal({ open, lead, stages, onSave, onCl
               Cancel
             </button>
             <button type="submit" disabled={saving}
-              className="flex-1 py-3 rounded-full bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold disabled:opacity-60 flex items-center justify-center gap-2">
+              className="flex-1 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-60 flex items-center justify-center gap-2">
               {saving ? 'Saving…' : <>Confirm Update ✓</>}
             </button>
           </div>

@@ -3,7 +3,7 @@ import { MapPin, Navigation, LogIn, LogOut, X, Loader2, CheckCircle2 } from 'luc
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useBdeVisit, useLocationPings, getCurrentPosition, reverseGeocode } from '../../hooks/useBdeField.js';
 
-const INPUT = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white transition';
+const INPUT = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition';
 const LB = 'block text-xs font-bold tracking-widest text-gray-500 mb-1.5';
 
 const OUTCOMES = ['Interested', 'Not Interested', 'Follow-up Needed', 'Deal Closed', 'Customer Unavailable'];
@@ -94,7 +94,7 @@ export default function BdeFieldPage() {
       {!active ? (
         /* ── CHECK-IN FORM ── */
         <form onSubmit={submitCheckIn} className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
-          <div className="flex items-center gap-2 text-pink-500 font-bold text-sm">
+          <div className="flex items-center gap-2 text-brand-500 font-bold text-sm">
             <LogIn className="w-4 h-4" /> NEW FIELD VISIT
           </div>
 
@@ -111,7 +111,7 @@ export default function BdeFieldPage() {
               </div>
             ) : (
               <button type="button" onClick={fetchGps} disabled={locating}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold disabled:opacity-60">
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-60">
                 {locating ? <><Loader2 className="w-4 h-4 animate-spin" /> Getting location…</> : <><Navigation className="w-4 h-4" /> Capture My Location</>}
               </button>
             )}
@@ -141,16 +141,16 @@ export default function BdeFieldPage() {
           {formError && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{formError}</p>}
 
           <button type="submit" disabled={saving}
-            className="w-full py-3 rounded-full bg-gray-900 hover:bg-black text-white text-sm font-semibold disabled:opacity-60">
+            className="w-full py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-60">
             {saving ? 'Checking in…' : 'Check In Now'}
           </button>
         </form>
       ) : (
         /* ── ACTIVE VISIT / CHECK-OUT FORM ── */
-        <form onSubmit={submitCheckOut} className="bg-white rounded-2xl border border-pink-200 p-5 space-y-4">
+        <form onSubmit={submitCheckOut} className="bg-white rounded-2xl border border-brand-200 p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-pink-500 font-bold text-sm">
-              <span className="w-2 h-2 rounded-full bg-pink-500 animate-pulse" /> VISIT IN PROGRESS
+            <span className="flex items-center gap-2 text-brand-500 font-bold text-sm">
+              <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" /> VISIT IN PROGRESS
             </span>
             <span className="text-xs text-gray-400">
               Started {new Date(active.checkInAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
@@ -164,12 +164,12 @@ export default function BdeFieldPage() {
           </div>
 
           <div>
-            <label className={LB}>VISIT OUTCOME <span className="text-pink-500">*</span></label>
+            <label className={LB}>VISIT OUTCOME <span className="text-brand-500">*</span></label>
             <div className="grid grid-cols-2 gap-2">
               {OUTCOMES.map((o) => (
                 <button type="button" key={o} onClick={() => setOutForm((f) => ({ ...f, outcome: o }))}
                   className={`text-xs font-medium rounded-lg border py-2 px-2 transition-colors ${
-                    outForm.outcome === o ? 'border-pink-400 bg-pink-50 text-pink-600' : 'border-gray-200 text-gray-500 hover:bg-gray-50'
+                    outForm.outcome === o ? 'border-brand-400 bg-brand-50 text-brand-600' : 'border-gray-200 text-gray-500 hover:bg-gray-50'
                   }`}>
                   {o}
                 </button>

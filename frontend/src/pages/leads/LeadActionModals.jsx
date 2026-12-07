@@ -5,7 +5,7 @@ import api from '../../services/api.js';
 const fmtDateTime = (d) =>
   new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const inr = (n) => `₹${Math.round(n || 0).toLocaleString('en-IN')}`;
-const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white';
+const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white';
 
 function Shell({ open, title, subtitle, onClose, wide, children }) {
   useEffect(() => {
@@ -132,15 +132,15 @@ export function WonLossModal({ open, lead, lostReasons, onWin, onLose, onClose }
           {outcome === 'WON' && (
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-bold tracking-widest text-gray-500 mb-1.5">PURCHASE REFERENCE TYPE <span className="text-pink-500">*</span></label>
+                <label className="block text-xs font-bold tracking-widest text-gray-500 mb-1.5">PURCHASE REFERENCE TYPE <span className="text-brand-500">*</span></label>
                 <input value={invoiceRef} onChange={(e) => setInvoiceRef(e.target.value)} className={INPUT} placeholder="e.g. INV-2026-001" />
               </div>
               <div>
-                <label className="block text-xs font-bold tracking-widest text-gray-500 mb-1.5">PURCHASE DATE <span className="text-pink-500">*</span></label>
+                <label className="block text-xs font-bold tracking-widest text-gray-500 mb-1.5">PURCHASE DATE <span className="text-brand-500">*</span></label>
                 <input type="date" value={billDate} onChange={(e) => setBillDate(e.target.value)} className={INPUT} />
               </div>
               <div>
-                <label className="block text-xs font-bold tracking-widest text-gray-500 mb-1.5">ACTUAL REVENUE <span className="text-pink-500">*</span></label>
+                <label className="block text-xs font-bold tracking-widest text-gray-500 mb-1.5">ACTUAL REVENUE <span className="text-brand-500">*</span></label>
                 <input type="number" min="0" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} className={INPUT} placeholder="Enter actual revenue amount..." />
               </div>
               <div>
@@ -154,7 +154,7 @@ export function WonLossModal({ open, lead, lostReasons, onWin, onLose, onClose }
           {outcome === 'LOST' && (
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-bold tracking-widest text-gray-500 mb-1.5">REASON FOR LOSS <span className="text-pink-500">*</span></label>
+                <label className="block text-xs font-bold tracking-widest text-gray-500 mb-1.5">REASON FOR LOSS <span className="text-brand-500">*</span></label>
                 <textarea rows={3} required value={lossReason} onChange={(e) => setLossReason(e.target.value)} className={INPUT} placeholder="Type the reason why the lead was lost..." />
               </div>
               <div>
@@ -231,7 +231,7 @@ export function LeadStatusModal({ open, lead, statuses, onSave, onClose }) {
           {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={onClose} className="px-5 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Cancel</button>
-            <button disabled={saving} className="px-6 py-2 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold disabled:opacity-60 min-w-[80px]">
+            <button disabled={saving} className="px-6 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-60 min-w-[80px]">
               {saving ? 'Saving…' : 'Save'}
             </button>
           </div>
@@ -263,7 +263,7 @@ export function HistoryModal({ open, lead, onClose }) {
         <ol className="space-y-4 border-l-2 border-gray-100 pl-4">
           {items.map((a) => (
             <li key={a.id} className="relative">
-              <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-pink-500" />
+              <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-brand-500" />
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[10px] font-bold tracking-wide text-gray-500 bg-gray-100 rounded px-1.5 py-0.5">{a.type.replace('_', ' ')}</span>
                 <span className="text-[11px] text-gray-400">{fmtDateTime(a.createdAt)}{a.user ? ` · ${a.user.name}` : ''}</span>

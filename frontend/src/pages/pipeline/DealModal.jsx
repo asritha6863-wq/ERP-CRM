@@ -152,7 +152,7 @@ export default function DealModal({ open, onClose, initial, currentStageId, onSa
             <div>
               <label className={LABEL}>
                 Win Probability
-                <span className="ml-2 text-xs font-semibold text-pink-500 border border-pink-300 rounded-full px-2 py-0.5">
+                <span className="ml-2 text-xs font-semibold text-brand-500 border border-brand-300 rounded-full px-2 py-0.5">
                   {form.winProbability}%
                 </span>
               </label>
@@ -181,7 +181,7 @@ export default function DealModal({ open, onClose, initial, currentStageId, onSa
             <button
               onClick={handleSave}
               disabled={saving}
-              className="px-6 py-2 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold transition-colors disabled:opacity-60"
+              className="px-6 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition-colors disabled:opacity-60"
             >
               {saving ? 'Saving…' : initial ? 'Save Changes' : 'Create Deal'}
             </button>
@@ -193,4 +193,4 @@ export default function DealModal({ open, onClose, initial, currentStageId, onSa
 }
 
 const LABEL = 'block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5';
-const INPUT  = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white transition-colors';
+const INPUT  = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition-colors';

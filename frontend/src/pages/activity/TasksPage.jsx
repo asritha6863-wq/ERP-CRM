@@ -75,7 +75,7 @@ export default function TasksPage() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <CheckSquare className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -89,7 +89,7 @@ export default function TasksPage() {
             <p className="text-lg font-bold text-gray-900 leading-tight text-right font-mono">{result.total.toLocaleString('en-IN')}</p>
           </div>
           <button onClick={() => { setEditing(null); setFormOpen(true); }}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium">
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium">
             <Plus className="w-4 h-4" /> New Task
           </button>
         </div>
@@ -98,7 +98,7 @@ export default function TasksPage() {
       <div className="flex items-center gap-1 flex-wrap">
         {VIEWS.map((v) => (
           <button key={v.id} onClick={() => { setView(v.id); setPage(1); }}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${view === v.id ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>
+            className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-colors ${view === v.id ? 'bg-brand-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>
             {v.label}
           </button>
         ))}
@@ -128,7 +128,7 @@ export default function TasksPage() {
                 <tr key={task.id} className="border-b border-gray-50 hover:bg-gray-50">
                   <td className="px-4 py-3 w-10">
                     <button onClick={() => toggleDone(task)} aria-label={done ? 'Mark pending' : 'Mark done'}
-                      className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-gray-300 hover:border-pink-400'}`}>
+                      className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-gray-300 hover:border-brand-400'}`}>
                       {done && <Check className="w-3 h-3" />}
                     </button>
                   </td>
@@ -328,7 +328,7 @@ function TaskModal({ open, initial, lookups, onClose, onSaved }) {
 
           <div className="flex justify-end gap-3 pt-1">
             <button type="button" onClick={onClose} className="px-5 py-2 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Cancel</button>
-            <button disabled={saving} className="px-6 py-2 rounded-xl bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold disabled:opacity-60">
+            <button disabled={saving} className="px-6 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-60">
               {saving ? 'Saving…' : initial ? 'Save Changes' : 'Create Task'}
             </button>
           </div>
@@ -343,4 +343,4 @@ function Field({ label, children }) {
 }
 
 const LABEL = 'text-[10px] font-semibold text-gray-500 tracking-widest mb-1.5';
-const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white disabled:opacity-50';
+const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white disabled:opacity-50';

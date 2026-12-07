@@ -115,7 +115,7 @@ export default function VisitReportPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <BarChart3 className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -146,7 +146,7 @@ export default function VisitReportPage() {
           <button onClick={fetchData} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50">
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </button>
-          <button onClick={exportCsv} disabled={exporting} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold disabled:opacity-60">
+          <button onClick={exportCsv} disabled={exporting} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold disabled:opacity-60">
             <Download className="w-3.5 h-3.5" /> {exporting ? 'Exporting…' : 'Export Excel'}
           </button>
         </div>
@@ -222,7 +222,7 @@ export default function VisitReportPage() {
                   <div className="absolute right-0 mt-1 z-20 w-56 max-h-72 overflow-y-auto bg-white border border-gray-200 rounded-xl shadow-lg p-2">
                     {ALL_COLUMNS.map((c) => (
                       <label key={c.key} className="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-gray-700 hover:bg-gray-50 cursor-pointer">
-                        <input type="checkbox" checked={columns.includes(c.key)} onChange={() => toggleColumn(c.key)} className="accent-pink-500" />
+                        <input type="checkbox" checked={columns.includes(c.key)} onChange={() => toggleColumn(c.key)} className="accent-brand-500" />
                         {c.label}
                       </label>
                     ))}
@@ -239,7 +239,7 @@ export default function VisitReportPage() {
               const col = ALL_COLUMNS.find((c) => c.key === k);
               return col ? (
                 <span key={k} className="inline-flex items-center gap-1.5 text-[11px] font-medium text-gray-600 bg-gray-100 rounded-full px-3 py-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-pink-400" /> {col.label}
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand-400" /> {col.label}
                 </span>
               ) : null;
             })}
@@ -353,5 +353,5 @@ function FilterField({ label, children }) {
   return <div><label className="block text-xs font-medium text-gray-600 mb-1.5">{label}</label>{children}</div>;
 }
 
-const INPUT = 'rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400';
+const INPUT = 'rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400';
 

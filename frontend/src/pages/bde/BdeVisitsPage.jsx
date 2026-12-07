@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import useLookups from '../../hooks/useLookups.js';
 
 const STATUS_STYLE = {
-  CHECKED_IN:  'text-pink-600 bg-pink-50 border-pink-200',
+  CHECKED_IN:  'text-brand-600 bg-brand-50 border-brand-200',
   CHECKED_OUT: 'text-emerald-700 bg-emerald-50 border-emerald-200',
   CANCELLED:   'text-gray-500 bg-gray-100 border-gray-200',
 };
@@ -54,7 +54,7 @@ export default function BdeVisitsPage() {
         {!loading && data.length === 0 && <p className="text-center text-gray-400 py-10">No visits found</p>}
         {!loading && data.map((v) => (
           <div key={v.id} className="flex items-start gap-4 px-5 py-4">
-            <div className="w-9 h-9 rounded-full bg-pink-100 text-pink-600 font-bold flex items-center justify-center shrink-0 text-xs">
+            <div className="w-9 h-9 rounded-full bg-brand-100 text-brand-600 font-bold flex items-center justify-center shrink-0 text-xs">
               {v.user?.name?.[0]?.toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">

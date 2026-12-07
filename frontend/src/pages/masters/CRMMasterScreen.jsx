@@ -112,7 +112,7 @@ export default function CRMMasterScreen({ config }) {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
           {Icon && (
-            <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
               <Icon className="w-5 h-5 text-white" />
             </div>
           )}
@@ -140,7 +140,7 @@ export default function CRMMasterScreen({ config }) {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={config.searchPlaceholder}
-                className="pl-8 pr-3 py-1.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 w-52 bg-white"
+                className="pl-8 pr-3 py-1.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 w-52 bg-white"
               />
             </div>
           )}
@@ -168,7 +168,7 @@ export default function CRMMasterScreen({ config }) {
           )}
           <button
             onClick={openCreate}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium transition-colors"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium transition-colors"
           >
             <Plus className="w-4 h-4" />
             {config.addLabel || 'Add'}
@@ -263,7 +263,7 @@ export default function CRMMasterScreen({ config }) {
                 <td className="px-4 py-3 text-right">
                   <button
                     onClick={() => openEdit(row)}
-                    className="p-1.5 rounded-lg hover:bg-pink-50 text-gray-400 hover:text-pink-500 transition-colors"
+                    className="p-1.5 rounded-lg hover:bg-brand-50 text-gray-400 hover:text-brand-500 transition-colors"
                     title="Edit"
                   >
                     <Pencil className="w-3.5 h-3.5" />
@@ -306,7 +306,7 @@ export default function CRMMasterScreen({ config }) {
               {(config.fields || []).map((field) => (
                 <div key={field.key}>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                    {field.label}{field.required && <span className="text-pink-500 ml-0.5">*</span>}
+                    {field.label}{field.required && <span className="text-brand-500 ml-0.5">*</span>}
                   </label>
 
                   {field.type === 'color' ? (
@@ -371,7 +371,7 @@ export default function CRMMasterScreen({ config }) {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="px-6 py-2 rounded-lg bg-pink-500 hover:bg-pink-600 text-white text-sm font-semibold transition-colors disabled:opacity-60"
+                className="px-6 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition-colors disabled:opacity-60"
               >
                 {saving ? 'Saving…' : editing ? 'Save Changes' : `Create ${config.singular || 'Item'}`}
               </button>
@@ -387,4 +387,4 @@ export default function CRMMasterScreen({ config }) {
 }
 
 const TH = 'text-left text-xs font-semibold text-gray-500 tracking-wide px-4 py-3 uppercase';
-const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white transition-colors';
+const INPUT = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white transition-colors';

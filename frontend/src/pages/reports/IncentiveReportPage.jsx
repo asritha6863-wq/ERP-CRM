@@ -74,7 +74,7 @@ export default function IncentiveReportPage() {
             <div className="flex rounded-lg border border-gray-200 p-0.5 bg-gray-50">
               {[['lead', 'Lead View'], ['customer', 'Customer View']].map(([id, label]) => (
                 <button type="button" key={id} onClick={() => switchView(id)} aria-pressed={view === id}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${view === id ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-white'}`}>
+                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${view === id ? 'bg-brand-600 text-white' : 'text-gray-600 hover:bg-white'}`}>
                   {label}
                 </button>
               ))}
@@ -112,7 +112,7 @@ export default function IncentiveReportPage() {
             <Select value={draft.channel} onChange={setField('channel')} all="All Channels" options={[['OUTDOOR', 'Outdoor'], ['INSTORE', 'Instore']]} />
           </Field>
           <div className="flex items-end gap-3">
-            <button type="submit" className="flex-1 px-6 py-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold">Apply</button>
+            <button type="submit" className="flex-1 px-6 py-2.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Apply</button>
             <button type="button" onClick={clear} className="px-5 py-2.5 rounded-lg border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Clear</button>
           </div>
         </div>
@@ -238,4 +238,4 @@ function Select({ value, onChange, all, options }) {
     </select>
   );
 }
-const INPUT = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400';
+const INPUT = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400';

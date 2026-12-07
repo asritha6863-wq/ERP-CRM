@@ -13,7 +13,7 @@ const COUNTERS    = ['Gold', 'Diamond', 'Silver', 'Platinum', 'Necklace', 'Bangl
 
 const STATUS_LABEL = { IN_PROGRESS: 'IN PROGRESS', COMPLETED: 'COMPLETED', CANCELLED: 'CANCELLED' };
 const STATUS_BAR   = {
-  IN_PROGRESS: 'text-pink-600 bg-pink-50 border-pink-200',
+  IN_PROGRESS: 'text-brand-600 bg-brand-50 border-brand-200',
   COMPLETED:   'text-emerald-700 bg-emerald-50 border-emerald-200',
   CANCELLED:   'text-gray-500 bg-gray-100 border-gray-200',
 };
@@ -21,7 +21,7 @@ const safeStatus = (s) => STATUS_BAR[s] ? s : 'IN_PROGRESS';
 
 const dmy  = (s) => (s ? String(s).slice(0, 10).split('-').reverse().join('/') : '—');
 const L = 'block text-[10px] font-semibold text-gray-500 tracking-widest mb-1.5';
-const I = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400 focus:bg-white disabled:opacity-50';
+const I = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 focus:bg-white disabled:opacity-50';
 
 export default function VisitManagementPage() {
   const { user }    = useAuth();
@@ -70,7 +70,7 @@ export default function VisitManagementPage() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
             <MapPin className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -96,7 +96,7 @@ export default function VisitManagementPage() {
             <button onClick={() => setLayout('list')} className={`p-1.5 rounded-md ${layout === 'list' ? 'bg-gray-100' : 'text-gray-400'}`}><List className="w-4 h-4" /></button>
           </div>
           <button onClick={() => { setEditing(null); setModalOpen(true); }}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium">
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium">
             <Plus className="w-4 h-4" /> New Visit
           </button>
         </div>
@@ -106,7 +106,7 @@ export default function VisitManagementPage() {
       <div className="flex items-center gap-1 flex-wrap">
         {[['', 'All Visits'], ['created', 'My Created Visits'], ['assigned', 'My Assigned Visits']].map(([id, label]) => (
           <button key={id} onClick={() => { setView(id); setPage(1); }}
-            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-medium ${view === id ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>
+            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-medium ${view === id ? 'bg-brand-600 text-white' : 'text-gray-600 hover:bg-gray-100'}`}>
             {id !== '' && <User className="w-3.5 h-3.5" />} {label}
           </button>
         ))}
@@ -167,7 +167,7 @@ export default function VisitManagementPage() {
               <div key={v.id} className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-10 h-10 rounded-xl bg-pink-50 text-pink-500 text-base font-bold flex items-center justify-center shrink-0">
+                    <span className="w-10 h-10 rounded-xl bg-brand-50 text-brand-500 text-base font-bold flex items-center justify-center shrink-0">
                       {(v.customer?.[0] || '?').toUpperCase()}
                     </span>
                     <div className="min-w-0">
@@ -364,7 +364,7 @@ function VisitModal({ initial, lookups, user, onClose, onSaved }) {
               </select></div>
           )}
           {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
-          <button disabled={saving} className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-pink-500 hover:bg-pink-600 text-white text-sm font-bold disabled:opacity-60">
+          <button disabled={saving} className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold disabled:opacity-60">
             <CheckCircle2 className="w-4 h-4" /> {saving ? 'Saving…' : initial ? 'Save Changes' : 'Save & Assign Visit'}
           </button>
         </form>
