@@ -4,6 +4,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import xlsx from 'xlsx';
 
 export const list    = asyncHandler(async (req, res) => res.json(await leadService.listLeads(req.user, req.query)));
+export const recentActivity = asyncHandler(async (req, res) => res.json(await leadService.recentActivity(req.user, req.query)));
 export const getOne  = asyncHandler(async (req, res) => {
   const lead = await leadService.getLead(req.user, req.params.id);
   if (!lead) return res.status(404).json({ error: 'Lead not found' });

@@ -132,6 +132,22 @@ export async function listLeads(user, query) {
   return { data: items, total, page: +page, limit: take, pages: Math.ceil(total / take) };
 }
 
+// Latest activity across the leads this user may see (dashboard timeline)
+export async function recentActivity(user, query) {
+  const take  = Math.min(20, Math.max(1, +query.limit || 8));
+  const scope = getScopeFilter(user, { branchId: query.branchId });
+  return prisma.activity.findMany({
+    where:   Object.keys(scope).length ? { lead: scope } : {},
+    orderBy: { createdAt: 'desc' },
+    take,
+    select: {
+      id: true, type: true, description: true, createdAt: true,
+      user: { select: { name: true } },
+      lead: { select: { id: true, firstName: true, lastName: true } },
+    },
+  });
+}
+
 export async function getLead(user, id) {
   const scope = getScopeFilter(user);
   const lead  = await prisma.lead.findFirst({

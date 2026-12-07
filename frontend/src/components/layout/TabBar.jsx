@@ -9,7 +9,7 @@ export default function TabBar() {
   if (tabs.length === 0) return null;
 
   return (
-    <div className="no-print hidden md:flex items-center bg-white border-b border-gray-100 overflow-x-auto shrink-0 px-4 gap-1"
+    <div className="no-print hidden md:flex items-center overflow-x-auto shrink-0 px-4 lg:px-6 pt-3 gap-1"
       style={{ minHeight: 40 }}>
       {tabs.map((tab) => {
         const isActive = tab.id === activeId;

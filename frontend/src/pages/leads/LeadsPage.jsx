@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Plus, Upload, Download, Filter, CheckSquare, Users, Maximize2,
   Phone, Link2, Building2, Calendar, ArrowRight, MoreVertical,
   CheckCircle2, CircleDot, Pencil, Eye, History, Activity, Copy, Check,
@@ -59,6 +59,15 @@ export default function LeadsPage() {
     loading, error, limit,
     createLead, updateLead, bulkAssign, convertLead, winLead, loseLead, refetch,
   } = useLeads('OUTDOOR', view);
+
+  // Search from the top bar arrives as /leads?q=...
+  const location = useLocation();
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get('q');
+    if (q !== null) setSearch(q);
+  }, [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const clearSearch = () => { setSearch(''); navigate('/leads', { replace: true }); };
 
   const [formOpen, setFormOpen]       = useState(false);
   const [editing, setEditing]         = useState(null);
@@ -162,7 +171,7 @@ export default function LeadsPage() {
     <div className="flex flex-col min-h-0">
 
       {/* Page header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4">
+      <div className="px-4 sm:px-6 pt-5 pb-1">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center shrink-0">
@@ -227,6 +236,12 @@ export default function LeadsPage() {
               {t.label}
             </button>
           ))}
+          {search && (
+            <span className="ml-2 inline-flex items-center gap-1.5 rounded-full bg-brand-50 border border-brand-100 text-brand-700 text-xs font-medium pl-3 pr-1.5 py-1">
+              Search: “{search}”
+              <button onClick={clearSearch} className="rounded-full px-1.5 hover:bg-brand-100" aria-label="Clear search">×</button>
+            </span>
+          )}
         </div>
       </div>
 

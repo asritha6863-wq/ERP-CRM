@@ -115,6 +115,8 @@ const NAV = [
   },
 ];
 
+const ROLE_LABEL = { ADMIN: 'Administrator', MANAGER: 'Branch Manager', SALES: 'Sales Executive' };
+
 // Menu row styles (one height, one padding, one icon size for every item)
 const ROW    = 'w-full flex items-center gap-3 h-9 px-3 rounded-lg text-sm transition-colors';
 const IDLE   = 'text-gray-600 hover:bg-gray-100 hover:text-gray-900';
@@ -122,7 +124,7 @@ const ACTIVE = 'bg-brand-50 text-brand-700 font-semibold';
 
 // Top-level module. CRM holds every item in NAV.
 const MODULES = [
-  { id: 'crm', label: 'CRM', icon: Briefcase },
+  { id: 'crm', label: 'CRM · Main Menu', icon: Briefcase },
 ];
 
 const getInitModule = () => 'crm';
@@ -197,22 +199,34 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
     .filter((item) => item.id === 'dashboard' || (item.children ? item.children.length > 0 : canAccessId(user, item.id)));
 
   return (
+    // Phones: full-height drawer. Desktop: floating white card with a margin, like the rest of the shell.
     <aside
-      className={`no-print w-72 lg:w-64 flex flex-col shrink-0 h-[100dvh] overflow-hidden
+      className={`no-print w-72 lg:w-64 flex flex-col shrink-0 h-[100dvh] overflow-hidden bg-white
         fixed inset-y-0 left-0 z-40 transition-transform duration-200 ease-out
-        lg:sticky lg:top-0 lg:translate-x-0 ${drawerOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}
-      style={{ background: '#ffffff', borderRight: '1px solid #e5e7eb' }}>
+        lg:sticky lg:top-3 lg:m-3 lg:mr-0 lg:h-[calc(100dvh-1.5rem)] lg:rounded-2xl lg:shadow-soft lg:translate-x-0
+        ${drawerOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}>
 
-      {/* Logo — same height as the top bar so their bottom borders line up */}
-      <div className="h-14 sm:h-16 px-4 border-b border-gray-200 flex items-center justify-between gap-2 shrink-0">
+      {/* Logo */}
+      <div className="h-16 px-5 flex items-center justify-between gap-2 shrink-0">
         <NishkaLogo />
         <button onClick={onClose} className="lg:hidden p-2 -mr-2 rounded-lg text-gray-500 hover:bg-gray-100" aria-label="Close menu">
           <X className="w-5 h-5" />
         </button>
       </div>
 
+      {/* Profile card */}
+      <div className="mx-4 mb-2 flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50/70 px-3 py-2.5">
+        <div className="w-9 h-9 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-sm font-semibold shrink-0">
+          {user?.name?.[0]?.toUpperCase() || '?'}
+        </div>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-gray-900 truncate">{user?.name}</p>
+          <p className="text-xs text-gray-500 truncate">{ROLE_LABEL[user?.role] || user?.role}</p>
+        </div>
+      </div>
+
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-3 px-3">
+      <nav className="flex-1 overflow-y-auto pt-2 pb-4 px-3">
         {renderModuleHeader(MODULES[0])}
         {module === 'crm' && (
         <div className="space-y-0.5">
@@ -259,19 +273,6 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
         </div>
         )}
       </nav>
-
-      {/* User info */}
-      <div className="px-4 py-3 border-t border-gray-200">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-brand-600 flex items-center justify-center text-xs font-semibold text-white shrink-0">
-            {user?.name?.[0]?.toUpperCase() || '?'}
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-gray-900 truncate">{user?.name}</p>
-            <p className="text-xs text-gray-500 truncate capitalize">{user?.role?.toLowerCase()}</p>
-          </div>
-        </div>
-      </div>
     </aside>
   );
 }

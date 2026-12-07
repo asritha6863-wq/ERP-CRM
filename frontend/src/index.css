@@ -4,12 +4,12 @@
 
 @layer base {
   :root {
-    --brand: #2563eb;
-    --brand-dark: #1d4ed8;
+    --brand: #db2777;
+    --brand-dark: #be185d;
     --brand-light: #fff0f5;
     --sidebar-bg: #0f0f1a;
     --sidebar-text: #9ca3af;
-    --sidebar-active: #2563eb;
+    --sidebar-active: #db2777;
   }
 
   * { box-sizing: border-box; }
@@ -90,8 +90,13 @@
 /* Page titles */
 .app-main h1 { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; color: #111827; letter-spacing: -0.01em; }
 
-/* Cards and panels: one corner radius */
-.app-main .rounded-2xl { border-radius: 0.75rem; }
+/* Cards and panels: soft floating cards with one corner radius */
+.app-main .rounded-2xl { border-radius: 1rem; }
+.app-main .bg-white.border.rounded-xl,
+.app-main .bg-white.border.rounded-2xl {
+  border-color: #eef0f4;
+  box-shadow: 0 2px 12px -2px rgba(17, 24, 39, 0.06);
+}
 
 /* Tables */
 .app-main table { border-collapse: separate; border-spacing: 0; }
@@ -130,8 +135,8 @@
 .app-main input:focus, .app-main select:focus, .app-main textarea:focus,
 .fixed.inset-0 input:focus, .fixed.inset-0 select:focus, .fixed.inset-0 textarea:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  border-color: #db2777;
+  box-shadow: 0 0 0 3px rgba(219, 39, 119, 0.15);
 }
 
 /* Field labels in forms */

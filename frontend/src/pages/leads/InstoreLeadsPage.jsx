@@ -141,7 +141,7 @@ export default function InstoreLeadsPage() {
     <div className="flex flex-col">
 
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4">
+      <div className="px-4 sm:px-6 pt-5 pb-1">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center shrink-0">

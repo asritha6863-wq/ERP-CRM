@@ -19,7 +19,7 @@ export default function AppLayout() {
   }, [navOpen]);
 
   return (
-    <div className="flex h-[100dvh] overflow-hidden bg-gray-50">
+    <div className="flex h-[100dvh] overflow-hidden" style={{ background: '#f4f5fa' }}>
       <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
       {navOpen && (
         <div className="no-print fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={() => setNavOpen(false)} aria-hidden="true" />

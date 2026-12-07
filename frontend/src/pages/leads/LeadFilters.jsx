@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { EMPTY_FILTERS } from '../../hooks/useLeads.js';
 
 const INPUT = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400';
@@ -33,7 +33,7 @@ export default function LeadFilters({ filters, lookups, canSeeAll, onApply, onCl
   const date = (k) => <input type="date" value={draft[k]} onChange={(e) => set(k)(e.target.value)} className={INPUT} />;
 
   return (
-    <div className="bg-white border-b border-gray-200 px-6 py-4 overflow-y-auto max-h-[60vh]">
+    <div className="mx-4 sm:mx-6 mt-3 bg-white rounded-2xl shadow-soft px-5 py-4 overflow-y-auto max-h-[60vh]">
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <Field label="Customer Name">{text('name', 'Search name...')}</Field>
         <Field label="Phone Number">{text('phone', 'Search phone...')}</Field>

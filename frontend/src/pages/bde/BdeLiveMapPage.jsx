@@ -63,7 +63,7 @@ export default function BdeLiveMapPage() {
 
       withLocation.forEach((d) => {
         const stale = isStale(d.lastSeenAt);
-        const color = stale ? '#9ca3af' : d.activeVisit ? '#10b981' : '#2563eb';
+        const color = stale ? '#9ca3af' : d.activeVisit ? '#10b981' : '#db2777';
         const size = selectedId === d.user.id ? 20 : 14;
         const icon = L.divIcon({
           className: '',
