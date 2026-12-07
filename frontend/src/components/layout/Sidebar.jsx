@@ -4,7 +4,7 @@ import {
   BarChart3, FileText, Activity, MapPin, Calendar, Settings2,
   ChevronDown, ChevronRight, Store, BookUser, MessageSquare,
   CheckSquare, Heart, CircleDot, Bell, Megaphone, Gift,
-  BarChart2, Clock, Brain, PieChart, Briefcase, Navigation, Radio, List, Wallet,
+  BarChart2, Clock, Brain, PieChart, Briefcase, Navigation, Radio, List, PhoneCall, X, DatabaseBackup,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -23,6 +23,7 @@ const NAV = [
     children: [
       { id: 'leads',         label: 'Leads',          path: '/leads',         icon: Users        },
       { id: 'instore-leads', label: 'Instore Leads',  path: '/instore-leads', icon: Store        },
+      { id: 'pending-calls', label: 'Pending Calls',  path: '/pending-calls', icon: PhoneCall    },
       { id: 'pipeline',      label: 'Deals Pipeline', path: '/pipeline',      icon: KanbanSquare },
       { id: 'contacts',      label: 'Contacts',       path: '/contacts',      icon: BookUser     },
     ],
@@ -38,6 +39,7 @@ const NAV = [
       { id: 'channel',         label: 'Channel Master',     path: '/masters/channels',     icon: Settings2 },
       { id: 'lead-status',     label: 'Lead Status Master', path: '/masters/lead-statuses',icon: Settings2 },
       { id: 'users',           label: 'User Management',    path: '/masters/users',        icon: UserCheck },
+      { id: 'backup',          label: 'Data Backup',        path: '/masters/backup',       icon: DatabaseBackup, roles: ['ADMIN'] },
     ],
   },
 
@@ -113,15 +115,14 @@ const NAV = [
   },
 ];
 
-// Top-level modules. CRM holds every item in NAV; Accounts is reserved for the upcoming accounts module.
+// Top-level module. CRM holds every item in NAV.
 const MODULES = [
-  { id: 'crm',      label: 'CRM',      icon: Briefcase },
-  { id: 'accounts', label: 'Accounts', icon: Wallet    },
+  { id: 'crm', label: 'CRM', icon: Briefcase },
 ];
 
-const getInitModule = (pathname) => (pathname.startsWith('/accounts') ? 'accounts' : 'crm');
+const getInitModule = () => 'crm';
 
-const SALES_PATHS   = ['/leads', '/instore-leads', '/pipeline', '/contacts'];
+const SALES_PATHS   = ['/leads', '/instore-leads', '/pending-calls', '/pipeline', '/contacts'];
 const CUSTOMER_PATHS= ['/customer-intelligence', '/interaction-logs', '/customer-segmentation', '/marriage-purchase'];
 const ENGAGE_PATHS  = ['/engagement'];
 const ANALYTICS_PATHS = ['/analytics'];
@@ -147,7 +148,7 @@ function getInitOpen(pathname) {
   };
 }
 
-export default function Sidebar() {
+export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }) {
   const { user }    = useAuth();
   const { openTab } = useTabs();
   const navigate    = useNavigate();
@@ -160,11 +161,12 @@ export default function Sidebar() {
   const handleNav = (item) => {
     openTab({ id: item.id, label: item.label, path: item.path });
     navigate(item.path);
+    onClose(); // closes the mobile drawer; no effect on desktop
   };
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/');
 
-  // Collapsible top-level module entry (CRM, Accounts)
+  // Collapsible top-level module entry (CRM)
   const renderModuleHeader = (m) => {
     const expanded = module === m.id;
     return (
@@ -199,12 +201,18 @@ export default function Sidebar() {
     .filter((item) => item.id === 'dashboard' || (item.children ? item.children.length > 0 : canAccessId(user, item.id)));
 
   return (
-    <aside className="no-print w-64 flex flex-col shrink-0 h-screen sticky top-0 overflow-hidden"
+    <aside
+      className={`no-print w-72 lg:w-64 flex flex-col shrink-0 h-[100dvh] overflow-hidden
+        fixed inset-y-0 left-0 z-40 transition-transform duration-200 ease-out
+        lg:sticky lg:top-0 lg:translate-x-0 ${drawerOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}
       style={{ background: 'linear-gradient(180deg, #0f0f1a 0%, #161625 100%)', borderRight: '1px solid rgba(255,255,255,0.05)' }}>
 
       {/* Logo */}
-      <div className="px-5 py-5 border-b" style={{ borderColor: 'rgba(255,255,255,0.07)' }}>
+      <div className="px-5 py-5 border-b flex items-center justify-between gap-2" style={{ borderColor: 'rgba(255,255,255,0.07)' }}>
         <NishkaLogo white />
+        <button onClick={onClose} className="lg:hidden p-2 -mr-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10" aria-label="Close menu">
+          <X className="w-5 h-5" />
+        </button>
       </div>
 
       {/* Nav */}
@@ -285,13 +293,6 @@ export default function Sidebar() {
           );
         })}
         </div>
-        )}
-
-        {renderModuleHeader(MODULES[1])}
-        {module === 'accounts' && (
-          <p className="ml-3 pl-5 py-2 text-[11px] border-l" style={{ color: '#6b7280', borderColor: 'rgba(247,47,110,0.2)' }}>
-            Coming soon
-          </p>
         )}
       </nav>
 

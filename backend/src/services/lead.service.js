@@ -31,6 +31,10 @@ export async function listLeads(user, query) {
     name, phone,       // customer name / phone filters
     stageId, createdById, priority, dnf,
     marriageFrom, marriageTo, createdFrom, createdTo,
+    followUpFrom, followUpTo, // follow-up date range (YYYY-MM-DD)
+    area,                     // area name, partial match
+    open,                     // 'true' → only leads that are not won or lost
+    sort,                     // 'followUp' → earliest follow-up first
   } = query;
 
   const skip = (Math.max(1, +page) - 1) * Math.min(100, +limit);
@@ -42,6 +46,7 @@ export async function listLeads(user, query) {
 
   if (channel) where.channel = channel;
 
+  let pendingCalls = null;
   if (view) {
     const now = new Date();
     const dayStart = /^\d{4}-\d{2}-\d{2}$/.test(today || '')
@@ -49,6 +54,16 @@ export async function listLeads(user, query) {
       : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const dayEnd = new Date(dayStart.getTime() + 86_400_000);
     const open   = { isWon: false, isLost: false };
+
+    // Pending calls: open leads whose follow-up is due (today or earlier), plus leads that
+    // have no follow-up date and nobody has worked yet (only the automatic CREATED activity).
+    if (view === 'pendingCalls') {
+      Object.assign(where, open);
+      pendingCalls = { OR: [
+        { followUpDate: { lt: dayEnd } },
+        { followUpDate: null, activities: { none: { type: { not: 'CREATED' } } } },
+      ] };
+    }
 
     if (view === 'created')       where.createdById = user.id;
     else if (view === 'today')    Object.assign(where, open, { dueDate: { gte: dayStart, lt: dayEnd } });
@@ -71,6 +86,8 @@ export async function listLeads(user, query) {
   if (createdById && view !== 'created') where.createdById = createdById;
   if (['LOW', 'MEDIUM', 'HIGH'].includes(priority)) where.priority = priority;
   if (dnf === 'true' || dnf === 'false') where.dnf = dnf === 'true';
+  if (area?.trim()) where.area = { contains: area.trim(), mode: 'insensitive' };
+  if (open === 'true') Object.assign(where, { isWon: false, isLost: false });
 
   const and = [];
   if (name?.trim()) {
@@ -89,6 +106,7 @@ export async function listLeads(user, query) {
       { altPhone: { contains: digits || phone.trim() } },
     ] });
   }
+  if (pendingCalls) and.push(pendingCalls);
   if (and.length) where.AND = and;
 
   // Date ranges. YYYY-MM-DD only; "to" dates include the whole day.
@@ -100,9 +118,14 @@ export async function listLeads(user, query) {
   const mGte = dayStartOf(marriageFrom);
   const mLte = dayEndOf(marriageTo);
   if (mGte || mLte) where.marriageDate = { ...(mGte && { gte: mGte }), ...(mLte && { lte: mLte }) };
+  const fGte = dayStartOf(followUpFrom);
+  const fLte = dayEndOf(followUpTo);
+  if (fGte || fLte) where.followUpDate = { ...(fGte && { gte: fGte }), ...(fLte && { lte: fLte }) };
+
+  const orderBy = sort === 'followUp' || view === 'pendingCalls' ? [{ followUpDate: 'asc' }, { createdAt: 'desc' }] : { createdAt: 'desc' };
 
   const [items, total] = await Promise.all([
-    prisma.lead.findMany({ where, skip, take, orderBy: { createdAt: 'desc' }, include: LEAD_INCLUDE }),
+    prisma.lead.findMany({ where, skip, take, orderBy, include: LEAD_INCLUDE }),
     prisma.lead.count({ where }),
   ]);
 
@@ -141,8 +164,62 @@ const toDay  = (v) => {
   const d = new Date(String(v).slice(0, 10) + 'T00:00:00.000Z');
   return Number.isNaN(d.getTime()) ? null : d;
 };
+const toText = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+const CHANNELS = ['OUTDOOR', 'INSTORE'];
+
+// Optional lead detail fields, shared by create and update
+const TEXT_FIELDS = ['location', 'address', 'pincode', 'referredBy', 'brideGroom', 'gender',
+                     'religion', 'customerType', 'marketingChannel'];
+const DATE_FIELDS = ['visitedDate', 'followUpDate'];
+
+// ── Validation ──────────────────────────────────────────
+// Indian mobile: 10 digits starting 6-9. Accepts spaces, dashes and a +91 / 91 / 0 prefix.
+export function normalizeMobile(v) {
+  if (v === undefined || v === null || String(v).trim() === '') return null;
+  let d = String(v).replace(/\D/g, '');
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return /^[6-9]\d{9}$/.test(d) ? d : undefined; // undefined = invalid
+}
+const EMAIL_RE   = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PINCODE_RE = /^[1-9]\d{5}$/;
+const bad = (message) => { throw { statusCode: 400, message }; };
+
+// Validates and normalises contact fields in place. `isCreate` makes the mobile number required.
+function validateLeadInput(data, isCreate) {
+  if (isCreate || data.phone !== undefined) {
+    const phone = normalizeMobile(data.phone);
+    if (phone === undefined) bad('Enter a valid 10-digit mobile number');
+    if (isCreate && !phone)  bad('Mobile number is required');
+    data.phone = phone;
+  }
+  if (data.altPhone !== undefined) {
+    const alt = normalizeMobile(data.altPhone);
+    if (alt === undefined) bad('Enter a valid 10-digit alternate phone number');
+    if (alt && alt === data.phone) bad('Alternate phone must be different from the mobile number');
+    data.altPhone = alt;
+  }
+  if (data.email?.trim() && !EMAIL_RE.test(data.email.trim())) bad('Enter a valid email address');
+  if (data.pincode?.trim() && !PINCODE_RE.test(data.pincode.trim())) bad('Pincode must be 6 digits');
+  for (const k of ['expectedWeight', 'expectedAmount']) {
+    const n = toNum(data[k]);
+    if (n !== null && n < 0) bad(`${k === 'expectedWeight' ? 'Weight' : 'Expected amount'} cannot be negative`);
+  }
+  if (data.firstName !== undefined && data.firstName !== null && String(data.firstName).trim().length > 100) {
+    bad('Name is too long');
+  }
+}
+
+function detailFields(data, { onlyPresent }) {
+  const out = {};
+  for (const k of TEXT_FIELDS) if (!onlyPresent || data[k] !== undefined) out[k] = toText(data[k]);
+  for (const k of DATE_FIELDS) if (!onlyPresent || data[k] !== undefined) out[k] = toDay(data[k]);
+  return out;
+}
 
 export async function createLead(user, data) {
+  data = { ...data };
+  validateLeadInput(data, true);
   const { firstName, lastName, email, phone, sourceId, statusId, branchId,
           assignedToId, tagNames = [], sentiment, rating, channel, companyId,
           dueDate, notes, priority, marriageDate, dnf, expectedWeight, expectedAmount,
@@ -150,9 +227,9 @@ export async function createLead(user, data) {
 
   if (!firstName?.trim()) throw { statusCode: 400, message: 'firstName is required' };
 
-  // Resolve source to get defaultChannel
-  let derivedChannel = channel || 'OUTDOOR';
-  if (sourceId) {
+  // An explicit Outdoor/Instore choice wins; otherwise use the lead source's default channel
+  let derivedChannel = CHANNELS.includes(channel) ? channel : 'OUTDOOR';
+  if (sourceId && !CHANNELS.includes(channel)) {
     const source = await prisma.leadSource.findUnique({ where: { id: sourceId } });
     if (source?.defaultChannel) derivedChannel = source.defaultChannel;
   }
@@ -196,6 +273,7 @@ export async function createLead(user, data) {
       expectedAmount: toNum(expectedAmount),
       altPhone:       altPhone?.trim() || null,
       area:           area?.trim() || null,
+      ...detailFields(data, { onlyPresent: false }),
       createdById:    user.id,
       tags:      { connect: tags.map((t) => ({ id: t.id })) },
     },
@@ -220,6 +298,10 @@ export async function createLead(user, data) {
 export async function updateLead(user, id, data) {
   const existing = await getLead(user, id);
   if (!existing) throw { statusCode: 404, message: 'Lead not found' };
+
+  data = { ...data };
+  validateLeadInput(data, false);
+  if (data.phone === null) bad('Mobile number cannot be empty');
 
   const { firstName, lastName, email, phone, sourceId, statusId, branchId,
           assignedToId, tagNames, sentiment, rating, dueDate, notes,
@@ -271,6 +353,8 @@ export async function updateLead(user, id, data) {
       ...(expectedAmount !== undefined && { expectedAmount: toNum(expectedAmount) }),
       ...(altPhone   !== undefined && { altPhone: altPhone?.trim() || null }),
       ...(area       !== undefined && { area: area?.trim() || null }),
+      ...(CHANNELS.includes(data.channel) && { channel: data.channel }),
+      ...detailFields(data, { onlyPresent: true }),
       ...(stageId    !== undefined && { stageId: stageId || null }),
       ...(data.stageNote !== undefined && data.stageNote?.trim() && {
         notes: existing.notes ? existing.notes + '\n' + data.stageNote.trim() : data.stageNote.trim()

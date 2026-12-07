@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import api from '../services/api.js';
 
 export default function useLookups() {
-  const [lookups, setLookups] = useState({ sources: [], statuses: [], branches: [], categories: [], staff: [], stages: [], lostReasons: [] });
+  const [lookups, setLookups] = useState({ sources: [], statuses: [], branches: [], categories: [], staff: [], stages: [], lostReasons: [], areas: [], locations: [], channels: [] });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -16,7 +16,10 @@ export default function useLookups() {
       api.get('/users',                        { params: { limit: L } }),
       api.get('/masters/pipeline-stages',      { params: { limit: L } }),
       api.get('/masters/lost-reasons',         { params: { limit: L } }),
-    ]).then(([src, stat, br, cat, usr, stg, lr]) => {
+      api.get('/masters/areas',                { params: { limit: L } }),
+      api.get('/masters/locations',            { params: { limit: L } }),
+      api.get('/masters/channels',             { params: { limit: L } }),
+    ]).then(([src, stat, br, cat, usr, stg, lr, ar, loc, ch]) => {
       setLookups({
         sources:     src.value?.data?.data     || [],
         statuses:    stat.value?.data?.data    || [],
@@ -25,6 +28,9 @@ export default function useLookups() {
         staff:       usr.value?.data?.data     || [],
         stages:      stg.value?.data?.data     || [],
         lostReasons: lr.value?.data?.data      || [],
+        areas:       ar.value?.data?.data      || [],
+        locations:   loc.value?.data?.data     || [],
+        channels:    ch.value?.data?.data      || [],
       });
       setLoading(false);
     });

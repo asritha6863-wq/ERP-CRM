@@ -297,6 +297,17 @@ model Lead {
   notes         String?
   altPhone       String?
   area           String?
+  location       String?
+  address        String?
+  pincode        String?
+  referredBy     String?
+  brideGroom     String?
+  gender         String?
+  religion       String?
+  customerType   String?
+  marketingChannel String?   // name from the Channel master (attribution), separate from the OUTDOOR/INSTORE `channel`
+  visitedDate    DateTime?
+  followUpDate   DateTime?
   stageId        String?
   stage          PipelineStage? @relation(fields: [stageId], references: [id])
   priority       LeadPriority   @default(MEDIUM)
@@ -331,6 +342,7 @@ model Lead {
   @@index([createdById])
   @@index([marriageDate])
   @@index([dueDate])
+  @@index([followUpDate])
 }
 
 model Customer {

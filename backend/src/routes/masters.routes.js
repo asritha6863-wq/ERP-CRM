@@ -18,13 +18,18 @@ const masterAccess = (req, res, next) => {
   if (req.user?.role === 'ADMIN' || (Array.isArray(p) && p.some((i) => MASTER_IDS.includes(i)))) return next();
   return res.status(403).json({ error: 'Insufficient permissions' });
 };
-router.use(authenticate, masterAccess);
+router.use(authenticate);
+
+// Reading a master list is needed by every role to fill dropdowns (lead form, filters).
+// Creating, editing, importing and toggling still require master access.
+router.get('/:entity', listMaster);
+
+router.use(masterAccess);
 
 // Generic master CRUD — entity param selects the model
 // Supported: branches, lead-sources, lead-statuses, pipeline-stages, lost-reasons, customer-categories
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
 router.post('/:entity/import', upload.single('file'), importMasterFile);
-router.get('/:entity', listMaster);
 router.get('/:entity/:id',   getMaster);
 router.post('/:entity',      createMaster);
 router.put('/:entity/:id',   updateMaster);

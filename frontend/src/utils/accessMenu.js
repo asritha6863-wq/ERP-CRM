@@ -5,6 +5,7 @@ export const ACCESS_MENU = [
   { id: 'sales-pipeline', label: 'Sales Pipeline', children: [
     { id: 'leads', label: 'Leads', path: '/leads' },
     { id: 'instore-leads', label: 'Instore Leads', path: '/instore-leads' },
+    { id: 'pending-calls', label: 'Pending Calls', path: '/pending-calls' },
     { id: 'pipeline', label: 'Deals Pipeline', path: '/pipeline' },
     { id: 'contacts', label: 'Contacts', path: '/contacts' },
   ] },

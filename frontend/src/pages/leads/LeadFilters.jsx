@@ -34,13 +34,19 @@ export default function LeadFilters({ filters, lookups, canSeeAll, onApply, onCl
 
   return (
     <div className="bg-white border-b border-gray-200 px-6 py-4 overflow-y-auto max-h-[60vh]">
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <Field label="Customer Name">{text('name', 'Search name...')}</Field>
         <Field label="Phone Number">{text('phone', 'Search phone...')}</Field>
         <Field label="Marriage From Date">{date('marriageFrom')}</Field>
         <Field label="Marriage To Date">{date('marriageTo')}</Field>
         <Field label="Created From Date">{date('createdFrom')}</Field>
         <Field label="Created To Date">{date('createdTo')}</Field>
+        <Field label="Follow-up From Date">{date('followUpFrom')}</Field>
+        <Field label="Follow-up To Date">{date('followUpTo')}</Field>
+        <Field label="Area">
+          <Select value={draft.area} onChange={set('area')} allLabel="All Areas"
+            options={(lookups.areas || []).filter((a) => a.isActive !== false).map((a) => ({ value: a.name, label: a.name }))} />
+        </Field>
         <Field label="Stage"><Select value={draft.stageId} onChange={set('stageId')} allLabel="All Stages" options={lookups.stages} /></Field>
         <Field label="Status"><Select value={draft.statusId} onChange={set('statusId')} allLabel="All Statuses" options={lookups.statuses} /></Field>
         <Field label="Lead Source"><Select value={draft.sourceId} onChange={set('sourceId')} allLabel="All Lead Sources" options={lookups.sources} /></Field>

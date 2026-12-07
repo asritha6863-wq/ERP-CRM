@@ -9,6 +9,7 @@ export const EMPTY_FILTERS = {
   statusId: '', sourceId: '', branchId: '', assignedToId: '', dateFrom: '', dateTo: '',
   name: '', phone: '', marriageFrom: '', marriageTo: '', createdFrom: '', createdTo: '',
   stageId: '', createdById: '', priority: '', channel: '', dnf: '',
+  followUpFrom: '', followUpTo: '', area: '',
 };
 
 export default function useLeads(channel = '', view = '') {

@@ -25,6 +25,7 @@ import interactionLogsRoutes from './routes/interactionLogs.routes.js';
 import segmentsRoutes       from './routes/segments.routes.js';
 import marriagePurchaseRoutes from './routes/marriagePurchase.routes.js';
 import bdeFieldRoutes from './routes/bdeField.routes.js';
+import backupRoutes from './routes/backup.routes.js';
 import { errorHandler } from './middleware/error.middleware.js';
 
 dotenv.config();
@@ -69,6 +70,7 @@ app.use('/api/interaction-logs', interactionLogsRoutes);
 app.use('/api/segments', segmentsRoutes);
 app.use('/api/marriage-purchases', marriagePurchaseRoutes);
 app.use('/api/bde-field', bdeFieldRoutes);
+app.use('/api/backup', backupRoutes);
 
 // 404 handler
 app.use((req, res) => {

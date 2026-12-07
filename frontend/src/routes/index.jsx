@@ -9,6 +9,7 @@ import ProtectedRoute, { RoleGuard } from './ProtectedRoute.jsx';
 import MasterCrudScreen from '../pages/masters/MasterCrudScreen.jsx';
 import CRMMasterScreen  from '../pages/masters/CRMMasterScreen.jsx';
 import UsersScreen      from '../pages/masters/UsersScreen.jsx';
+import BackupPage       from '../pages/masters/BackupPage.jsx';
 import {
   BRANCHES_CONFIG,
   PIPELINE_STAGES_CONFIG,
@@ -27,6 +28,7 @@ import {
 // Leads & Customers & Contacts
 import LeadsPage        from '../pages/leads/LeadsPage.jsx';
 import InstoreLeadsPage from '../pages/leads/InstoreLeadsPage.jsx';
+import PendingCallsPage from '../pages/leads/PendingCallsPage.jsx';
 import LeadDetailPage   from '../pages/leads/LeadDetailPage.jsx';
 import CustomersPage    from '../pages/customers/CustomersPage.jsx';
 import ContactsPage     from '../pages/contacts/ContactsPage.jsx';
@@ -79,6 +81,7 @@ export default function AppRoutes() {
           <Route path="/contacts"      element={<ContactsPage />} />
           <Route path="/leads"         element={<LeadsPage />} />
           <Route path="/instore-leads" element={<InstoreLeadsPage />} />
+          <Route path="/pending-calls" element={<PendingCallsPage />} />
           <Route path="/leads/:id"     element={<LeadDetailPage />} />
           <Route path="/customers"             element={<CustomersPage />} />
           <Route path="/customers/:id"         element={<CustomerProfilePage />} />
@@ -128,6 +131,7 @@ export default function AppRoutes() {
           <Route path="/masters/lost-reasons"        element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={LOST_REASONS_CONFIG} /></RoleGuard>} />
           <Route path="/masters/customer-categories" element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={CUSTOMER_CATEGORIES_CONFIG} /></RoleGuard>} />
           <Route path="/masters/users"               element={<RoleGuard roles={['ADMIN']}><UsersScreen /></RoleGuard>} />
+          <Route path="/masters/backup"              element={<RoleGuard roles={['ADMIN']}><BackupPage /></RoleGuard>} />
         </Route>
       </Route>
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import api from '../../services/api.js';
+import { rules, cleanMobile } from '../../utils/validation.js';
 
 const EMPTY = {
   // Step 1 — Basic Info
@@ -18,8 +19,13 @@ const EMPTY = {
 
   // Step 2 — Location & Source
   branchId:     '',
-  sourceId:     '',
+  location:     '',
   area:         '',
+  pincode:      '',
+  address:      '',
+  channel:      '',          // Source: OUTDOOR / INSTORE; empty → backend uses the lead source's default
+  sourceId:     '',          // Lead Source master
+  marketingChannel: '',      // Channel master
   email:        '',
 
   // Step 3 — Assignment
@@ -49,12 +55,14 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
   const [form, setForm]     = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError]   = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [contacts, setContacts] = useState([]);
 
   useEffect(() => {
     if (open) {
       setStep(1);
       setError('');
+      setFieldErrors({});
       if (initial) {
         setForm({
           ...EMPTY,
@@ -66,19 +74,24 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
           customerType:  initial.customerType  || '',
           gender:        initial.gender        || '',
           religion:      initial.religion      || '',
-          visitedDate:   initial.visitedDate   || EMPTY.visitedDate,
+          visitedDate:   initial.visitedDate ? String(initial.visitedDate).slice(0, 10) : '',
           marriageDate:  initial.marriageDate ? String(initial.marriageDate).slice(0, 10) : '',
           dnf:           initial.dnf           || false,
           branchId:      initial.branchId      || '',
           sourceId:      initial.sourceId      || '',
           area:          initial.area          || '',
+          location:      initial.location      || '',
+          pincode:       initial.pincode       || '',
+          address:       initial.address       || '',
+          channel:       initial.channel       || '',
+          marketingChannel: initial.marketingChannel || '',
           email:         initial.email         || '',
           assignedToId:  initial.assignedToId  || '',
           referredBy:    initial.referredBy    || '',
           priority:      initial.priority      || 'MEDIUM',
           statusId:      initial.statusId      || '',
           wonLossStatus: initial.wonLossStatus || 'PENDING',
-          followUpDate:  initial.followUpDate  || '',
+          followUpDate:  initial.followUpDate ? String(initial.followUpDate).slice(0, 10) : '',
           dueDate:       initial.dueDate ? String(initial.dueDate).slice(0, 10) : EMPTY.dueDate,
           expectedWeight: initial.expectedWeight ?? '',
           expectedAmount: initial.expectedAmount ?? '',
@@ -116,25 +129,60 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
     }));
   };
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  // Editing a field clears its error message
+  const set = (k, v) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setFieldErrors((e) => (e[k] ? { ...e, [k]: undefined } : e));
+  };
+  const err = (k) => fieldErrors[k];
   const setE = (k) => (e) => set(k, e.target.value);
 
-  // Step validation
-  const canNext = () => {
-    if (step === 1) return form.fullName.trim() && form.phone.trim();
-    if (step === 2) return true;
+  // Per-step validation; returns { field: message } for fields that fail
+  const validateStep = (n) => {
+    const e = {};
+    const add = (k, msg) => { if (msg) e[k] = msg; };
+    if (n === 1) {
+      add('fullName', rules.name(form.fullName));
+      add('phone',    rules.mobile(form.phone));
+      add('altPhone', rules.mobile(form.altPhone, { required: false }));
+      if (!e.altPhone && form.altPhone && cleanMobile(form.altPhone) === cleanMobile(form.phone)) {
+        e.altPhone = 'Alternate phone must be different from the mobile number';
+      }
+      if (!form.dnf && form.marriageDate && form.visitedDate && form.marriageDate < form.visitedDate && !initial) {
+        e.marriageDate = 'Marriage date cannot be before the visited date';
+      }
+    }
+    if (n === 2) {
+      add('pincode', rules.pincode(form.pincode));
+      add('email',   rules.email(form.email));
+    }
+    if (n === 3) {
+      add('expectedWeight', rules.nonNegative(form.expectedWeight, 'Weight'));
+      add('expectedAmount', rules.nonNegative(form.expectedAmount, 'Expected amount'));
+      if (form.followUpDate && form.dueDate && form.followUpDate > form.dueDate) {
+        e.followUpDate = 'Follow-up date should be on or before the due date';
+      }
+    }
+    return e;
+  };
+
+  const checkStep = (n) => {
+    const e = validateStep(n);
+    setFieldErrors(e);
+    if (Object.keys(e).length) { setError('Please fix the highlighted fields.'); return false; }
+    setError('');
     return true;
   };
 
-  const handleNext = () => {
-    if (!canNext()) { setError(step === 1 ? 'Customer name and mobile number are required.' : ''); return; }
-    setError('');
-    setStep((s) => s + 1);
-  };
+  const handleNext = () => { if (checkStep(step)) setStep((s) => s + 1); };
 
-  const handleBack = () => { setError(''); setStep((s) => s - 1); };
+  const handleBack = () => { setError(''); setFieldErrors({}); setStep((s) => s - 1); };
 
   const handleCreate = async () => {
+    // Re-check every step in case an earlier one was changed after moving on
+    for (const n of [1, 2, 3]) {
+      if (!checkStep(n)) { setStep(n); return; }
+    }
     setError(''); setSaving(true);
     try {
       // The form has one "Full Name" box: first word → first name, the rest → last name
@@ -142,9 +190,21 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
       await onSave({
         firstName,
         lastName:     rest.join(' '),
-        phone:        form.phone.trim() || null,
-        altPhone:     form.altPhone.trim() || null,
+        phone:        cleanMobile(form.phone) || null,
+        altPhone:     cleanMobile(form.altPhone) || null,
         area:         form.area.trim() || null,
+        location:     form.location.trim() || null,
+        pincode:      form.pincode.trim() || null,
+        address:      form.address.trim() || null,
+        channel:      form.channel || undefined,
+        marketingChannel: form.marketingChannel || null,
+        referredBy:   form.referredBy.trim() || null,
+        brideGroom:   form.brideGroom   || null,
+        gender:       form.gender       || null,
+        religion:     form.religion     || null,
+        customerType: form.customerType || null,
+        visitedDate:  form.visitedDate  || null,
+        followUpDate: form.followUpDate || null,
         email:        form.email.trim() || null,
         sourceId:     form.sourceId   || null,
         statusId:     form.statusId   || null,
@@ -159,15 +219,11 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
         expectedAmount: form.expectedAmount === '' ? null : form.expectedAmount,
         rating:       null,
         tagNames:     form.tagNames,
-        // Extra details are packed into notes on create; on edit the notes stay exactly as typed
+        // Gender, religion, etc. now have their own columns. Response has none, so on create it is kept in notes.
         notes: initial ? (form.notes.trim() || null) : [
-          form.gender        && `Gender: ${form.gender}`,
-          form.religion      && `Religion: ${form.religion}`,
-          form.brideGroom    && `Bride/Groom: ${form.brideGroom}`,
-          form.customerType  && `Customer Type: ${form.customerType}`,
-          form.response      && `Response: ${form.response}`,
-          form.notes         && `Notes: ${form.notes}`,
-        ].filter(Boolean).join(' | ') || undefined,
+          form.response.trim() && `Response: ${form.response.trim()}`,
+          form.notes.trim(),
+        ].filter(Boolean).join(' | ') || null,
       });
       onClose();
     } catch (err) {
@@ -175,7 +231,20 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
     } finally { setSaving(false); }
   };
 
-  const { sources = [], statuses = [], branches = [], staff = [] } = lookups;
+  const { sources = [], statuses = [], branches = [], staff = [], areas = [], locations = [], channels = [] } = lookups;
+  const active = (list) => list.filter((x) => x.isActive !== false);
+
+  // Picking a lead source pre-selects its default Outdoor/Instore source; the user can still change it
+  const pickSource = (id) => {
+    const s = sources.find((x) => x.id === id);
+    setForm((f) => ({ ...f, sourceId: id, channel: s?.defaultChannel || f.channel }));
+  };
+
+  // Picking an area fills its pincode when the pincode box is still empty
+  const pickArea = (name) => {
+    const a = areas.find((x) => x.name === name);
+    setForm((f) => ({ ...f, area: name, pincode: f.pincode || a?.pincode || '' }));
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
@@ -254,7 +323,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
               )}
 
               <div className="grid grid-cols-2 gap-4">
-                <Field label="CUSTOMER NAME *">
+                <Field label="CUSTOMER NAME *" error={err('fullName')}>
                   <div className="flex gap-2">
                     <select value={form.salutation} onChange={setE('salutation')} className={`${INPUT_BASE} w-24 shrink-0`}>
                       <option>Mr</option><option>Mrs</option><option>Ms</option><option>Dr</option>
@@ -264,16 +333,16 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
                   </div>
                 </Field>
 
-                <Field label="MOBILE NUMBER *">
+                <Field label="MOBILE NUMBER *" error={err('phone')}>
                   <div className="flex gap-1">
                     <span className="flex items-center px-3 bg-gray-100 border border-gray-300 rounded-l-lg text-sm text-gray-600">+91</span>
-                    <input value={form.phone} onChange={setE('phone')}
+                    <input value={form.phone} onChange={(e) => set('phone', cleanMobile(e.target.value))} inputMode="numeric" maxLength={14}
                       className={`${INPUT_BASE} rounded-l-none flex-1 min-w-0`} placeholder="Mobile number" type="tel" required />
                   </div>
                 </Field>
 
-                <Field label="ALTERNATE PHONE">
-                  <input value={form.altPhone} onChange={setE('altPhone')} className={INPUT} placeholder="Alternate Phone" type="tel" />
+                <Field label="ALTERNATE PHONE" error={err('altPhone')}>
+                  <input value={form.altPhone} onChange={(e) => set('altPhone', cleanMobile(e.target.value))} inputMode="numeric" maxLength={14} className={INPUT} placeholder="Alternate Phone" type="tel" />
                 </Field>
 
                 <Field label="BRIDE / GROOM">
@@ -283,7 +352,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
                   </select>
                 </Field>
 
-                <Field label="CUSTOMER TYPE">
+                <Field label="TYPE">
                   <select value={form.customerType} onChange={setE('customerType')} className={INPUT}>
                     <option value="">Select Type</option>
                     <option>New</option><option>Returning</option><option>VIP</option><option>Wholesale</option>
@@ -309,7 +378,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
                   <input type="date" value={form.visitedDate} onChange={setE('visitedDate')} className={INPUT} />
                 </Field>
 
-                <Field label="MARRIAGE DATE">
+                <Field label="MARRIAGE DATE" error={err('marriageDate')}>
                   <input type="date" value={form.marriageDate} onChange={setE('marriageDate')}
                     className={INPUT} disabled={form.dnf} />
                 </Field>
@@ -343,18 +412,51 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
                 </select>
               </Field>
 
-              <Field label="LEAD SOURCE">
-                <select value={form.sourceId} onChange={setE('sourceId')} className={INPUT}>
+              <Field label="LOCATION">
+                <MasterSelect value={form.location} onChange={(v) => set('location', v)}
+                  options={active(locations)} placeholder="Select Location" />
+              </Field>
+
+              <Field label="AREA">
+                <MasterSelect value={form.area} onChange={pickArea}
+                  options={active(areas)} placeholder="Select Area" />
+              </Field>
+
+              <Field label="PINCODE" error={err('pincode')}>
+                <input value={form.pincode} onChange={(e) => set('pincode', e.target.value.replace(/\D/g, '').slice(0, 6))} className={INPUT}
+                  placeholder="e.g. 673638" inputMode="numeric" maxLength={6} />
+              </Field>
+
+              <Field label="ADDRESS" className="col-span-2">
+                <textarea value={form.address} onChange={setE('address')} rows={2}
+                  className={`${INPUT} resize-none`} placeholder="House name, street, landmark…" />
+              </Field>
+
+              <Field label="SOURCE">
+                <select value={form.channel} onChange={setE('channel')} className={INPUT}>
                   <option value="">Select Source</option>
+                  <option value="OUTDOOR">Outdoor</option>
+                  <option value="INSTORE">Instore</option>
+                </select>
+              </Field>
+
+              <Field label="LEAD SOURCE">
+                <select value={form.sourceId} onChange={(e) => pickSource(e.target.value)} className={INPUT}>
+                  <option value="">Select Lead Source</option>
                   {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               </Field>
 
-              <Field label="AREA / LOCATION">
-                <input value={form.area} onChange={setE('area')} className={INPUT} placeholder="e.g. Ambalavayai" />
+              <Field label="CHANNEL">
+                <MasterSelect value={form.marketingChannel} onChange={(v) => set('marketingChannel', v)}
+                  options={active(channels)} placeholder="Select Channel" />
               </Field>
 
-              <Field label="EMAIL">
+              <Field label="REFERRAL">
+                <input value={form.referredBy} onChange={setE('referredBy')} className={INPUT} placeholder="Referred by (name / phone)" />
+              </Field>
+
+              <Field label="EMAIL" error={err('email')}>
                 <input type="email" value={form.email} onChange={setE('email')} className={INPUT} placeholder="email@example.com" />
               </Field>
             </div>
@@ -363,22 +465,11 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
           {/* ── Step 3: Assignment ───────────────────── */}
           {step === 3 && (
             <div className="grid grid-cols-2 gap-4">
-              <Field label="OWNER / EMPLOYEE *">
+              <Field label="ASSIGNED TO">
                 <select value={form.assignedToId} onChange={setE('assignedToId')} className={INPUT}>
-                  <option value="">Select Owner</option>
+                  <option value="">Select Employee</option>
                   {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
-              </Field>
-
-              <Field label="ASSIGNED EMPLOYEE">
-                <select value={form.assignedToId} onChange={setE('assignedToId')} className={INPUT}>
-                  <option value="">Select Assigned Employee</option>
-                  {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-              </Field>
-
-              <Field label="REFERRED BY (CONTACT)">
-                <input value={form.referredBy} onChange={setE('referredBy')} className={INPUT} placeholder="Select Referrer" />
               </Field>
 
               <Field label="PRIORITY">
@@ -404,7 +495,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
                 </select>
               </Field>
 
-              <Field label="FOLLOW UP DATE">
+              <Field label="FOLLOW UP DATE" error={err('followUpDate')}>
                 <input type="date" value={form.followUpDate} onChange={setE('followUpDate')} className={INPUT} />
               </Field>
 
@@ -412,12 +503,12 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
                 <input type="date" value={form.dueDate} onChange={setE('dueDate')} className={INPUT} />
               </Field>
 
-              <Field label="EXPECTED WEIGHT (GRAMS)">
+              <Field label="WEIGHT (GRAMS)" error={err('expectedWeight')}>
                 <input type="number" value={form.expectedWeight} onChange={setE('expectedWeight')}
                   className={INPUT} placeholder="e.g. 22.5" step="0.1" min="0" />
               </Field>
 
-              <Field label="EXPECTED AMOUNT">
+              <Field label="EXPECTED AMOUNT" error={err('expectedAmount')}>
                 <input type="number" value={form.expectedAmount} onChange={setE('expectedAmount')}
                   className={INPUT} placeholder="e.g. 50000" min="0" />
               </Field>
@@ -426,7 +517,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
                 <input value={form.response} onChange={setE('response')} className={INPUT} placeholder="Customer response / remarks" />
               </Field>
 
-              <Field label="INTERNAL NOTES" className="col-span-2">
+              <Field label="NOTES" className="col-span-2">
                 <textarea value={form.notes} onChange={setE('notes')} rows={3}
                   className={`${INPUT} resize-none`} placeholder="Internal notes..." />
               </Field>
@@ -470,12 +561,31 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
   );
 }
 
-function Field({ label, children, className = '' }) {
+function Field({ label, children, className = '', error }) {
   return (
     <div className={className}>
       <label className="block text-xs font-semibold text-gray-500 tracking-wide mb-1.5 uppercase">{label}</label>
-      {children}
+      <div className={error ? '[&_input]:border-red-400 [&_select]:border-red-400 [&_textarea]:border-red-400' : ''}>
+        {children}
+      </div>
+      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
+  );
+}
+
+// Dropdown filled from a master list (by name). Falls back to a text box when the master is empty,
+// and keeps a saved value visible even if it was later removed from the master.
+function MasterSelect({ value, onChange, options, placeholder }) {
+  if (options.length === 0) {
+    return <input value={value} onChange={(e) => onChange(e.target.value)} className={INPUT} placeholder={placeholder} />;
+  }
+  const names = options.map((o) => o.name);
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={INPUT}>
+      <option value="">{placeholder}</option>
+      {value && !names.includes(value) && <option value={value}>{value}</option>}
+      {names.map((n) => <option key={n} value={n}>{n}</option>)}
+    </select>
   );
 }
 

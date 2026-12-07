@@ -81,3 +81,33 @@
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+
+/* -- Mobile (phones, up to 640px) -----------------------------
+   Applies to every page so older screens are usable without
+   rewriting each one. Page-specific mobile layouts live in the pages. */
+@media (max-width: 640px) {
+  /* Tighter page padding */
+  .app-main .p-6 { padding: 1rem; }
+  .app-main .px-6 { padding-left: 1rem; padding-right: 1rem; }
+
+  /* 16px inputs stop iPhone Safari zooming in when a field is tapped */
+  input, select, textarea { font-size: 16px !important; }
+
+  /* Two-column forms inside pop-up dialogs stack into one column */
+  .fixed.inset-0 .grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
+  .fixed.inset-0 .col-span-2 { grid-column: auto; }
+
+  /* Dialogs use the full width and height of the phone */
+  .fixed.inset-0 > .max-w-2xl,
+  .fixed.inset-0 > .max-w-lg,
+  .fixed.inset-0 > .max-w-xl,
+  .fixed.inset-0 > .max-w-md {
+    margin-left: 0.5rem;
+    margin-right: 0.5rem;
+    max-height: calc(100dvh - 1rem);
+  }
+
+  /* Wide tables scroll sideways instead of squashing */
+  .app-main table { min-width: 640px; }
+  .app-main .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+}
