@@ -302,3 +302,29 @@ export const PRODUCT_MASTER_CONFIGS = Object.fromEntries(PRODUCT_MASTER_LIST.map
     { key: 'description', label: 'Description', placeholder: 'Optional' },
   ],
 }]));
+
+// ── Products & Items master screens (CatalogMasterScreen) ──
+// count: which usage number the list shows ('models' | 'products' | 'barcodes')
+const s = (singular, title, badge, subtitle, extra = {}) => ({ singular, title, badge, subtitle, ...extra });
+const CATALOG_SCREEN_LIST = {
+  'categories':         s('Category', 'Category Master', 'Classification', 'Main metal / material groups (e.g. Gold, Diamond, Platinum, Silver)', { placeholder: 'e.g. Gold, Diamond, Platinum', count: 'models', plural: 'categories' }),
+  'product-categories': s('Product Category', 'Product Category Master', 'Classification', 'Sub-genre classifications (e.g. Bridal Wear, Antique, Temple Jewellery)', { placeholder: 'e.g. Bridal Wear, Antique, Casual', count: 'models', plural: 'product categories' }),
+  'sub-categories':     s('Sub-Category', 'Sub-Category Master', 'Taxonomy', 'Hierarchical category division and item sub-type mappings', { parent: { entity: 'categories', label: 'Category' }, plural: 'sub-categories' }),
+  'brands':             s('Brand', 'Brand Master', 'Branding', 'Manufacturer, luxury brand trademarks, and OEM vendor associations', { placeholder: 'e.g. Swatch, Rolex, Cartier', count: 'products' }),
+  'labs':               s('Lab', 'Lab Master', 'Certification', 'Certification laboratories (e.g. GIA, IGI, SGL, HRD) and hallmarking entities', { placeholder: 'e.g. GIA, IGI, SGL', count: 'barcodes', showStatus: true }),
+  'models':             s('Model', 'Model Names', 'Design Catalog', 'Simple list of model names', { placeholder: 'e.g. Generic' }),
+  'design-names':       s('Design Name', 'Design Name Master', 'Design Catalog', 'Named designs used on models (e.g. Floral Halo, Peacock)', { placeholder: 'e.g. Floral Halo', count: 'models' }),
+  'forms':              s('Form', 'Form Master', 'Construction', 'How a piece is made (e.g. Solid, Hollow, Casting)', { placeholder: 'e.g. Solid, Hollow', count: 'models' }),
+  'collections':        s('Collection', 'Collection Master', 'Merchandising', 'Marketing collections that group designs (e.g. Heritage, Bridal 2026)', { placeholder: 'e.g. Heritage', count: 'models' }),
+  'sub-collections':    s('Sub Collection', 'Sub Collection Master', 'Merchandising', 'Smaller groups inside a collection', { parent: { entity: 'collections', label: 'Collection' } }),
+  'sizes':              s('Size', 'Sizes Master', 'Dimensions', 'Ring, bangle and chain sizes (e.g. 12, 2.4, Free Size)', { placeholder: 'e.g. 12, 2.4, Free Size', count: 'models' }),
+  'genders':            s('Gender', 'Gender Master', 'Audience', 'Who a design is made for (e.g. Women, Men, Kids, Unisex)', { placeholder: 'e.g. Women, Men, Kids', count: 'models' }),
+  'metal-colors':       s('Metal Color', 'Metal Color Master', 'Finish', 'Metal colour finishes (e.g. Yellow, Rose, White)', { placeholder: 'e.g. Yellow, Rose, White', count: 'models' }),
+  'workstyles':         s('Workstyle', 'Workstyle Master', 'Craft', 'Craft techniques (e.g. Handmade, Machine, Filigree)', { placeholder: 'e.g. Handmade, Filigree', count: 'models' }),
+  'articles':           s('Article', 'Article Master', 'Item Type', 'Item types (e.g. Ring, Necklace, Bangle, Earring)', { placeholder: 'e.g. Ring, Necklace', count: 'models' }),
+  'purities':           s('Purity', 'Purity Master', 'Stones & Materials', 'Metal purities used on products (e.g. 22K, 18K, 925)', { placeholder: 'e.g. 22K, 18K, 925', count: 'products', plural: 'purities' }),
+  'suppliers':          s('Supplier', 'Supplier Master', 'Organization', 'Vendors and manufacturers who supply your designs; the code shows as Vendor Code', { placeholder: 'e.g. Ariha Diamond Jewellery Pvt Ltd', count: 'models', withCode: true }),
+};
+export const CATALOG_MASTER_SCREENS = Object.fromEntries(
+  Object.entries(CATALOG_SCREEN_LIST).map(([entity, c]) => [entity, { entity, ...c }]),
+);

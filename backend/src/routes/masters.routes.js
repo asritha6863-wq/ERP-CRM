@@ -8,6 +8,7 @@ import {
   createMaster,
   updateMaster,
   toggleMaster,
+  deleteMaster,
 } from '../controllers/masters.controller.js';
 
 const router = Router();
@@ -34,6 +35,7 @@ router.get('/:entity/:id',   getMaster);
 router.post('/:entity',      createMaster);
 router.put('/:entity/:id',   updateMaster);
 router.patch('/:entity/:id/toggle', toggleMaster);
+router.delete('/:entity/:id', deleteMaster);   // product masters only, when unused
 
 export default router;
 

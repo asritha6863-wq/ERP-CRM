@@ -1,25 +1,28 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Layers, Plus, RefreshCw, Search, SlidersHorizontal, LayoutGrid, List, Download, Eye, Pencil, Trash2, X, Gem,
+  Layers, Plus, RefreshCw, Search, SlidersHorizontal, LayoutGrid, List, Download, Eye, Pencil, Trash2, X, Gem, Database, Boxes, Maximize2, Minimize2,
 } from 'lucide-react';
 import api from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import useCatalogLookups from '../../hooks/useCatalogLookups.js';
 import ModelWizard from './ModelWizard.jsx';
+import ModelImportHub from './ModelImportHub.jsx';
+import ModelStockPanel from './ModelStockPanel.jsx';
 
 const LIMIT = 20;
 
 // Filter panel: [query key, label, lookup list]
 const FILTERS = [
   ['productId', 'Product Name', 'products'],
+  ['name', 'Model Name', 'modelNames'],
   ['categoryId', 'Category', 'categories'],
   ['productCategoryId', 'Product Category', 'productCategories'],
   ['subCategoryId', 'Sub-Category', 'subCategories'],
   ['brandId', 'Brand', 'brands'],
   ['genderId', 'Gender', 'genders'],
   ['metalColorId', 'Metal Color', 'metalColors'],
-  ['supplierId', 'Supplier', 'suppliers'],
+  ['supplierId', 'Vendor', 'suppliers'],
   ['collectionId', 'Collection', 'collections'],
   ['subCollectionId', 'Sub Collection', 'subCollections'],
   ['workstyleId', 'Workstyle', 'workstyles'],
@@ -27,7 +30,7 @@ const FILTERS = [
   ['formId', 'Form', 'forms'],
   ['purityId', 'Gold Carat', 'purities'],
 ];
-const EMPTY_FILTERS = Object.fromEntries([...FILTERS.map(([k]) => k), 'status'].map((k) => [k, '']));
+const EMPTY_FILTERS = Object.fromEntries([...FILTERS.map(([k]) => k), 'stockStatus', 'status'].map((k) => [k, '']));
 const SELECT = 'w-full h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-700 focus:outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100';
 const money = (v) => (v === null || v === undefined || v === '' ? '—' : `₹${(+v).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`);
 const grams = (v) => (v === null || v === undefined ? null : `${(+v).toFixed(3)} g`);
@@ -49,8 +52,18 @@ export default function ModelCatalogPage() {
   const [viewing, setViewing]   = useState(null);
   const [confirm, setConfirm]   = useState(null);
   const [exporting, setExporting] = useState(false);
+  const [modelNames, setModelNames] = useState([]);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   useEffect(() => { localStorage.setItem('modelView', view); }, [view]);
+  useEffect(() => { api.get('/design-models/names').then((r) => setModelNames(r.data || [])).catch(() => {}); }, [result.total]);
+  useEffect(() => {
+    const sync = () => setFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  const toggleFullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {});
 
   // Search waits for a pause in typing
   useEffect(() => {
@@ -130,7 +143,7 @@ export default function ModelCatalogPage() {
               <span className="text-[10px] font-bold tracking-wider uppercase text-brand-700 bg-brand-50 border border-brand-100 px-2 py-0.5 rounded-md">Design Catalog</span>
             </div>
             <p className="text-xs text-gray-500 mt-0.5">
-              Jewellery design registry: classification, making charges, specs and stones
+              Jewellery design registry, specs, stone details and stock tracking
               <span className="ml-2 text-gray-400">· {result.total.toLocaleString('en-IN')} models, {result.active.toLocaleString('en-IN')} active</span>
             </p>
           </div>
@@ -147,6 +160,14 @@ export default function ModelCatalogPage() {
           <button onClick={exportCsv} disabled={exporting}
             className="flex items-center gap-2 h-9 px-4 rounded-full border border-gray-200 bg-white text-xs font-bold uppercase tracking-wider text-gray-700 hover:border-brand-200 disabled:opacity-60">
             <Download className="w-4 h-4" /> {exporting ? 'Exporting…' : 'Export CSV'}
+          </button>
+          <button onClick={() => setImportOpen(true)}
+            className="flex items-center gap-2 h-9 px-4 rounded-full border border-gray-200 bg-white text-xs font-bold uppercase tracking-wider text-gray-700 hover:border-brand-200">
+            <Database className="w-4 h-4" /> Import Hub
+          </button>
+          <button onClick={toggleFullscreen} title={fullscreen ? 'Exit full screen' : 'Full screen'}
+            className="w-9 h-9 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-500 hover:text-brand-600">
+            {fullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
           <button onClick={() => { reloadLookups(); load(); }} title="Refresh"
             className="w-9 h-9 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-500 hover:text-brand-600">
@@ -182,11 +203,19 @@ export default function ModelCatalogPage() {
             <label key={k} className="block">
               <span className="block mb-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">{label}</span>
               <select value={filters[k]} onChange={setFilter(k)} className={SELECT}>
-                <option value="">All {label === 'Product Name' ? 'Products' : `${label}s`.replace(/ys$/, 'ies')}</option>
-                {(lookups[list] || []).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                <option value="">All {label === 'Product Name' ? 'Products' : label === 'Model Name' ? 'Models' : `${label}s`.replace(/ys$/, 'ies')}</option>
+                {list === 'modelNames'
+                  ? modelNames.map((n) => <option key={n} value={n}>{n}</option>)
+                  : (lookups[list] || []).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
               </select>
             </label>
           ))}
+          <label className="block">
+            <span className="block mb-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">Stock Status</span>
+            <select value={filters.stockStatus} onChange={setFilter('stockStatus')} className={SELECT}>
+              <option value="">All</option><option value="in">In stock</option><option value="out">Out of stock</option>
+            </select>
+          </label>
           <label className="block">
             <span className="block mb-1 text-[11px] font-bold uppercase tracking-wide text-gray-500">Status</span>
             <select value={filters.status} onChange={setFilter('status')} className={SELECT}>
@@ -219,8 +248,8 @@ export default function ModelCatalogPage() {
                 <tr>
                   <th className="text-left">Model</th><th className="text-left">Design Code</th><th className="text-left">Category</th>
                   <th className="text-left">Product Category</th><th className="text-center">Carat</th><th className="text-left">Metal Color</th>
-                  <th className="text-left">Supplier</th><th className="text-right">Weight</th><th className="text-right">MRP</th>
-                  <th className="text-center">Status</th><th className="text-right sticky-end">Actions</th>
+                  <th className="text-left">Vendor</th><th className="text-right">Weight</th><th className="text-right">MRP</th>
+                  <th className="text-center">In Stock</th><th className="text-center">Status</th><th className="text-right sticky-end">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -240,6 +269,7 @@ export default function ModelCatalogPage() {
                     <td className="text-xs max-w-[12rem] truncate">{m.supplier?.name || '—'}</td>
                     <td className="text-right font-mono text-xs whitespace-nowrap">{weightRange(m) || '—'}</td>
                     <td className="text-right whitespace-nowrap">{money(m.mrpRate)}</td>
+                    <td className="text-center"><StockBadge stock={m.stock} /></td>
                     <td className="text-center"><Switch on={m.isActive} onClick={() => toggleActive(m)} /></td>
                     <td className="text-right sticky-end"><Actions onView={() => setViewing(m.id)} onEdit={() => setWizard({ open: true, id: m.id })} onDelete={() => setConfirm(m)} /></td>
                   </tr>
@@ -253,7 +283,8 @@ export default function ModelCatalogPage() {
 
       <ModelWizard open={wizard.open} modelId={wizard.id} lookups={lookups} defaultBranchId={user?.branchId || lookups.branches[0]?.id}
         onClose={() => setWizard({ open: false, id: null })} onSaved={onSaved} />
-      {viewing && <ModelDetails id={viewing} onClose={() => setViewing(null)} onEdit={() => { setWizard({ open: true, id: viewing }); setViewing(null); }} />}
+      {importOpen && <ModelImportHub onClose={() => setImportOpen(false)} onImported={() => { load(); }} />}
+      {viewing && <ModelDetails id={viewing} branches={lookups.branches} labs={lookups.labs} defaultBranchId={user?.branchId || lookups.branches[0]?.id} onStockChanged={load} onClose={() => setViewing(null)} onEdit={() => { setWizard({ open: true, id: viewing }); setViewing(null); }} />}
 
       {confirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
@@ -292,17 +323,28 @@ function ModelCard({ m, onView, onEdit, onDelete, onToggle }) {
       <div className="px-1 pt-3 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="font-bold text-gray-900 uppercase truncate">{m.name}</p>
-          {m.purity && <span className="text-sm font-bold text-gray-900 shrink-0">{m.purity.name}</span>}
+          {m.purity && (
+            <span className="text-right shrink-0 leading-tight">
+              <span className="block text-sm font-bold text-gray-900">{m.purity.name}</span>
+              {m.touchCode && <span className="block text-[10px] font-mono text-gray-400">{m.touchCode}</span>}
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-1.5 flex-wrap mt-1 text-[11px] font-semibold uppercase">
           {m.category && <span className="text-gray-500">{m.category.name}</span>}
           {m.productCategory && <span className="text-indigo-600">• {m.productCategory.name}</span>}
           {m.metalColor && <Chip className="bg-brand-50 text-brand-700">{m.metalColor.name}</Chip>}
         </div>
-        {m.supplier && <Chip className="mt-2 bg-amber-50 text-amber-700 border border-amber-200 max-w-full truncate">{m.supplier.name}</Chip>}
-        <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-gray-50 px-3 py-2 text-xs">
-          <div><p className="text-[10px] font-bold uppercase text-gray-400">Weight</p><p className="font-semibold text-gray-800">{weightRange(m) || '—'}</p></div>
-          <div className="text-right"><p className="text-[10px] font-bold uppercase text-gray-400">MRP</p><p className="font-semibold text-gray-800">{money(m.mrpRate)}</p></div>
+        {m.supplier && <Chip className="mt-2 bg-amber-50 text-amber-700 border border-amber-200 max-w-full truncate">{m.supplier.name} ({m.supplier.code || 'N/A'})</Chip>}
+        <div className="mt-2 flex justify-between text-xs text-gray-500">
+          <span>{weightRange(m) || 'No weight range'}</span><span className="font-semibold text-gray-700">{money(m.mrpRate)}</span>
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-gray-50 px-3 py-2">
+          <div>
+            <p className="text-[10px] font-bold uppercase text-gray-400">Stock Availability</p>
+            <p className="text-sm"><span className="font-bold text-gray-900">{m.stock?.inStock ?? 0}</span> <span className="text-xs text-gray-500">Pieces</span></p>
+          </div>
+          <Breakdown stock={m.stock} />
         </div>
       </div>
       <div className="flex items-center justify-between px-1 pt-3 mt-3 border-t border-gray-100">
@@ -342,7 +384,7 @@ const Chip = ({ className = '', children }) => (
 );
 
 // Read-only view of one model, with its full-size images
-function ModelDetails({ id, onClose, onEdit }) {
+function ModelDetails({ id, branches, labs, defaultBranchId, onStockChanged, onClose, onEdit }) {
   const [m, setM] = useState(null);
   const [err, setErr] = useState('');
   const [img, setImg] = useState(0);
@@ -360,7 +402,7 @@ function ModelDetails({ id, onClose, onEdit }) {
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div>
             <h2 className="text-lg font-bold text-gray-900 uppercase">{m?.name || 'Model'}</h2>
-            {m && <p className="text-xs font-mono text-gray-500">{m.designCode}{m.vendorCode ? ` · Vendor ${m.vendorCode}` : ''}</p>}
+            {m && <p className="text-xs font-mono text-gray-500">{m.designCode}</p>}
           </div>
           <button onClick={onClose} className="p-1.5 rounded-full text-gray-400 hover:bg-gray-100" aria-label="Close"><X className="w-5 h-5" /></button>
         </div>
@@ -390,12 +432,14 @@ function ModelDetails({ id, onClose, onEdit }) {
                 {row('Category', m.category?.name)}{row('Product Category', m.productCategory?.name)}{row('Sub-Category', m.subCategory?.name)}
                 {row('Brand', m.brand?.name)}{row('Gender', m.gender?.name)}{row('Collection', m.collection?.name)}{row('Sub Collection', m.subCollection?.name)}
                 {row('Workstyle', m.workstyle?.name)}{row('Article', m.article?.name)}{row('Form', m.form?.name)}
-                {row('Metal Color', m.metalColor?.name)}{row('Gold Carat', m.purity?.name)}{row('Supplier', m.supplier?.name)}
+                {row('Design Name', m.designName?.name)}{row('Metal Color', m.metalColor?.name)}{row('Gold Carat', m.purity?.name)}{row('Touch Code', m.touchCode)}
+                {row('Vendor', m.supplier ? `${m.supplier.name} (${m.supplier.code || 'N/A'})` : null)}{row('Vendor Design Code', m.vendorCode)}
                 {row('Linked Products', m.products.map((p) => p.name))}
                 {row('Making Charges', m.mcMode === 'TOUCH_WISE' ? 'Touch wise' : 'Manual')}
-                {row('MC %', m.mcPercent !== null ? `${m.mcPercent}%` : null)}{row('MC per Gram', m.mcPerGram !== null ? money(m.mcPerGram) : null)}
-                {row('Piece Rate', m.pieceRate !== null ? money(m.pieceRate) : null)}
-                {row('MRP', m.mrpRate !== null ? `${money(m.mrpRate)} (${m.taxType === 'EXCLUSIVE' ? 'tax exclusive' : 'tax inclusive'})` : null)}
+                {m.mcMode === 'TOUCH_WISE' && m.mcTouchRates?.map((t) => <div key={t.purityId}>{row(`  ${t.purity?.name || 'Purity'}`, [t.mcPercent != null ? `${t.mcPercent}%` : null, t.mcPerGram != null ? `${money(t.mcPerGram)}/g` : null, t.pieceRate != null ? `${money(t.pieceRate)} fixed` : null].filter(Boolean).join(' · ') || '—')}</div>)}
+                {m.mcMode !== 'TOUCH_WISE' && row('MC %', m.mcPercent != null ? `${m.mcPercent}%` : null)}{m.mcMode !== 'TOUCH_WISE' && row('MC per Gram', m.mcPerGram != null ? money(m.mcPerGram) : null)}
+                {m.mcMode !== 'TOUCH_WISE' && row('Piece Rate', m.pieceRate != null ? money(m.pieceRate) : null)}
+                {row('MRP', m.mrpRate != null ? `${money(m.mrpRate)} (${m.taxType === 'EXCLUSIVE' ? 'tax exclusive' : 'tax inclusive'})` : null)}
                 {row('Weight', weightRange(m))}{row('Size', m.sizeText)}{row('Linked Sizes', m.sizes.map((s) => s.name))}
                 {row('Owner Branch', m.ownerBranch?.name)}{row('Allowed Branches', m.allowedBranches.map((b) => b.name))}
               </div>
@@ -413,6 +457,9 @@ function ModelDetails({ id, onClose, onEdit }) {
                   </table>
                 </div>
               )}
+              <div className="md:col-span-2 pt-2 border-t border-gray-100">
+                <ModelStockPanel modelId={m.id} branches={branches} labs={labs} defaultBranchId={defaultBranchId} onChanged={onStockChanged} />
+              </div>
             </div>
           )}
         </div>
@@ -424,3 +471,33 @@ function ModelDetails({ id, onClose, onEdit }) {
     </div>
   );
 }
+
+// Pieces in stock, per branch, in a small pop-over
+function Breakdown({ stock }) {
+  const [open, setOpen] = useState(false);
+  const rows = stock?.byBranch || [];
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen((v) => !v)} onBlur={() => setTimeout(() => setOpen(false), 150)}
+        className="flex items-center gap-1 rounded-md border border-brand-200 bg-white px-2 py-1 text-[10px] font-bold uppercase text-brand-600 hover:bg-brand-50">
+        <Boxes className="w-3 h-3" /> Breakdown
+      </button>
+      {open && (
+        <div className="absolute right-0 bottom-full mb-1 z-20 w-56 rounded-xl border border-gray-200 bg-white shadow-xl p-3 text-xs">
+          <p className="font-bold text-gray-800 mb-2">Pieces in stock by branch</p>
+          {rows.length === 0 ? <p className="text-gray-400">No pieces in stock</p> : rows.map((b) => (
+            <div key={b.branchId || 'none'} className="flex justify-between py-0.5"><span className="text-gray-600 truncate">{b.branch}</span><span className="font-semibold">{b.count}</span></div>
+          ))}
+          {(stock?.reserved || stock?.sold) ? (
+            <p className="mt-2 pt-2 border-t border-gray-100 text-gray-500">{stock.reserved} reserved · {stock.sold} sold</p>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const StockBadge = ({ stock }) => {
+  const n = stock?.inStock ?? 0;
+  return <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-bold ${n ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-400'}`}>{n}</span>;
+};

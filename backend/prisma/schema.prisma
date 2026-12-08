@@ -781,7 +781,9 @@ model ProductMaster {
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
-  @@unique([type, name])
+  // Names are unique per type and parent, so e.g. "Plain" can exist under Gold and under Platinum.
+  // Top-level entries (no parent) are also checked in the masters controller, since NULL parents never clash in SQL.
+  @@unique([type, parentId, name])
   @@index([type])
   @@index([parentId])
 }
@@ -835,7 +837,7 @@ model DesignModel {
   id                String   @id @default(cuid())
   name              String
   designCode        String   @unique
-  vendorCode        String?
+  vendorCode        String?  // vendor's own design code
 
   // Classification (ProductMaster ids)
   categoryId        String?
@@ -849,7 +851,9 @@ model DesignModel {
   articleId         String?
   formId            String?
   metalColorId      String?
-  purityId          String?  // gold carat
+  purityId          String?  // gold carat (required by the form)
+  designNameId      String?
+  touchCode         String?  // e.g. #090500
   supplierId        String?
   productIds        String[] // linked products (Product ids)
 
@@ -860,6 +864,7 @@ model DesignModel {
   pieceRate         Float?
   mrpRate           Float?
   taxType           String   @default("INCLUSIVE") // INCLUSIVE | EXCLUSIVE
+  mcTouchRates      Json?    // TOUCH_WISE: [{ purityId, mcPercent, mcPerGram, pieceRate }]
 
   // Specs
   minWeight         Float?
@@ -878,10 +883,39 @@ model DesignModel {
   createdById       String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+  stockPieces       StockPiece[]
 
   @@index([categoryId])
   @@index([productCategoryId])
   @@index([supplierId])
   @@index([isActive])
   @@index([name])
+}
+
+// -- Stock pieces (one row per physical piece of a design model) --
+enum StockStatus {
+  IN_STOCK
+  RESERVED
+  SOLD
+}
+
+model StockPiece {
+  id          String      @id @default(cuid())
+  modelId     String
+  model       DesignModel @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  barcode     String      @unique
+  branchId    String?
+  grossWeight Float?
+  netWeight   Float?
+  labId       String?     // certification lab (ProductMaster, type LAB)
+  certificateNo String?
+  status      StockStatus @default(IN_STOCK)
+  note        String?
+  createdById String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([modelId, status])
+  @@index([branchId])
+  @@index([labId])
 }

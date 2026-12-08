@@ -16,6 +16,8 @@ export const CATALOG_MASTERS = {
   metalColors:       'metal-colors',
   purities:          'purities',
   suppliers:         'suppliers',
+  designNames:       'design-names',
+  labs:              'labs',
   sizes:             'sizes',
   branches:          'branches',
 };

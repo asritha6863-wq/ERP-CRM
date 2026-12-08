@@ -9,6 +9,7 @@ const masters = [
   { id: 'sc_a',     type: 'SUB_COLLECTION',   name: 'Bridal 2', parentId: 'col_a' },
   { id: 'size_12',  type: 'SIZE',             name: '12',       parentId: null },
   { id: 'rose',     type: 'METAL_COLOR',      name: 'Rose',     parentId: null },
+  { id: 'k18',      type: 'PURITY',           name: '18K',      parentId: null },
 ];
 let models = [];
 const pick = (row, select) => (select ? Object.fromEntries(Object.keys(select).filter((k) => k in row).map((k) => [k, row[k]])) : row);
@@ -34,7 +35,7 @@ vi.mock('../utils/prisma.js', () => ({
 
 const { createModel, updateModel } = await import('../services/designModel.service.js');
 const user = { id: 'u1' };
-const base = { name: 'Generic', categoryId: 'cat_dia' };
+const base = { name: 'Generic', categoryId: 'cat_dia', purityId: 'k18' };
 const fails = (body, msg) => expect(createModel(user, { ...base, ...body })).rejects.toMatchObject({ statusCode: 400, message: expect.stringContaining(msg) });
 
 beforeEach(() => { models = []; });
@@ -63,8 +64,14 @@ describe('design models', () => {
   });
 
   it('requires a name and a category', async () => {
-    await expect(createModel(user, { categoryId: 'cat_dia' })).rejects.toMatchObject({ message: 'Model name is required' });
-    await expect(createModel(user, { name: 'X' })).rejects.toMatchObject({ message: 'Category is required' });
+    await expect(createModel(user, { categoryId: 'cat_dia', purityId: 'k18' })).rejects.toMatchObject({ message: 'Model name is required' });
+    await expect(createModel(user, { name: 'X', purityId: 'k18' })).rejects.toMatchObject({ message: 'Category is required' });
+    await expect(createModel(user, { name: 'X', categoryId: 'cat_dia' })).rejects.toMatchObject({ message: 'Gold carat is required' });
+  });
+
+  it('accepts a touch code like #090500 and rejects odd characters', async () => {
+    expect((await createModel(user, { ...base, touchCode: ' #090500 ' })).touchCode).toBe('#090500');
+    await fails({ touchCode: '09 05' }, 'Touch code');
   });
 
   it('rejects a master of the wrong kind', () => fails({ brandId: 'rose' }, 'brand was not found'));

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import {
-  X, CheckCircle2, LayoutGrid, Layers, Percent, Hash, Maximize2, GitBranch, ImageIcon, Plus, Trash2, Gem,
+  X, CheckCircle2, LayoutGrid, Layers, Percent, Hash, Maximize2, GitBranch, ImageIcon, Plus, Trash2, Gem, User,
 } from 'lucide-react';
 import api from '../../services/api.js';
 import MultiSelect from '../../components/ui/MultiSelect.jsx';
@@ -14,8 +14,9 @@ const EMPTY = {
   name: '', designCode: '', vendorCode: '',
   categoryId: '', productCategoryId: '', subCategoryId: '', brandId: '', genderId: '', collectionId: '',
   workstyleId: '', articleId: '', formId: '', subCollectionId: '', metalColorId: '', supplierId: '', purityId: '',
+  designNameId: '', touchCode: '',
   productIds: [],
-  mcMode: 'MANUAL', mcPercent: '', mcPerGram: '', pieceRate: '', mrpRate: '', taxType: 'INCLUSIVE',
+  mcMode: 'MANUAL', mcPercent: '', mcPerGram: '', pieceRate: '', mcTouchRates: [], mrpRate: '', taxType: 'INCLUSIVE',
   minWeight: '', maxWeight: '', sizeText: '', sizeIds: [], ownerBranchId: '', allowedBranchIds: [], stones: [],
   images: [],
 };
@@ -36,31 +37,51 @@ export default function ModelWizard({ open, modelId, lookups, defaultBranchId, o
   const [error, setError]     = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving]   = useState(false);
-  const [linkable, setLinkable] = useState([]);   // products matching the chosen category / carat
+  const [linkable, setLinkable] = useState([]);   // products matching the chosen category / carat filter
+  const [linkedKnown, setLinkedKnown] = useState([]); // products already linked (kept even when outside the filter)
+  const [caratFilter, setCaratFilter] = useState('');  // only narrows the Linked Products list; not saved
+  const [codeMode, setCodeMode] = useState('auto');    // design code: auto-generated or typed
+  const [codeNonce, setCodeNonce] = useState(0);       // bump to fetch a fresh automatic code
   const fileRefs = useRef([]);
 
   useEffect(() => {
     if (!open) return;
     setStep(0); setErrors({}); setError('');
+    setCaratFilter(''); setLinkedKnown([]);
+    // New models get an automatic code; an existing model keeps its code unless the user changes it
+    setCodeMode(modelId ? 'manual' : 'auto');
     if (!modelId) { setForm({ ...EMPTY, ownerBranchId: defaultBranchId || '' }); return; }
     setLoading(true);
     api.get(`/design-models/${modelId}`)
-      .then(({ data: m }) => setForm({
+      .then(({ data: m }) => { setLinkedKnown(m.products || []); return m; })
+      .then((m) => setForm({
         ...EMPTY,
         ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, Array.isArray(EMPTY[k]) ? (m[k] || []) : str(m[k] ?? EMPTY[k])])),
         stones: (m.stones || []).map((s) => Object.fromEntries(Object.keys(EMPTY_STONE).map((k) => [k, str(s[k])]))),
+        mcTouchRates: (m.mcTouchRates || []).map((t) => ({ purityId: t.purityId, mcPercent: str(t.mcPercent), mcPerGram: str(t.mcPerGram), pieceRate: str(t.pieceRate) })),
       }))
       .catch((err) => setError(err.response?.data?.error || 'Could not load this model'))
       .finally(() => setLoading(false));
   }, [open, modelId, defaultBranchId]);
 
-  // Linked products follow the chosen category and gold carat
+  // Linked products follow the chosen category and the gold carat filter
   useEffect(() => {
     if (!open || !form.categoryId) { setLinkable([]); return; }
     const params = { limit: 100, categoryId: form.categoryId };
-    if (form.purityId) params.purityId = form.purityId;
+    if (caratFilter) params.purityId = caratFilter;
     api.get('/products', { params }).then((r) => setLinkable(r.data.data || [])).catch(() => setLinkable([]));
-  }, [open, form.categoryId, form.purityId]);
+  }, [open, form.categoryId, caratFilter]);
+
+  // "Auto" design code: ask the server for a free code that follows the naming rule
+  useEffect(() => {
+    if (!open || loading || codeMode !== 'auto') return undefined;
+    const t = setTimeout(() => {
+      api.get('/design-models/next-code', { params: { categoryId: form.categoryId, productCategoryId: form.productCategoryId, name: form.name } })
+        .then((r) => setForm((f) => ({ ...f, designCode: r.data.designCode })))
+        .catch(() => setForm((f) => ({ ...f, designCode: '' }))); // empty = server picks one when saving
+    }, 400);
+    return () => clearTimeout(t);
+  }, [open, loading, codeMode, codeNonce, form.categoryId, form.productCategoryId, form.name]);
 
   if (!open) return null;
 
@@ -82,8 +103,9 @@ export default function ModelWizard({ open, modelId, lookups, defaultBranchId, o
   };
 
   // Linked products that are not in the current filter are dropped when the filter changes
-  const linkedOptions = linkable.map((p) => ({ id: p.id, name: p.name, hint: p.code }));
-  const linkedValue = form.productIds.filter((id) => linkable.some((p) => p.id === id));
+  // Options: products matching the filter, plus any already linked so they stay visible and selected
+  const linkedOptions = [...new Map([...linkedKnown, ...linkable].map((p) => [p.id, { id: p.id, name: p.name, hint: p.code }])).values()];
+  const vendor = lookups.suppliers.find((s) => s.id === form.supplierId);
 
   // ── Validation (mirrors the server) ───────────────────
   const check = (n) => {
@@ -99,10 +121,23 @@ export default function ModelWizard({ open, modelId, lookups, defaultBranchId, o
     if (n === 0) {
       if (!form.categoryId) e.categoryId = 'Category is required';
       if (!form.name.trim()) e.name = 'Model name is required';
-      if (form.designCode && !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(form.designCode.trim())) e.designCode = 'Use letters, numbers, - and _ only';
+      if (!form.purityId) e.purityId = 'Gold carat is required';
+      if (codeMode === 'manual' && !form.designCode.trim()) e.designCode = 'Enter a design code, or switch to Auto';
+      else if (form.designCode && !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(form.designCode.trim())) e.designCode = 'Use letters, numbers, - and _ only';
+      if (form.touchCode && !/^#?[A-Za-z0-9]+$/.test(form.touchCode.trim())) e.touchCode = 'Letters and numbers only, with an optional # in front';
     }
     if (n === 1) {
-      numIn('mcPercent', 'MC percentage', 100); numIn('mcPerGram', 'MC per gram'); numIn('pieceRate', 'Piece rate'); numIn('mrpRate', 'MRP rate');
+      numIn('mrpRate', 'MRP rate');
+      if (form.mcMode === 'MANUAL') {
+        numIn('mcPercent', 'MC percentage', 100); numIn('mcPerGram', 'MC per gram'); numIn('pieceRate', 'Piece rate');
+      } else if (form.mcTouchRates.length === 0) {
+        e.mcTouchRates = 'Add at least one purity row';
+      } else {
+        const bad = form.mcTouchRates.findIndex((r) => !r.purityId
+          || [r.mcPercent, r.mcPerGram, r.pieceRate].some((v) => v !== '' && !(Number(v) >= 0))
+          || (r.mcPercent !== '' && Number(r.mcPercent) > 100));
+        if (bad >= 0) e.mcTouchRates = `Row ${bad + 1}: choose a purity; rates must be 0 or more (MC % at most 100)`;
+      }
     }
     if (n === 2) {
       numIn('minWeight', 'Min weight'); numIn('maxWeight', 'Max weight');
@@ -129,15 +164,24 @@ export default function ModelWizard({ open, modelId, lookups, defaultBranchId, o
       const thumb = form.images[0] ? await resizeImage(form.images[0], 320, 0.75) : null;
       const body = {
         ...form,
-        name: form.name.trim(), designCode: form.designCode.trim(), vendorCode: form.vendorCode.trim(),
-        productIds: linkedValue,
+        name: form.name.trim(), designCode: form.designCode.trim(), vendorCode: form.vendorCode.trim(), touchCode: form.touchCode.trim(),
+        productIds: form.productIds,
         stones: form.stones.map((s) => ({ ...s, stone: s.stone.trim(), shape: s.shape.trim() })),
         thumb,
       };
       const { data } = modelId ? await api.put(`/design-models/${modelId}`, body) : await api.post('/design-models', body);
       onSaved(data);
     } catch (err) {
-      setError(err.response?.status === 413 ? 'Images are too large to upload together; try smaller photos' : (err.response?.data?.error || 'Could not save the model'));
+      const msg = err.response?.data?.error || '';
+      if (codeMode === 'auto' && /already used/.test(msg)) {
+        // Someone took the suggested code in the meantime: get a fresh one and ask to save again
+        setForm((f) => ({ ...f, designCode: '' }));
+        setCodeNonce((n) => n + 1);
+        setError('The automatic design code was just taken. A new one will be used; please press Save again.');
+        setStep(0);
+      } else {
+        setError(err.response?.status === 413 ? 'Images are too large to upload together; try smaller photos' : (msg || 'Could not save the model'));
+      }
     } finally { setSaving(false); }
   };
 
@@ -160,8 +204,8 @@ export default function ModelWizard({ open, modelId, lookups, defaultBranchId, o
     setErrors((e) => (e[`stone${i}`] ? { ...e, [`stone${i}`]: undefined } : e));
   };
 
-  const sel = (k, label, list, { icon = Layers, placeholder, disabled, disabledText } = {}) => (
-    <F label={label} icon={icon} error={errors[k]} required={k === 'categoryId'}>
+  const sel = (k, label, list, { icon = Layers, placeholder, disabled, disabledText, required } = {}) => (
+    <F label={label} icon={icon} error={errors[k]} required={required || k === 'categoryId'}>
       <select value={form[k]} onChange={(e) => set(k, e.target.value)} disabled={disabled} className={INPUT}>
         <option value="">{disabled ? (disabledText || placeholder) : (list.length ? placeholder : `No ${label.toLowerCase()} in master yet`)}</option>
         {list.map((o) => <option key={o.id} value={o.id}>{o.name}{o.isActive === false ? ' (inactive)' : ''}</option>)}
@@ -223,22 +267,47 @@ export default function ModelWizard({ open, modelId, lookups, defaultBranchId, o
                   </Section>
                   <Section title="Model Details">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <F label="Model Name" icon={Layers} required error={errors.name}>
-                        <input value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={120} className={INPUT} placeholder="e.g. Generic" />
+                      <F label="Gold Carat Filter (for products)" icon={Percent}>
+                        <select value={caratFilter} onChange={(e) => setCaratFilter(e.target.value)} disabled={!form.categoryId} className={INPUT}>
+                          <option value="">{form.categoryId ? 'All carats' : 'Filter by Gold Carat'}</option>
+                          {active(lookups.purities).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                        </select>
                       </F>
-                      <F label="Design Code" icon={Hash} error={errors.designCode}>
-                        <input value={form.designCode} onChange={(e) => set('designCode', e.target.value.toUpperCase())} maxLength={30} className={INPUT} placeholder="Auto-generated if empty" />
-                      </F>
-                      <F label="Vendor Code" icon={Hash}>
-                        <input value={form.vendorCode} onChange={(e) => set('vendorCode', e.target.value)} maxLength={50} className={INPUT} placeholder="Supplier's design code" />
-                      </F>
-                      {sel('supplierId', 'Supplier', active(lookups.suppliers, form.supplierId), { icon: GitBranch, placeholder: 'Select Supplier' })}
-                      {sel('metalColorId', 'Metal Color', active(lookups.metalColors, form.metalColorId), { placeholder: 'Select Metal Color' })}
-                      {sel('purityId', 'Gold Carat (filters products)', active(lookups.purities, form.purityId), { icon: Percent, placeholder: 'Filter by Gold Carat' })}
-                      <F label="Linked Products" icon={Layers} className="sm:col-span-2">
-                        <MultiSelect options={linkedOptions} value={linkedValue} onChange={(v) => set('productIds', v)}
+                      <F label="Linked Products" icon={Layers}>
+                        <MultiSelect options={linkedOptions} value={form.productIds} onChange={(v) => set('productIds', v)}
                           placeholder={linkedOptions.length ? 'Select products' : 'No products for this category / carat'}
                           disabled={!form.categoryId} disabledText="Please select a category first" />
+                      </F>
+                      <F label="Model Name" icon={Layers} required error={errors.name}>
+                        <input value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={120} className={INPUT} placeholder="e.g. Moulding, Handmade" />
+                      </F>
+                      <F label="Design Code" icon={Hash} required error={errors.designCode}>
+                        <div className="flex gap-2">
+                          <div className="grid grid-cols-2 gap-0.5 rounded-xl border border-gray-200 bg-gray-50 p-1 shrink-0">
+                            {[['auto', 'Auto'], ['manual', 'Manual']].map(([v, l]) => (
+                              <button key={v} type="button" onClick={() => setCodeMode(v)} aria-pressed={codeMode === v}
+                                className={`px-3 rounded-lg text-xs font-semibold ${codeMode === v ? 'bg-white text-brand-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>{l}</button>
+                            ))}
+                          </div>
+                          <input value={form.designCode} readOnly={codeMode === 'auto'} maxLength={30}
+                            onChange={(e) => set('designCode', e.target.value.toUpperCase())}
+                            className={`${INPUT} font-mono ${codeMode === 'auto' ? 'bg-gray-50 text-gray-600' : ''}`}
+                            placeholder={codeMode === 'auto' ? 'Generating…' : 'e.g. DPDGE-19562'} aria-label="Design code" />
+                        </div>
+                      </F>
+                      {sel('supplierId', 'Vendor Name', active(lookups.suppliers, form.supplierId), { icon: User, placeholder: 'Select Vendor' })}
+                      <F label="Vendor Code" icon={Hash}>
+                        <input value={vendor?.code || ''} readOnly className={`${INPUT} bg-gray-50 text-gray-600`}
+                          placeholder={vendor ? 'No code on this vendor (add it in Supplier Master)' : 'Auto-filled from Vendor'} />
+                      </F>
+                      <F label="Vendor Design Code" icon={Hash}>
+                        <input value={form.vendorCode} onChange={(e) => set('vendorCode', e.target.value)} maxLength={50} className={INPUT} placeholder="Vendor Design Code" />
+                      </F>
+                      {sel('purityId', 'Gold Carat', active(lookups.purities, form.purityId), { icon: Percent, placeholder: 'Select Gold Carat', required: true })}
+                      {sel('designNameId', 'Design Name', active(lookups.designNames, form.designNameId), { placeholder: 'Select Design Name' })}
+                      {sel('metalColorId', 'Metal Color', active(lookups.metalColors, form.metalColorId), { placeholder: 'Select Metal Color' })}
+                      <F label="Touch Code" icon={Hash} error={errors.touchCode} className="sm:col-span-2">
+                        <input value={form.touchCode} onChange={(e) => set('touchCode', e.target.value.toUpperCase())} maxLength={20} className={INPUT} placeholder="e.g. #090500" />
                       </F>
                     </div>
                   </Section>
@@ -258,11 +327,16 @@ export default function ModelWizard({ open, modelId, lookups, defaultBranchId, o
                       <span className={`text-[10px] font-bold uppercase ${form.mcMode === 'TOUCH_WISE' ? 'text-brand-600' : 'text-gray-400'}`}>Touch Wise</span>
                     </div>
                   }>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <F label="MC Percentage (%)" error={errors.mcPercent}><Num value={form.mcPercent} onChange={(v) => set('mcPercent', v)} placeholder="0.00%" max="100" /></F>
-                      <F label="MC per Gram (₹)" error={errors.mcPerGram}><Num value={form.mcPerGram} onChange={(v) => set('mcPerGram', v)} placeholder="₹ 0.00" /></F>
-                      <F label="Piece Rate / Fixed (₹)" error={errors.pieceRate}><Num value={form.pieceRate} onChange={(v) => set('pieceRate', v)} placeholder="₹ 0.00" /></F>
-                    </div>
+                    {form.mcMode === 'MANUAL' ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <F label="MC Percentage (%)" error={errors.mcPercent}><Num value={form.mcPercent} onChange={(v) => set('mcPercent', v)} placeholder="0.00%" max="100" /></F>
+                        <F label="MC per Gram (₹)" error={errors.mcPerGram}><Num value={form.mcPerGram} onChange={(v) => set('mcPerGram', v)} placeholder="₹ 0.00" /></F>
+                        <F label="Piece Rate / Fixed (₹)" error={errors.pieceRate}><Num value={form.pieceRate} onChange={(v) => set('pieceRate', v)} placeholder="₹ 0.00" /></F>
+                      </div>
+                    ) : (
+                      <TouchRates rows={form.mcTouchRates} purities={active(lookups.purities)} error={errors.mcTouchRates}
+                        onChange={(rows) => set('mcTouchRates', rows)} />
+                    )}
                   </Section>
                   <Section title="MRP Settings">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -393,6 +467,43 @@ export default function ModelWizard({ open, modelId, lookups, defaultBranchId, o
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// Touch wise making charges: one row per purity / touch with its own MC %, MC per gram and piece rate
+function TouchRates({ rows, purities, error, onChange }) {
+  const used = new Set(rows.map((r) => r.purityId));
+  const setRow = (i, k, v) => onChange(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
+  const free = purities.find((p) => !used.has(p.id));
+  return (
+    <div className="space-y-2">
+      <p className="text-xs text-gray-500">Set making charges for each touch / purity. The rate matching the piece's purity is used.</p>
+      {rows.length > 0 && (
+        <div className="hidden sm:grid grid-cols-[1.3fr_1fr_1fr_1fr_2.75rem] gap-2 text-[11px] font-bold uppercase tracking-wide text-gray-500">
+          <span>Purity / Touch</span><span>MC %</span><span>MC / Gram (₹)</span><span>Piece Rate (₹)</span><span />
+        </div>
+      )}
+      {rows.map((r, i) => (
+        <div key={i} className="grid grid-cols-2 sm:grid-cols-[1.3fr_1fr_1fr_1fr_2.75rem] gap-2">
+          <select value={r.purityId} onChange={(e) => setRow(i, 'purityId', e.target.value)} className={INPUT} aria-label="Purity">
+            <option value="">Select purity</option>
+            {purities.filter((p) => p.id === r.purityId || !used.has(p.id)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <Num value={r.mcPercent} onChange={(v) => setRow(i, 'mcPercent', v)} placeholder="0.00%" max="100" />
+          <Num value={r.mcPerGram} onChange={(v) => setRow(i, 'mcPerGram', v)} placeholder="₹ 0.00" />
+          <Num value={r.pieceRate} onChange={(v) => setRow(i, 'pieceRate', v)} placeholder="₹ 0.00" />
+          <button type="button" onClick={() => onChange(rows.filter((_, j) => j !== i))} title="Remove row"
+            className="w-11 h-11 rounded-xl border border-red-100 text-red-400 hover:bg-red-50 hover:text-red-600 flex items-center justify-center">
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      ))}
+      {error && <p className="text-xs text-red-600">{error}</p>}
+      <button type="button" disabled={!free} onClick={() => onChange([...rows, { purityId: free.id, mcPercent: '', mcPerGram: '', pieceRate: '' }])}
+        className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-brand-600 hover:text-brand-700 disabled:text-gray-300">
+        <Plus className="w-3.5 h-3.5" /> {purities.length === 0 ? 'Add purities in Purity Master first' : free ? 'Add purity row' : 'All purities added'}
+      </button>
     </div>
   );
 }

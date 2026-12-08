@@ -1,22 +1,44 @@
 import { Router } from 'express';
+import multer from 'multer';
+import xlsx from 'xlsx';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requireRole } from '../middleware/role.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as models from '../services/designModel.service.js';
 
 const router = Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
 // Model Master is an Admin screen, like the other masters
 router.use(authenticate, requireRole('ADMIN'));
 
+const sendCsv = (res, name, csv) => {
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
+  res.send('\uFEFF' + csv); // BOM so Excel reads ₹ and other characters correctly
+};
+
 router.get('/', asyncHandler(async (req, res) => res.json(await models.listModels(req.query))));
 
-// Must stay above '/:id'
-router.get('/export.csv', asyncHandler(async (req, res) => {
-  const csv = await models.exportModelsCsv(req.query);
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="models-${new Date().toISOString().slice(0, 10)}.csv"`);
-  res.send('\uFEFF' + csv); // BOM so Excel reads ₹ and other characters correctly
+// Fixed paths must stay above '/:id'
+router.get('/export.csv', asyncHandler(async (req, res) =>
+  sendCsv(res, `models-${new Date().toISOString().slice(0, 10)}.csv`, await models.exportModelsCsv(req.query))));
+
+router.get('/import-template.csv', (req, res) => sendCsv(res, 'model-import-template.csv', models.importTemplateCsv()));
+router.get('/names',     asyncHandler(async (req, res) => res.json(await models.listModelNames())));
+router.get('/next-code', asyncHandler(async (req, res) => res.json(await models.suggestDesignCode(req.query))));
+
+// Import Hub: ?commit=true saves; otherwise only checks and returns the preview
+router.post('/import', upload.single('file'), asyncHandler(async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Choose an Excel or CSV file' });
+  let rows;
+  try {
+    const wb = xlsx.read(req.file.buffer, { type: 'buffer', cellDates: true });
+    rows = xlsx.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+  } catch {
+    return res.status(400).json({ error: 'Could not read the file. Use .xlsx, .xls or .csv' });
+  }
+  res.json(await models.importModels(req.user, rows, { commit: req.query.commit === 'true' }));
 }));
 
 router.get('/:id',          asyncHandler(async (req, res) => res.json(await models.getModel(req.params.id))));
@@ -24,5 +46,11 @@ router.post('/',            asyncHandler(async (req, res) => res.status(201).jso
 router.put('/:id',          asyncHandler(async (req, res) => res.json(await models.updateModel(req.params.id, req.body))));
 router.patch('/:id/active', asyncHandler(async (req, res) => res.json(await models.setModelActive(req.params.id, req.body?.isActive))));
 router.delete('/:id',       asyncHandler(async (req, res) => res.json(await models.deleteModel(req.params.id))));
+
+// Stock pieces of a model
+router.get('/:id/stock',              asyncHandler(async (req, res) => res.json(await models.listStock(req.params.id))));
+router.post('/:id/stock',             asyncHandler(async (req, res) => res.status(201).json(await models.addStock(req.user, req.params.id, req.body?.pieces))));
+router.patch('/:id/stock/:pieceId',   asyncHandler(async (req, res) => res.json(await models.updateStockPiece(req.params.id, req.params.pieceId, req.body || {}))));
+router.delete('/:id/stock/:pieceId',  asyncHandler(async (req, res) => res.json(await models.deleteStockPiece(req.params.id, req.params.pieceId))));
 
 export default router;
