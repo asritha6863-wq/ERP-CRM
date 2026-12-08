@@ -15,6 +15,7 @@ router.use(authenticate, requireRole('ADMIN'));
 
 router.get('/meta', (req, res) => res.json({
   companyState: fin.COMPANY_STATE, states: fin.INDIAN_STATES, today: fin.todayIST(),
+  tdsSections: Object.entries(fin.TDS_SECTIONS).map(([value, t]) => ({ value, ...t })),
   groups: Object.entries(fin.GROUP_LABELS).map(([value, label]) => ({ value, label })),
 }));
 
@@ -39,6 +40,9 @@ router.post('/capital-journals', asyncHandler(async (req, res) => res.status(201
 router.post('/journals',         asyncHandler(async (req, res) => res.status(201).json(await fin.createJournalVoucher(req.user, req.body))));
 router.post('/contras',          asyncHandler(async (req, res) => res.status(201).json(await fin.createContra(req.user, req.body))));
 router.post('/payments', attachment, asyncHandler(async (req, res) => res.status(201).json(await fin.createPayment(req.user, req.body, req.file))));
+router.post('/receipts',         asyncHandler(async (req, res) => res.status(201).json(await fin.createReceipt(req.user, req.body))));
+router.post('/petty-cash',       asyncHandler(async (req, res) => res.status(201).json(await fin.createPettyCash(req.user, req.body))));
+router.post('/vendor-invoices',  asyncHandler(async (req, res) => res.status(201).json(await fin.createVendorInvoice(req.user, req.body))));
 router.post('/notes',            asyncHandler(async (req, res) => res.status(201).json(await fin.createNote(req.user, req.body))));
 
 export default router;

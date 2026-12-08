@@ -966,6 +966,7 @@ model FinanceAccount {
   updatedAt   DateTime     @updatedAt
   lines       VoucherLine[]
   notesAsParty Voucher[]   @relation("VoucherParty")
+  billItems   VoucherItem[]
 
   @@unique([group, name])
   @@index([group])
@@ -978,6 +979,9 @@ enum VoucherType {
   JOURNAL
   CONTRA
   PAYMENT
+  RECEIPT
+  PETTY_CASH
+  VENDOR_INVOICE
 }
 
 enum VoucherStatus {
@@ -1015,6 +1019,8 @@ model Voucher {
   cgst            Decimal?      @db.Decimal(14, 2)
   sgst            Decimal?      @db.Decimal(14, 2)
   igst            Decimal?      @db.Decimal(14, 2)
+  tdsAmount       Decimal?      @db.Decimal(14, 2) // vendor invoices: TDS held back from the vendor
+  payee           String?                          // petty cash: who was paid
 
   createdById     String?
   createdAt       DateTime      @default(now())
@@ -1063,6 +1069,11 @@ model VoucherItem {
   voucher    Voucher  @relation(fields: [voucherId], references: [id], onDelete: Cascade)
   description String
   hsnSac     String?
+  accountId  String?                          // vendor invoices: ledger the line is posted to
+  account    FinanceAccount? @relation(fields: [accountId], references: [id])
+  tdsSection String?
+  tdsRate    Decimal? @db.Decimal(5, 2)
+  tdsAmount  Decimal? @db.Decimal(14, 2)
   qty        Decimal  @db.Decimal(12, 3)
   rate       Decimal  @db.Decimal(14, 2)
   gstRate    Decimal  @db.Decimal(5, 2)

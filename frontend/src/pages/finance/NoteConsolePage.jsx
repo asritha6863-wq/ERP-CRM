@@ -4,7 +4,7 @@ import api from '../../services/api.js';
 import Pagination from '../../components/ui/Pagination.jsx';
 import {
   FinanceHeader, DateRange, Alert, CancelDialog, useFinanceMeta, useAccounts,
-  INPUT, LABEL, today, inr, fmtDate, paise,
+  INPUT, LABEL, today, inr, fmtDate, paise, milli, roundDiv,
 } from './financeUi.jsx';
 import VoucherView from './VoucherView.jsx';
 
@@ -27,15 +27,7 @@ const ENTRY_TYPES = {
 };
 const ENTRY_LABEL = { DEBIT_NOTE: 'Debit Note', CREDIT_NOTE: 'Credit Note' };
 
-// Quantity in thousandths, matching the server's rounding
-const milli = (v) => {
-  const s = String(v ?? '').trim();
-  if (!/^\d+(\.\d+)?$/.test(s)) return 0;
-  const [w, f = ''] = s.split('.');
-  const four = (f + '0000').slice(0, 4);
-  return Number(w) * 1000 + Number(four.slice(0, 3)) + (Number(four[3]) >= 5 ? 1 : 0);
-};
-const roundDiv = (a, b) => Math.floor((a * 2 + b) / (b * 2)); // half up for non-negative integers
+
 
 /** Line and note totals in paise, computed the same way as the server */
 function computeTotals(items, intra, reverseCharge) {

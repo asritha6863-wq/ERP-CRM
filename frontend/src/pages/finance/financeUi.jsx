@@ -18,9 +18,18 @@ export const paise = (v) => {
   return Number(w) * 100 + Number(three.slice(0, 2)) + (Number(three[2]) >= 5 ? 1 : 0);
 };
 
+// Quantity in thousandths, matching the server's rounding
+export const milli = (v) => {
+  const s = String(v ?? '').trim();
+  if (!/^\d+(\.\d+)?$/.test(s)) return 0;
+  const [w, f = ''] = s.split('.');
+  const four = (f + '0000').slice(0, 4);
+  return Number(w) * 1000 + Number(four.slice(0, 3)) + (Number(four[3]) >= 5 ? 1 : 0);
+};
+export const roundDiv = (a, b) => Math.floor((a * 2 + b) / (b * 2)); // half up for non-negative integers
 /** Branches and finance settings (company state, states, account groups), loaded once per screen */
 export function useFinanceMeta() {
-  const [meta, setMeta] = useState({ companyState: 'KERALA', states: [], groups: [], branches: [] });
+  const [meta, setMeta] = useState({ companyState: 'KERALA', states: [], groups: [], tdsSections: [], branches: [] });
   useEffect(() => {
     Promise.all([
       api.get('/finance/meta').then((r) => r.data).catch(() => ({})),

@@ -17,7 +17,7 @@ const db = {
   },
   branch: { count: async ({ where }) => branches.filter((b) => b.id === where.id).length },
   voucher: {
-    findFirst: async ({ where }) => [...vouchers].reverse().find((v) => v.type === where.type && v.financialYear === where.financialYear) || null,
+    findFirst: async ({ where }) => [...vouchers].reverse().find((v) => Object.entries(where).every(([k, w]) => (w && typeof w === 'object' ? String(v[k] || '').toLowerCase() === String(w.equals).toLowerCase() : v[k] === w))) || null,
     findUnique: async ({ where }) => vouchers.find((v) => v.id === where.id) || null,
     create: async ({ data }) => {
       if (vouchers.some((v) => v.voucherNo === data.voucherNo)) throw Object.assign(new Error('dup'), { code: 'P2002', meta: { target: ['voucherNo'] } });
@@ -233,5 +233,68 @@ describe('journal, contra and payment vouchers', () => {
     await bad({ sourceAccountId: 'cash', destinationAccountId: 'rent' }, 'PDF, JPG', { mimetype: 'text/html', size: 10, buffer: Buffer.from('x') });
     await bad({ sourceAccountId: 'cash', destinationAccountId: 'rent' }, '5 MB', { mimetype: 'image/png', size: 6 * 1024 * 1024, buffer: Buffer.from('x') });
     await bad({ sourceAccountId: 'cash' }, 'Select the destination');
+  });
+});
+
+describe('receipt, petty cash and vendor invoice', () => {
+  beforeEach(() => accounts.push(
+    { id: 'cash', name: 'Cash', group: 'CASH_IN_HAND', isActive: true, systemKey: null },
+    { id: 'tea', name: 'Staff Refreshments', group: 'INDIRECT_EXPENSES', isActive: true, systemKey: null },
+    { id: 'travel', name: 'Travel', group: 'INDIRECT_EXPENSES', isActive: true, systemKey: null },
+    { id: 'hall', name: 'Hallmarking Charges', group: 'DIRECT_EXPENSES', isActive: true, systemKey: null },
+    { id: 'tn', name: 'Chennai Polishers', group: 'SUNDRY_CREDITORS', state: 'TAMIL NADU', gstin: '33PQRSX5678K1Z2', isActive: true, systemKey: null },
+  ));
+  it('receipt debits the deposit account and credits the source', async () => {
+    const r = await fin.createReceipt(user, { amount: '1200', sourceAccountId: 'cust', depositAccountId: 'bank' });
+    expect(r.voucherNo).toMatch(/^RV\//);
+    expect(vouchers[0].lines[0]).toMatchObject({ accountId: 'bank', debit: '1200.00' });
+    expect(vouchers[0].lines[1]).toMatchObject({ accountId: 'cust', credit: '1200.00' });
+    await expect(fin.createReceipt(user, { amount: '1', sourceAccountId: 'cust', depositAccountId: 'sup' })).rejects.toMatchObject({ message: expect.stringContaining('cash or bank') });
+    await expect(fin.createReceipt(user, { amount: '1', sourceAccountId: 'cash', depositAccountId: 'bank' })).rejects.toMatchObject({ message: expect.stringContaining('contra') });
+  });
+  it('petty cash: many expense debits, one cash credit, cash-in-hand only', async () => {
+    const r = await fin.createPettyCash(user, { cashAccountId: 'cash', payee: 'Ravi (Office boy)', lines: [
+      { accountId: 'tea', amount: '180.50' }, { accountId: 'travel', amount: '420', narration: 'Auto to bank' },
+    ] });
+    expect(r.voucherNo).toMatch(/^PCE\//);
+    const v = vouchers[0];
+    expect(v.total).toBe('600.50');
+    expect(v.payee).toBe('Ravi (Office boy)');
+    expect(v.lines.at(-1)).toMatchObject({ accountId: 'cash', credit: '600.50' });
+    await expect(fin.createPettyCash(user, { cashAccountId: 'bank', lines: [{ accountId: 'tea', amount: '1' }] })).rejects.toMatchObject({ message: expect.stringContaining('cash-in-hand') });
+    await expect(fin.createPettyCash(user, { cashAccountId: 'cash', lines: [] })).rejects.toMatchObject({ message: expect.stringContaining('at least one') });
+    await expect(fin.createPettyCash(user, { cashAccountId: 'cash', lines: [{ accountId: 'tea', amount: '0' }] })).rejects.toMatchObject({ message: expect.stringContaining('more than') });
+  });
+  it('vendor invoice in Kerala: ledger + CGST/SGST debited, vendor credited net of TDS', async () => {
+    accounts.find((a) => a.id === 'sup').state = 'KERALA';
+    const r = await fin.createVendorInvoice(user, { vendorAccountId: 'sup', date: '2026-12-08', originalInvoiceNo: 'BILL-77', items: [
+      { description: 'Hallmarking', hsnSac: '9988', qty: '10', rate: '45', gstRate: 18, accountId: 'hall', tdsSection: '194C_2' },
+    ] });
+    expect(r.voucherNo).toBe('VI/2026-27/0001');
+    const v = vouchers[0];
+    // 450.00 taxable, 81.00 GST (40.50 + 40.50), TDS 2% of 450 = 9.00
+    expect(v).toMatchObject({ total: '531.00', taxableAmount: '450.00', cgst: '40.50', sgst: '40.50', igst: '0.00', tdsAmount: '9.00' });
+    expect(lineFor(v, 'Hallmarking Charges')).toMatchObject({ debit: '450.00' });
+    expect(lineFor(v, 'Input CGST')).toMatchObject({ debit: '40.50' });
+    expect(lineFor(v, 'Ariha Diamonds')).toMatchObject({ credit: '522.00' });
+    expect(lineFor(v, 'TDS Payable')).toMatchObject({ credit: '9.00' });
+    expect(sumSide(v, 'debit')).toBe(sumSide(v, 'credit'));
+    await expect(fin.createVendorInvoice(user, { vendorAccountId: 'sup', date: '2026-12-08', originalInvoiceNo: 'bill-77', items: [
+      { description: 'x', qty: '1', rate: '1', gstRate: 0, accountId: 'hall' },
+    ] })).rejects.toMatchObject({ message: expect.stringContaining('already recorded') });
+  });
+  it('vendor invoice from another state uses IGST; ledger and TDS are checked', async () => {
+    await fin.createVendorInvoice(user, { vendorAccountId: 'tn', date: '2026-12-08', items: [
+      { description: 'Polishing', qty: '1', rate: '1000', gstRate: 5, accountId: 'hall' },
+    ] });
+    const v = vouchers[0];
+    expect(v).toMatchObject({ igst: '50.00', cgst: '0.00', total: '1050.00', tdsAmount: '0.00', placeOfSupply: 'TAMIL NADU' });
+    expect(lineFor(v, 'Chennai Polishers')).toMatchObject({ credit: '1050.00' });
+    const bad = (item, msg) => expect(fin.createVendorInvoice(user, { vendorAccountId: 'tn', date: '2026-12-08', items: [{ description: 'x', qty: '1', rate: '10', gstRate: 5, accountId: 'hall', ...item }] }))
+      .rejects.toMatchObject({ message: expect.stringContaining(msg) });
+    await bad({ accountId: 'bank' }, 'purchase, expense or asset');
+    await bad({ tdsSection: '999Z' }, 'unknown TDS');
+    await bad({ rate: '0' }, 'more than 0');
+    await bad({ gstRate: 7 }, 'GST %');
   });
 });

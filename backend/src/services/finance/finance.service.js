@@ -38,6 +38,7 @@ const SYSTEM_ACCOUNTS = {
   GST_OUTPUT_SGST:   ['Output SGST', 'DUTIES_TAXES'],
   GST_OUTPUT_IGST:   ['Output IGST', 'DUTIES_TAXES'],
   GST_RCM_PAYABLE:   ['GST Payable (Reverse Charge)', 'DUTIES_TAXES'],
+  TDS_PAYABLE:       ['TDS Payable', 'DUTIES_TAXES'],
 };
 
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
@@ -141,7 +142,7 @@ async function systemAccount(db, key) {
 
 // ── Voucher numbers ──────────────────────────────────────
 
-const PREFIX = { CAPITAL_JOURNAL: 'CJV', DEBIT_NOTE: 'DN', CREDIT_NOTE: 'CN', JOURNAL: 'JV', CONTRA: 'CTR', PAYMENT: 'PV' };
+const PREFIX = { CAPITAL_JOURNAL: 'CJV', DEBIT_NOTE: 'DN', CREDIT_NOTE: 'CN', JOURNAL: 'JV', CONTRA: 'CTR', PAYMENT: 'PV', RECEIPT: 'RV', PETTY_CASH: 'PCE', VENDOR_INVOICE: 'VI' };
 
 /** Indian financial year (April–March) of a date, e.g. 2026-12-08 → "2026-27" */
 export function financialYear(date) {
@@ -285,13 +286,163 @@ export async function createPayment(user, b, file) {
   if (!CASH_BANK.includes(source.group)) bad('The payment source must be a cash or bank account');
   if (CASH_BANK.includes(dest.group)) bad('Use a contra entry to move money between cash and bank accounts');
   if (dest.systemKey) bad('Choose an expense or party account, not a system account');
-  let attachment = null;
-  if (file) {
-    if (!ATTACHMENT_TYPES.includes(file.mimetype)) bad('Attachment must be a PDF, JPG, PNG or WEBP file');
-    if (file.size > ATTACHMENT_MAX) bad('Attachment must be 5 MB or smaller');
-    attachment = { fileName: String(file.originalname || 'attachment').slice(0, 120), mimeType: file.mimetype, size: file.size, data: file.buffer };
+  return createTransfer('PAYMENT', user, b, { dr: dest, cr: source, attachment: readAttachment(file) });
+}
+
+function readAttachment(file) {
+  if (!file) return null;
+  if (!ATTACHMENT_TYPES.includes(file.mimetype)) bad('Attachment must be a PDF, JPG, PNG or WEBP file');
+  if (file.size > ATTACHMENT_MAX) bad('Attachment must be 5 MB or smaller');
+  return { fileName: String(file.originalname || 'attachment').slice(0, 120), mimeType: file.mimetype, size: file.size, data: file.buffer };
+}
+
+/** Receipt: money received into cash / bank (debit) from a party, income or opening ledger (credit).
+ *  Body: { amount, depositAccountId, sourceAccountId, referenceNo?, narration?, branchId? } */
+export async function createReceipt(user, b) {
+  const source = await usableAccount(b.sourceAccountId, 'revenue source');
+  const deposit = await usableAccount(b.depositAccountId, 'deposit account');
+  if (!CASH_BANK.includes(deposit.group)) bad('The deposit account must be a cash or bank account');
+  if (CASH_BANK.includes(source.group)) bad('Use a contra entry to move money between cash and bank accounts');
+  if (source.systemKey) bad('Choose a party, income or opening ledger, not a system account');
+  return createTransfer('RECEIPT', user, b, { dr: deposit, cr: source });
+}
+
+/** Petty cash: several small expenses paid out of one cash-in-hand account.
+ *  Body: { cashAccountId, payee?, referenceNo?, narration?, branchId?, lines: [{ accountId, amount, narration? }] } */
+export async function createPettyCash(user, b) {
+  if (b.date && b.date !== todayIST()) bad(`The voucher date is locked to today (${todayIST()})`);
+  const date = day(todayIST(), 'Voucher date', { required: true });
+  const branchId = await checkBranch(b.branchId || null);
+  const cash = await usableAccount(b.cashAccountId, 'cash account');
+  if (cash.group !== 'CASH_IN_HAND') bad('Petty cash must be paid from a cash-in-hand account');
+  const raw = Array.isArray(b.lines) ? b.lines.filter((l) => l && (l.accountId || l.amount)) : [];
+  if (!raw.length) bad('Add at least one expense line');
+  if (raw.length > 50) bad('At most 50 expense lines');
+  const lines = [];
+  for (const [i, l] of raw.entries()) {
+    const row = `Line ${i + 1}`;
+    const acc = await usableAccount(l.accountId, `${row.toLowerCase()} expense ledger`);
+    if (CASH_BANK.includes(acc.group)) bad(`${row}: use a contra entry for cash or bank accounts`);
+    if (acc.systemKey) bad(`${row}: choose an expense ledger, not a system account`);
+    const amount = toPaise(l.amount, `${row} amount`);
+    if (amount <= 0) bad(`${row}: enter an amount more than ₹0`);
+    lines.push({ accountId: acc.id, amount, narration: text(l.narration, 200, `${row} note`) });
   }
-  return createTransfer('PAYMENT', user, b, { dr: dest, cr: source, attachment });
+  const total = lines.reduce((s, l) => s + l.amount, 0);
+  const fy = financialYear(date);
+  return createWithNumber(async (tx) => {
+    const voucher = await tx.voucher.create({
+      data: {
+        type: 'PETTY_CASH', voucherNo: await nextVoucherNo(tx, 'PETTY_CASH', fy), financialYear: fy, date, branchId,
+        payee: text(b.payee, 100, 'Paid to'), referenceNo: text(b.referenceNo, 40, 'Reference no'),
+        narration: text(b.narration, 500, 'Narration'), total: paiseToString(total), createdById: user.id,
+        lines: { create: [
+          ...lines.map((l, i) => ({ accountId: l.accountId, debit: paiseToString(l.amount), credit: '0.00', narration: l.narration, sortOrder: i })),
+          { accountId: cash.id, debit: '0.00', credit: paiseToString(total), narration: 'Petty cash paid', sortOrder: lines.length },
+        ] },
+      },
+    });
+    return { id: voucher.id, voucherNo: voucher.voucherNo };
+  });
+}
+
+// ── Vendor invoices ──────────────────────────────────────
+
+// TDS sections offered on bill lines (rate in %); TDS is worked out on the taxable value, before GST
+export const TDS_SECTIONS = {
+  '194C_1':  { label: '194C Contractor – Individual/HUF', rate: 1 },
+  '194C_2':  { label: '194C Contractor – Others', rate: 2 },
+  '194H':    { label: '194H Commission / Brokerage', rate: 2 },
+  '194I_2':  { label: '194I Rent – Plant & Machinery', rate: 2 },
+  '194I_10': { label: '194I Rent – Land & Building', rate: 10 },
+  '194J_2':  { label: '194J Technical Services', rate: 2 },
+  '194J_10': { label: '194J Professional Fees', rate: 10 },
+  '194Q':    { label: '194Q Purchase of Goods', rate: 0.1 },
+};
+const NOT_POSTABLE = [...CASH_BANK, 'DUTIES_TAXES'];
+
+/**
+ * Body: { vendorAccountId, date, branchId?, originalInvoiceNo?, originalInvoiceDate?, narration?,
+ *         items: [{ description, hsnSac?, qty, rate, gstRate, accountId, tdsSection? }] }
+ * Posts: each ledger Dr taxable, Input GST Dr, vendor Cr (total − TDS), TDS Payable Cr.
+ */
+export async function createVendorInvoice(user, b) {
+  const date = day(b.date, 'Posting date', { required: true });
+  const branchId = await checkBranch(b.branchId);
+  const vendor = await usableAccount(b.vendorAccountId, 'vendor / supplier');
+  if (vendor.systemKey || NOT_POSTABLE.includes(vendor.group)) bad('Choose a vendor / supplier account');
+  const originalInvoiceNo = text(b.originalInvoiceNo, 40, 'Original bill number');
+  const originalInvoiceDate = day(b.originalInvoiceDate, 'Original bill date');
+  if (originalInvoiceDate && originalInvoiceDate > date) bad('Original bill date cannot be after the posting date');
+  if (originalInvoiceNo) {
+    const dup = await prisma.voucher.findFirst({ where: { type: 'VENDOR_INVOICE', status: 'POSTED', partyAccountId: vendor.id, originalInvoiceNo: { equals: originalInvoiceNo, mode: 'insensitive' } }, select: { voucherNo: true } });
+    if (dup) bad(`Bill ${originalInvoiceNo} from ${vendor.name} is already recorded (${dup.voucherNo})`);
+  }
+
+  const raw = Array.isArray(b.items) ? b.items.filter((i) => i && (i.description || Number(i.rate) || i.accountId)) : [];
+  if (!raw.length) bad('Add at least one bill item');
+  if (raw.length > 100) bad('At most 100 items');
+  const placeOfSupply = vendor.state || COMPANY_STATE;
+  const intra = placeOfSupply === COMPANY_STATE;
+  let taxable = 0, cgst = 0, sgst = 0, igst = 0, tds = 0;
+  const items = [];
+  for (const [i, it] of raw.entries()) {
+    const row = `Item ${i + 1}`;
+    const description = text(it.description, 120, `${row} description`);
+    if (!description) bad(`${row}: enter the item / service description`);
+    const hsnSac = text(it.hsnSac, 8, `${row} HSN/SAC`);
+    if (hsnSac && !/^\d{4,8}$/.test(hsnSac)) bad(`${row}: HSN/SAC must be 4 to 8 digits`);
+    const qty = toMilli(it.qty, `${row} quantity`);
+    if (qty <= 0) bad(`${row}: quantity must be more than 0`);
+    const rate = toPaise(it.rate, `${row} rate`);
+    if (rate <= 0) bad(`${row}: rate must be more than 0`);
+    const gstRate = Number(it.gstRate || 0);
+    if (!GST_RATES.includes(gstRate)) bad(`${row}: GST % must be one of ${GST_RATES.join(', ')}`);
+    const ledger = await usableAccount(it.accountId, `${row.toLowerCase()} posting ledger`);
+    if (NOT_POSTABLE.includes(ledger.group) || (ledger.systemKey && ledger.systemKey !== 'PURCHASE') || ledger.id === vendor.id) {
+      bad(`${row}: choose a purchase, expense or asset ledger`);
+    }
+    const tdsSection = it.tdsSection && it.tdsSection !== 'NONE' ? it.tdsSection : null;
+    if (tdsSection && !TDS_SECTIONS[tdsSection]) bad(`${row}: unknown TDS section`);
+    const lineTaxable = mulDivRound(rate, qty, 1000);
+    const lineTax = mulDivRound(lineTaxable, Math.round(gstRate * 100), 10000);
+    const tdsRate = tdsSection ? TDS_SECTIONS[tdsSection].rate : 0;
+    const lineTds = tdsSection ? mulDivRound(lineTaxable, Math.round(tdsRate * 100), 10000) : 0;
+    if (intra) { const half = Math.floor(lineTax / 2); cgst += half; sgst += lineTax - half; } else igst += lineTax;
+    taxable += lineTaxable; tds += lineTds;
+    items.push({ description, hsnSac, qty, rate, gstRate, accountId: ledger.id, tdsSection, tdsRate, tdsAmount: lineTds, taxable: lineTaxable, tax: lineTax, total: lineTaxable + lineTax, sortOrder: i });
+  }
+  const tax = cgst + sgst + igst;
+  const total = taxable + tax;
+  const fy = financialYear(date);
+
+  return createWithNumber(async (tx) => {
+    const lines = items.map((it) => ({ accountId: it.accountId, debit: it.taxable, credit: 0, narration: it.description }));
+    for (const [part, amt] of [['CGST', cgst], ['SGST', sgst], ['IGST', igst]]) {
+      if (amt) lines.push({ accountId: (await systemAccount(tx, `GST_INPUT_${part}`)).id, debit: amt, credit: 0, narration: `Input ${part}` });
+    }
+    lines.push({ accountId: vendor.id, debit: 0, credit: total - tds, narration: 'Vendor payable' });
+    if (tds) lines.push({ accountId: (await systemAccount(tx, 'TDS_PAYABLE')).id, debit: 0, credit: tds, narration: 'TDS deducted' });
+    const dr = lines.reduce((s, l) => s + l.debit, 0);
+    const cr = lines.reduce((s, l) => s + l.credit, 0);
+    if (dr !== cr) throw { statusCode: 500, message: 'Vendor invoice posting did not balance' };
+
+    const voucher = await tx.voucher.create({
+      data: {
+        type: 'VENDOR_INVOICE', voucherNo: await nextVoucherNo(tx, 'VENDOR_INVOICE', fy), financialYear: fy, date, branchId,
+        narration: text(b.narration, 500, 'Narration'), total: paiseToString(total), createdById: user.id,
+        partyAccountId: vendor.id, partyGstin: vendor.gstin, placeOfSupply, originalInvoiceNo, originalInvoiceDate,
+        taxableAmount: paiseToString(taxable), cgst: paiseToString(cgst), sgst: paiseToString(sgst), igst: paiseToString(igst), tdsAmount: paiseToString(tds),
+        lines: { create: lines.map((l, i) => ({ ...l, debit: paiseToString(l.debit), credit: paiseToString(l.credit), sortOrder: i })) },
+        items: { create: items.map((it) => ({
+          ...it, qty: milliToString(it.qty), rate: paiseToString(it.rate), gstRate: String(it.gstRate),
+          tdsRate: it.tdsSection ? String(it.tdsRate) : null, tdsAmount: it.tdsSection ? paiseToString(it.tdsAmount) : null,
+          taxable: paiseToString(it.taxable), tax: paiseToString(it.tax), total: paiseToString(it.total),
+        })) },
+      },
+    });
+    return { id: voucher.id, voucherNo: voucher.voucherNo };
+  });
 }
 
 /** Balance of an account from posted vouchers, in rupees; positive = debit balance */
@@ -403,7 +554,7 @@ export async function createNote(user, b) {
 
 // ── History ──────────────────────────────────────────────
 
-const TYPES = ['CAPITAL_JOURNAL', 'DEBIT_NOTE', 'CREDIT_NOTE', 'JOURNAL', 'CONTRA', 'PAYMENT'];
+const TYPES = ['CAPITAL_JOURNAL', 'DEBIT_NOTE', 'CREDIT_NOTE', 'JOURNAL', 'CONTRA', 'PAYMENT', 'RECEIPT', 'PETTY_CASH', 'VENDOR_INVOICE'];
 
 export async function listVouchers(q = {}) {
   const types = String(q.types || '').split(',').filter((t) => TYPES.includes(t));
@@ -419,7 +570,8 @@ export async function listVouchers(q = {}) {
   const s = (q.search || '').trim();
   if (s) {
     and.push({ OR: [
-      { voucherNo: { contains: s, mode: 'insensitive' } }, { referenceNo: { contains: s, mode: 'insensitive' } },
+      { voucherNo: { contains: s, mode: 'insensitive' } }, { referenceNo: { contains: s, mode: 'insensitive' } }, { payee: { contains: s, mode: 'insensitive' } },
+      { originalInvoiceNo: { contains: s, mode: 'insensitive' } },
       { narration: { contains: s, mode: 'insensitive' } }, { partyAccount: { name: { contains: s, mode: 'insensitive' } } },
       { lines: { some: { account: { name: { contains: s, mode: 'insensitive' } } } } },
     ] });
@@ -443,8 +595,8 @@ export async function listVouchers(q = {}) {
       narration: r.narration, branch: r.branchId ? branchName.get(r.branchId) || '—' : null, total: money(r.total),
       entryType: r.entryType, party: r.partyAccount?.name || null,
       particulars: r.lines.map((l) => `${l.account.name} ${dbToPaise(l.debit) ? 'Dr' : 'Cr'}`).slice(0, 4).join(', '),
-      from: r.lines.find((l) => dbToPaise(l.credit))?.account.name || null, to: r.lines.find((l) => dbToPaise(l.debit))?.account.name || null,
-      attachment: r.attachment?.fileName || null,
+      from: r.lines.find((l) => dbToPaise(l.credit))?.account.name || null, to: r.lines.filter((l) => dbToPaise(l.debit)).map((l) => l.account.name).slice(0, 3).join(', ') || null,
+      attachment: r.attachment?.fileName || null, payee: r.payee, originalInvoiceNo: r.originalInvoiceNo, tdsAmount: money(r.tdsAmount),
     })),
     total, page, pages: Math.ceil(total / take),
     summary: { postedCount: sum._count._all, postedTotal: money(sum._sum.total || 0), allTime: all },
@@ -457,7 +609,7 @@ export async function getVoucher(id) {
     include: {
       partyAccount: { select: { id: true, name: true } },
       lines: { orderBy: { sortOrder: 'asc' }, include: { account: { select: { id: true, name: true, group: true } } } },
-      items: { orderBy: { sortOrder: 'asc' } },
+      items: { orderBy: { sortOrder: 'asc' }, include: { account: { select: { name: true } } } },
       attachment: { select: { fileName: true, mimeType: true, size: true } },
     },
   });
@@ -465,9 +617,9 @@ export async function getVoucher(id) {
   const branch = v.branchId ? await prisma.branch.findUnique({ where: { id: v.branchId }, select: { name: true } }) : null;
   return {
     ...v, date: iso(v.date), originalInvoiceDate: iso(v.originalInvoiceDate), branch: branch?.name || null,
-    total: money(v.total), taxableAmount: money(v.taxableAmount), cgst: money(v.cgst), sgst: money(v.sgst), igst: money(v.igst),
+    total: money(v.total), tdsAmount: money(v.tdsAmount), taxableAmount: money(v.taxableAmount), cgst: money(v.cgst), sgst: money(v.sgst), igst: money(v.igst),
     lines: v.lines.map((l) => ({ ...l, debit: money(l.debit), credit: money(l.credit), weight: l.weight === null ? null : Number(l.weight) })),
-    items: v.items.map((i) => ({ ...i, qty: Number(i.qty), rate: money(i.rate), gstRate: Number(i.gstRate), taxable: money(i.taxable), tax: money(i.tax), total: money(i.total) })),
+    items: v.items.map((i) => ({ ...i, qty: Number(i.qty), rate: money(i.rate), gstRate: Number(i.gstRate), taxable: money(i.taxable), tax: money(i.tax), total: money(i.total), tdsRate: i.tdsRate === null ? null : Number(i.tdsRate), tdsAmount: money(i.tdsAmount), ledger: i.account?.name || null, account: undefined })),
   };
 }
 
