@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import useOpenOnNew from '../../hooks/useOpenOnNew.js';
 import {
   Layers, Plus, RefreshCw, Search, SlidersHorizontal, LayoutGrid, List, Download, Eye, Pencil, Trash2, X, Gem, Database, Boxes, Maximize2, Minimize2,
 } from 'lucide-react';
@@ -49,6 +50,7 @@ export default function ModelCatalogPage() {
   const [error, setError]       = useState('');
   const [notice, setNotice]     = useState('');
   const [wizard, setWizard]     = useState({ open: false, id: null });
+  useOpenOnNew(() => setWizard({ open: true, id: null }));
   const [viewing, setViewing]   = useState(null);
   const [confirm, setConfirm]   = useState(null);
   const [exporting, setExporting] = useState(false);

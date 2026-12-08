@@ -1,5 +1,6 @@
-﻿import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import useOpenOnNew from '../../hooks/useOpenOnNew.js';
 import { UserCheck, Plus, Search, ChevronRight } from 'lucide-react';
 import api from '../../services/api.js';
 import useLookups from '../../hooks/useLookups.js';
@@ -28,6 +29,7 @@ export default function CustomersPage() {
   const [error, setError]     = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  useOpenOnNew(() => setFormOpen(true));
 
   const isSales = user?.role === 'SALES';
 

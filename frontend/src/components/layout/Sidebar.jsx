@@ -5,14 +5,13 @@ import {
   ChevronDown, ChevronRight, Store, BookUser, MessageSquare,
   CheckSquare, Heart, CircleDot, Bell, Megaphone, Gift,
   BarChart2, Clock, Brain, PieChart, Briefcase, Navigation, Radio, List, PhoneCall, X, DatabaseBackup, Database,
-  Package, Layers, LayoutGrid, PencilLine, Gem, Truck, Tag,
+  Package, Layers, LayoutGrid, PencilLine, Gem, Truck, Tag, Home, Landmark, ChevronsLeft, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import MasterSection from './MasterSection.jsx';
 import { FINANCE_GROUPS, FINANCE_ITEMS } from './financeMenu.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTabs } from '../../context/TabContext.jsx';
-import NishkaLogo from '../NishkaLogo.jsx';
 import { canAccessId } from '../../utils/accessMenu.js';
 
 const ALL = ['ADMIN', 'MANAGER', 'SALES'];
@@ -159,22 +158,34 @@ const NAV = [
   },
 ];
 
-const ROLE_LABEL = { ADMIN: 'Administrator', MANAGER: 'Branch Manager', SALES: 'Sales Executive' };
-
 // Menu row styles (one height, one padding, one icon size for every item)
 const ROW    = 'w-full flex items-center gap-3 h-9 px-3 rounded-lg text-sm transition-colors';
 const IDLE   = 'text-gray-600 hover:bg-gray-100 hover:text-gray-900';
 const ACTIVE = 'bg-brand-50 text-brand-700 font-semibold';
 
-// Top-level sidebar sections. CRM holds every NAV item except Masters; MASTER holds the master screens.
-const MODULES = [
-  { id: 'crm',    label: 'CRM · Main Menu', icon: Briefcase },
-  { id: 'master', label: 'Master',          icon: Database },
-  { id: 'finance', label: 'Finance',        icon: Database },
+// Icon bar on the far left. Modules with `panel` open their menu next to the bar; the others go straight to a page.
+const RAIL = [
+  { id: 'home',    label: 'Home',    icon: Home,      path: '/dashboard' },
+  { id: 'crm',     label: 'CRM',     icon: Briefcase, panel: true, title: 'CRM · Main Menu' },
+  { id: 'catalog', label: 'Catalog', icon: Gem,       path: '/catalog' },
+  { id: 'master',  label: 'Master',  icon: Database,  panel: true, title: 'Master' },
+  { id: 'finance', label: 'Finance', icon: Landmark,  panel: true, title: 'Finance' },
 ];
+const moduleOf = (path) => (path.startsWith('/finance') ? 'finance'
+  : path.startsWith('/masters') ? 'master'
+  : path.startsWith('/catalog') ? 'catalog'
+  : path === '/dashboard' ? 'home' : 'crm');
+const hasPanel = (id) => !!RAIL.find((r) => r.id === id)?.panel;
+const PANEL_CLOSED_KEY = 'navPanelClosed';
 
-// Both sections start open on a masters page; otherwise only CRM is open
-const getInitModules = (pathname) => ({ crm: true, master: pathname.startsWith('/masters'), finance: pathname.startsWith('/finance') });
+/** Page title for the top bar, from the menu labels */
+export function titleFor(pathname) {
+  if (pathname.startsWith('/catalog')) return 'Catalog';
+  const all = [...NAV.flatMap((n) => (n.children ? n.children : [n])), ...FINANCE_ITEMS];
+  const hit = all.filter((i) => i.path && (pathname === i.path || pathname.startsWith(i.path + '/')))
+    .sort((a, b) => b.path.length - a.path.length)[0];
+  return hit?.label || '';
+}
 
 const SALES_PATHS   = ['/leads', '/instore-leads', '/pending-calls', '/pipeline', '/contacts'];
 const CUSTOMER_PATHS= ['/customer-intelligence', '/interaction-logs', '/customer-segmentation', '/marriage-purchase'];
@@ -202,19 +213,23 @@ function getInitOpen(pathname) {
   };
 }
 
+const panelClosedByUser = () => localStorage.getItem(PANEL_CLOSED_KEY) === '1';
+
 export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }) {
   const { user }    = useAuth();
   const { openTab } = useTabs();
   const navigate    = useNavigate();
   const location    = useLocation();
   const [open, setOpen] = useState(() => getInitOpen(location.pathname));
-  const [modules, setModules] = useState(() => getInitModules(location.pathname));
+  const current = moduleOf(location.pathname);
+  // Which module's menu is shown next to the icon bar (null = hidden)
+  const [panel, setPanel] = useState(() => (hasPanel(current) && !panelClosedByUser() ? current : null));
 
-  // Opening a masters page from elsewhere (e.g. the top-bar backup icon) opens the MASTER section
+  // Moving to another module (e.g. from the top bar) shows its menu, unless the user hid the menu
   useEffect(() => {
-    if (location.pathname.startsWith('/masters')) setModules((s) => (s.master ? s : { ...s, master: true }));
-    if (location.pathname.startsWith('/finance')) setModules((s) => (s.finance ? s : { ...s, finance: true }));
-  }, [location.pathname]);
+    if (hasPanel(current)) { if (!panelClosedByUser()) setPanel(current); }
+    else setPanel(null);
+  }, [current]);
 
   const toggle = (id) => setOpen((s) => ({ ...s, [id]: !s[id] }));
 
@@ -225,22 +240,6 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
   };
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/');
-
-  // Collapsible section header (CRM · MAIN MENU, MASTER)
-  const renderModuleHeader = (m) => {
-    const expanded = !!modules[m.id];
-    return (
-      <button
-        key={m.id}
-        onClick={() => setModules((s) => ({ ...s, [m.id]: !s[m.id] }))}
-        aria-expanded={expanded}
-        className="w-full flex items-center justify-between px-3 pt-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-600"
-      >
-        <span>{m.label}</span>
-        {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-      </button>
-    );
-  };
 
   const visible = NAV
     .filter((item) => item.id === 'masters' || item.roles?.includes(user?.role))
@@ -254,104 +253,129 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
 
   const masterItems = visible.find((item) => item.id === 'masters')?.children || [];
   const financeItems = FINANCE_ITEMS.filter((i) => i.roles.includes(user?.role));
+  const rail = RAIL.filter((r) => (r.id === 'master' ? masterItems.length > 0 : r.id === 'finance' ? financeItems.length > 0 : true));
+
+  // On phones the drawer always shows a menu: the chosen one, else the current module's, else CRM
+  const shown = panel || (drawerOpen ? (hasPanel(current) ? current : 'crm') : null);
+
+  const onRail = (r) => {
+    if (r.panel) {
+      const closing = panel === r.id && !drawerOpen;
+      setPanel(closing ? null : r.id);
+      if (closing) localStorage.setItem(PANEL_CLOSED_KEY, '1'); else localStorage.removeItem(PANEL_CLOSED_KEY);
+      return;
+    }
+    openTab({ id: r.id === 'home' ? 'dashboard' : r.id, label: r.id === 'home' ? 'Dashboard' : r.label, path: r.path });
+    navigate(r.path);
+    onClose();
+  };
+  const hidePanel = () => { setPanel(null); localStorage.setItem(PANEL_CLOSED_KEY, '1'); };
+
+  const renderCrm = () => (
+    <div className="space-y-0.5">
+      {visible.filter((item) => item.id !== 'masters').map((item) => {
+        if (item.children) {
+          const isOpen    = !!open[item.id];
+          const anyActive = item.children.some((c) => isActive(c.path));
+          return (
+            <div key={item.id}>
+              <button onClick={() => toggle(item.id)} className={`${ROW} ${anyActive ? 'text-gray-900 font-semibold' : IDLE}`}>
+                <item.icon className={`w-[18px] h-[18px] shrink-0 ${anyActive ? 'text-brand-600' : 'text-gray-400'}`} />
+                <span className="flex-1 text-left truncate">{item.label}</span>
+                <ChevronRight className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+              </button>
+              {isOpen && (
+                <div className="mt-0.5 mb-1 space-y-0.5">
+                  {item.children.map((child) => {
+                    const active = isActive(child.path);
+                    return (
+                      <button key={child.id} onClick={() => handleNav(child)}
+                        // pl-[42px] lines the sub-item text up with the parent label (12px pad + 18px icon + 12px gap)
+                        className={`w-full flex items-center h-8 pl-[42px] pr-3 rounded-lg text-[13px] transition-colors ${active ? ACTIVE : IDLE}`}>
+                        <span className="truncate">{child.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        }
+        const active = isActive(item.path);
+        return (
+          <button key={item.id} onClick={() => handleNav(item)} className={`${ROW} ${active ? ACTIVE : IDLE}`}>
+            <item.icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-brand-600' : 'text-gray-400'}`} />
+            <span className="flex-1 text-left truncate">{item.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const panelTitle = RAIL.find((r) => r.id === shown)?.title;
 
   return (
-    // Phones: full-height drawer. Desktop: floating white card with a margin, like the rest of the shell.
+    // Phones: full-height drawer (icon bar + menu). Desktop: icon bar flush left, menu as a floating card beside it.
     <aside
-      className={`no-print w-72 lg:w-64 flex flex-col shrink-0 h-[100dvh] overflow-hidden bg-white
-        fixed inset-y-0 left-0 z-40 transition-transform duration-200 ease-out
-        lg:sticky lg:top-3 lg:m-3 lg:mr-0 lg:h-[calc(100dvh-1.5rem)] lg:rounded-2xl lg:shadow-soft lg:translate-x-0
+      className={`no-print flex shrink-0 h-[100dvh] fixed inset-y-0 left-0 z-40 transition-transform duration-200 ease-out
+        lg:sticky lg:top-0 lg:translate-x-0
         ${drawerOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}`}>
 
-      {/* Logo */}
-      <div className="h-16 px-5 flex items-center justify-between gap-2 shrink-0">
-        <NishkaLogo />
-        <button onClick={onClose} className="lg:hidden p-2 -mr-2 rounded-lg text-gray-500 hover:bg-gray-100" aria-label="Close menu">
-          <X className="w-5 h-5" />
+      {/* Icon bar */}
+      <div className="w-[76px] h-full flex flex-col items-center bg-gradient-to-b from-brand-900 to-brand-950 text-white shrink-0">
+        <button onClick={() => onRail(RAIL[0])} className="h-16 w-full flex items-center justify-center shrink-0" title="Dashboard" aria-label="Dashboard">
+          <span className="w-14 h-11 rounded-xl bg-white flex items-center justify-center p-1 shadow-sm"><img src="/nishka-logo.png" alt="NISHKA" className="max-w-full max-h-full object-contain" /></span>
         </button>
-      </div>
-
-      {/* Profile card */}
-      <div className="mx-4 mb-2 flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50/70 px-3 py-2.5">
-        <div className="w-9 h-9 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-sm font-semibold shrink-0">
-          {user?.name?.[0]?.toUpperCase() || '?'}
-        </div>
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-gray-900 truncate">{user?.name}</p>
-          <p className="text-xs text-gray-500 truncate">{ROLE_LABEL[user?.role] || user?.role}</p>
-        </div>
-      </div>
-
-      {/* Nav */}
-      <nav className="flex-1 overflow-y-auto pt-2 pb-4 px-3">
-        {renderModuleHeader(MODULES[0])}
-        {modules.crm && (
-        <div className="space-y-0.5">
-        {visible.filter((item) => item.id !== 'masters').map((item) => {
-
-          if (item.children) {
-            const isOpen    = !!open[item.id];
-            const anyActive = item.children.some((c) => isActive(c.path));
-
+        <nav className="flex-1 w-full overflow-y-auto py-2 space-y-1" aria-label="Modules">
+          {rail.map((r) => {
+            const here = current === r.id;
+            const showing = shown === r.id;
             return (
-              <div key={item.id}>
-                <button onClick={() => toggle(item.id)} className={`${ROW} ${anyActive ? 'text-gray-900 font-semibold' : IDLE}`}>
-                  <item.icon className={`w-[18px] h-[18px] shrink-0 ${anyActive ? 'text-brand-600' : 'text-gray-400'}`} />
-                  <span className="flex-1 text-left truncate">{item.label}</span>
-                  <ChevronRight className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
-                </button>
-
-                {isOpen && (
-                  <div className="mt-0.5 mb-1 space-y-0.5">
-                    {item.children.map((child) => {
-                      const active = isActive(child.path);
-                      return (
-                        <button key={child.id} onClick={() => handleNav(child)}
-                          // pl-[42px] lines the sub-item text up with the parent label (12px pad + 18px icon + 12px gap)
-                          className={`w-full flex items-center h-8 pl-[42px] pr-3 rounded-lg text-[13px] transition-colors ${active ? ACTIVE : IDLE}`}>
-                          <span className="truncate">{child.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <button key={r.id} onClick={() => onRail(r)} aria-current={here ? 'page' : undefined} aria-expanded={r.panel ? showing : undefined}
+                title={r.panel ? `${r.label} menu` : r.label}
+                className={`relative w-full flex flex-col items-center gap-1 py-2.5 transition-colors ${
+                  here || showing ? 'text-white' : 'text-white/55 hover:text-white'}`}>
+                {here && <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r bg-brand-400" />}
+                <span className={`w-10 h-9 rounded-xl flex items-center justify-center ${here ? 'bg-white/20' : showing ? 'bg-white/10' : 'group-hover:bg-white/10'}`}>
+                  <r.icon className="w-5 h-5" />
+                </span>
+                <span className="text-[10px] font-semibold tracking-wide">{r.label}</span>
+              </button>
             );
-          }
+          })}
+        </nav>
+        {/* Show / hide the menu panel (desktop) */}
+        {hasPanel(current) && (
+          <button onClick={() => (panel ? hidePanel() : onRail(RAIL.find((r) => r.id === current)))}
+            className="hidden lg:flex mb-3 w-10 h-10 rounded-xl items-center justify-center text-white/60 hover:text-white hover:bg-white/10"
+            title={panel ? 'Hide menu' : 'Show menu'} aria-label={panel ? 'Hide menu' : 'Show menu'}>
+            {panel ? <PanelLeftClose className="w-5 h-5" /> : <PanelLeftOpen className="w-5 h-5" />}
+          </button>
+        )}
+      </div>
 
-          const active = isActive(item.path);
-          return (
-            <button key={item.id} onClick={() => handleNav(item)} className={`${ROW} ${active ? ACTIVE : IDLE}`}>
-              <item.icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-brand-600' : 'text-gray-400'}`} />
-              <span className="flex-1 text-left truncate">{item.label}</span>
+      {/* Menu panel for the chosen module */}
+      {shown && (
+        <div className="w-64 lg:w-60 h-full lg:h-[calc(100dvh-1.5rem)] lg:my-3 lg:ml-3 flex flex-col bg-white lg:rounded-2xl lg:shadow-soft overflow-hidden">
+          <div className="h-14 px-4 flex items-center justify-between shrink-0 border-b border-gray-100">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{panelTitle}</span>
+            <button onClick={drawerOpen ? onClose : hidePanel} className="p-1.5 -mr-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+              aria-label={drawerOpen ? 'Close menu' : 'Hide menu'} title={drawerOpen ? 'Close menu' : 'Hide menu'}>
+              {drawerOpen ? <X className="w-5 h-5" /> : <ChevronsLeft className="w-4 h-4" />}
             </button>
-          );
-        })}
-        </div>
-        )}
-
-        {/* MASTER section — only shown to users who can see at least one master */}
-        {masterItems.length > 0 && (
-          <div className="mt-4 pt-3 border-t border-gray-100">
-            {renderModuleHeader(MODULES[1])}
-            {modules.master && (
-              <MasterSection items={masterItems} rowClass={ROW} idleClass={IDLE} activeClass={ACTIVE}
-                isActive={isActive} onNavigate={handleNav} />
-            )}
           </div>
-        )}
-
-        {/* FINANCE section (Admin only for now) */}
-        {financeItems.length > 0 && (
-          <div className="mt-4 pt-3 border-t border-gray-100">
-            {renderModuleHeader(MODULES[2])}
-            {modules.finance && (
+          <nav className="flex-1 overflow-y-auto pt-3 pb-4 px-3">
+            {shown === 'crm' && renderCrm()}
+            {shown === 'master' && (
+              <MasterSection items={masterItems} rowClass={ROW} idleClass={IDLE} activeClass={ACTIVE} isActive={isActive} onNavigate={handleNav} />
+            )}
+            {shown === 'finance' && (
               <MasterSection items={financeItems} groupList={FINANCE_GROUPS} searchLabel="finance"
                 rowClass={ROW} idleClass={IDLE} activeClass={ACTIVE} isActive={isActive} onNavigate={handleNav} />
             )}
-          </div>
-        )}
-      </nav>
+          </nav>
+        </div>
+      )}
     </aside>
   );
 }

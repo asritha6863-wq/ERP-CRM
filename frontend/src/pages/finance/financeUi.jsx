@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, List, Maximize2, Minimize2, Calendar, X } from 'lucide-react';
 import api from '../../services/api.js';
+import useOpenOnNew from '../../hooks/useOpenOnNew.js';
 
 export const INPUT = 'w-full h-10 rounded-xl border border-gray-200 bg-white px-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100 disabled:bg-gray-50 disabled:text-gray-400';
 export const LABEL = 'block mb-1.5 text-xs font-medium text-gray-600';
@@ -63,6 +64,7 @@ export function useFullscreen() {
 /** Page header: icon, title, badge, subtitle; counter, branch picker, New / History switch, full screen */
 export function FinanceHeader({ icon: Icon, title, badge, subtitle, counterLabel, counter, branches, branchId, onBranch, branchPlaceholder = 'Select Branch', mode, onMode, newLabel }) {
   const [full, toggleFull] = useFullscreen();
+  useOpenOnNew(() => onMode('new'));
   return (
     <div className="flex items-start justify-between gap-4 flex-wrap">
       <div className="flex items-center gap-3">

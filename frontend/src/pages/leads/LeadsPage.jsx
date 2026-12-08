@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import useOpenOnNew from '../../hooks/useOpenOnNew.js';
 import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Plus, Upload, Download, Filter, CheckSquare, Users, Maximize2,
@@ -71,6 +72,7 @@ export default function LeadsPage() {
 
   const [formOpen, setFormOpen]       = useState(false);
   const [editing, setEditing]         = useState(null);
+  useOpenOnNew(() => { setEditing(null); setFormOpen(true); });
   const [importOpen, setImportOpen]   = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected]       = useState(new Set());

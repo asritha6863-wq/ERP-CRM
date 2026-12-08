@@ -14,6 +14,7 @@ import ProductMasterPage from '../pages/masters/ProductMasterPage.jsx';
 import ProductCatalogPage from '../pages/masters/ProductCatalogPage.jsx';
 import ModelCatalogPage from '../pages/masters/ModelCatalogPage.jsx';
 import FinancePlaceholderPage from '../pages/finance/FinancePlaceholderPage.jsx';
+import CatalogPage from '../pages/catalog/CatalogPage.jsx';
 import CapitalJournalPage, { JournalVoucherPage } from '../pages/finance/CapitalJournalPage.jsx';
 import { ContraPage, PaymentPage, ReceiptPage, PettyCashPage } from '../pages/finance/TransferPages.jsx';
 import VendorInvoicePage from '../pages/finance/VendorInvoicePage.jsx';
@@ -87,6 +88,7 @@ export default function AppRoutes() {
 
           {/* Main modules */}
           <Route path="/dashboard"     element={<Dashboard />} />
+          <Route path="/catalog" element={<CatalogPage />} />
           <Route path="/contacts"      element={<ContactsPage />} />
           <Route path="/leads"         element={<LeadsPage />} />
           <Route path="/instore-leads" element={<InstoreLeadsPage />} />
