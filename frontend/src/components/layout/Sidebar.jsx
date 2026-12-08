@@ -5,10 +5,10 @@ import {
   ChevronDown, ChevronRight, Store, BookUser, MessageSquare,
   CheckSquare, Heart, CircleDot, Bell, Megaphone, Gift,
   BarChart2, Clock, Brain, PieChart, Briefcase, Navigation, Radio, List, PhoneCall, X, DatabaseBackup, Database,
-  Package, Layers, LayoutGrid, PencilLine,
+  Package, Layers, LayoutGrid, PencilLine, Gem,
 } from 'lucide-react';
-import { useState } from 'react';
-import MastersMenu from './MastersMenu.jsx';
+import { useState, useEffect } from 'react';
+import MasterSection from './MasterSection.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTabs } from '../../context/TabContext.jsx';
 import NishkaLogo from '../NishkaLogo.jsx';
@@ -58,13 +58,15 @@ const NAV = [
   },
 
   {
-    // Shown as a pop-out panel with search and groups (see MastersMenu.jsx)
+    // Shown as its own MASTER section in the sidebar, grouped with search (see MasterSection.jsx)
     id: 'masters', label: 'Masters', icon: Database, roles: ['ADMIN'],
     children: [
       // Products & Items (order matches the Master panel)
       ...PRODUCT_ITEMS.map(([kind, label]) => (
         { id: `pm-${kind}`, label, path: `/masters/items/${kind}`, icon: PRODUCT_ICONS[kind] || Layers, roles: ['ADMIN'] }
       )),
+      // Stones & Materials
+      { id: 'sm-purities', label: 'Purity Master', path: '/masters/items/purities', icon: Gem, roles: ['ADMIN'] },
       { id: 'lead-source',         label: 'Lead Source',         path: '/masters/lead-sources',        icon: Settings2 },
       { id: 'lead-status',         label: 'Lead Status',         path: '/masters/lead-statuses',       icon: Settings2 },
       { id: 'channel',             label: 'Channel',             path: '/masters/channels',            icon: Settings2 },
@@ -161,12 +163,14 @@ const ROW    = 'w-full flex items-center gap-3 h-9 px-3 rounded-lg text-sm trans
 const IDLE   = 'text-gray-600 hover:bg-gray-100 hover:text-gray-900';
 const ACTIVE = 'bg-brand-50 text-brand-700 font-semibold';
 
-// Top-level module. CRM holds every item in NAV.
+// Top-level sidebar sections. CRM holds every NAV item except Masters; MASTER holds the master screens.
 const MODULES = [
-  { id: 'crm', label: 'CRM · Main Menu', icon: Briefcase },
+  { id: 'crm',    label: 'CRM · Main Menu', icon: Briefcase },
+  { id: 'master', label: 'Master',          icon: Database },
 ];
 
-const getInitModule = () => 'crm';
+// Both sections start open on a masters page; otherwise only CRM is open
+const getInitModules = (pathname) => ({ crm: true, master: pathname.startsWith('/masters') });
 
 const SALES_PATHS   = ['/leads', '/instore-leads', '/pending-calls', '/pipeline', '/contacts'];
 const CUSTOMER_PATHS= ['/customer-intelligence', '/interaction-logs', '/customer-segmentation', '/marriage-purchase'];
@@ -200,7 +204,12 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
   const navigate    = useNavigate();
   const location    = useLocation();
   const [open, setOpen] = useState(() => getInitOpen(location.pathname));
-  const [module, setModule] = useState(() => getInitModule(location.pathname));
+  const [modules, setModules] = useState(() => getInitModules(location.pathname));
+
+  // Opening a masters page from elsewhere (e.g. the top-bar backup icon) opens the MASTER section
+  useEffect(() => {
+    if (location.pathname.startsWith('/masters')) setModules((s) => (s.master ? s : { ...s, master: true }));
+  }, [location.pathname]);
 
   const toggle = (id) => setOpen((s) => ({ ...s, [id]: !s[id] }));
 
@@ -212,13 +221,14 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/');
 
-  // Collapsible top-level module entry (CRM)
+  // Collapsible section header (CRM · MAIN MENU, MASTER)
   const renderModuleHeader = (m) => {
-    const expanded = module === m.id;
+    const expanded = !!modules[m.id];
     return (
       <button
         key={m.id}
-        onClick={() => setModule(expanded ? null : m.id)}
+        onClick={() => setModules((s) => ({ ...s, [m.id]: !s[m.id] }))}
+        aria-expanded={expanded}
         className="w-full flex items-center justify-between px-3 pt-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-600"
       >
         <span>{m.label}</span>
@@ -236,6 +246,8 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
       ? { ...item, children: item.children.filter((c) => canAccessId(user, c.id)) } : item))
     .map((item) => (item.id === 'masters' && user?.role !== 'ADMIN' ? { ...item, children: item.children.filter((c) => c.id !== 'users') } : item))
     .filter((item) => item.id === 'dashboard' || (item.children ? item.children.length > 0 : canAccessId(user, item.id)));
+
+  const masterItems = visible.find((item) => item.id === 'masters')?.children || [];
 
   return (
     // Phones: full-height drawer. Desktop: floating white card with a margin, like the rest of the shell.
@@ -267,16 +279,9 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto pt-2 pb-4 px-3">
         {renderModuleHeader(MODULES[0])}
-        {module === 'crm' && (
+        {modules.crm && (
         <div className="space-y-0.5">
-        {visible.map((item) => {
-
-          if (item.id === 'masters') {
-            return (
-              <MastersMenu key={item.id} item={item} rowClass={ROW} idleClass={IDLE}
-                isActive={isActive} onNavigate={handleNav} />
-            );
-          }
+        {visible.filter((item) => item.id !== 'masters').map((item) => {
 
           if (item.children) {
             const isOpen    = !!open[item.id];
@@ -317,6 +322,17 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
           );
         })}
         </div>
+        )}
+
+        {/* MASTER section — only shown to users who can see at least one master */}
+        {masterItems.length > 0 && (
+          <div className="mt-4 pt-3 border-t border-gray-100">
+            {renderModuleHeader(MODULES[1])}
+            {modules.master && (
+              <MasterSection items={masterItems} rowClass={ROW} idleClass={IDLE} activeClass={ACTIVE}
+                isActive={isActive} onNavigate={handleNav} />
+            )}
+          </div>
         )}
       </nav>
     </aside>

@@ -102,6 +102,7 @@ const PRODUCT_MASTERS = {
   'metal-colors':       { type: 'METAL_COLOR' },
   'workstyles':         { type: 'WORKSTYLE' },
   'articles':           { type: 'ARTICLE' },
+  'purities':           { type: 'PURITY' },
 };
 for (const [entity, { type, parentType }] of Object.entries(PRODUCT_MASTERS)) {
   const fields = ['name', 'code', 'description', ...(parentType ? ['parentId'] : [])];

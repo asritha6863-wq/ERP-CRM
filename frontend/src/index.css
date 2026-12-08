@@ -122,16 +122,31 @@
 .app-main tbody tr:last-child td { border-bottom: 0; }
 .app-main tbody tr:hover td { background: #f9fafb; }
 
+/* Wide tables: tighter columns, and an Actions column that stays visible while scrolling sideways */
+.app-main table.table-tight th,
+.app-main table.table-tight td { padding-left: 0.625rem; padding-right: 0.625rem; }
+.app-main table.table-tight th:first-child,
+.app-main table.table-tight td:first-child { padding-left: 1rem; }
+.app-main table.table-tight th:last-child,
+.app-main table.table-tight td:last-child { padding-right: 1rem; }
+.app-main .sticky-end { position: sticky; right: 0; z-index: 1; background: #fff; box-shadow: -8px 0 8px -8px rgba(17, 24, 39, 0.12); }
+.app-main thead .sticky-end { background: #f9fafb; }
+
 /* Form fields: one height, border, radius and focus style everywhere */
-.app-main input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']),
+.app-main input:where(:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color'])),
 .app-main select:not(.bg-transparent),
-.fixed.inset-0 input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']),
+.fixed.inset-0 input:where(:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color'])),
 .fixed.inset-0 select:not(.bg-transparent) {
   min-height: 2.5rem;
   border-color: #d1d5db;
   border-radius: 0.5rem;
 }
 .app-main textarea, .fixed.inset-0 textarea { border-color: #d1d5db; border-radius: 0.5rem; }
+
+/* Fields with a validation error keep their red border (on the field itself or set by its wrapper) */
+.app-main .border-red-400, .fixed.inset-0 .border-red-400,
+.app-main [class*='border-red-400'] :is(input, select, textarea),
+.fixed.inset-0 [class*='border-red-400'] :is(input, select, textarea) { border-color: #f87171; }
 .app-main input:focus, .app-main select:focus, .app-main textarea:focus,
 .fixed.inset-0 input:focus, .fixed.inset-0 select:focus, .fixed.inset-0 textarea:focus {
   outline: none;

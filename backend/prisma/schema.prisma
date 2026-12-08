@@ -761,6 +761,7 @@ enum ProductMasterType {
   COLLECTION
   WORKSTYLE
   ARTICLE
+  PURITY
 }
 
 model ProductMaster {
@@ -772,6 +773,9 @@ model ProductMaster {
   parentId    String?
   parent      ProductMaster?    @relation("ProductMasterParent", fields: [parentId], references: [id])
   children    ProductMaster[]   @relation("ProductMasterParent")
+  brandProducts    Product[]    @relation("ProductBrand")
+  categoryProducts Product[]    @relation("ProductCategory")
+  purityProducts   Product[]    @relation("ProductPurity")
   isActive    Boolean           @default(true)
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
@@ -779,4 +783,47 @@ model ProductMaster {
   @@unique([type, name])
   @@index([type])
   @@index([parentId])
+}
+
+// -- Product catalogue (Product Master screen) -------------
+model Product {
+  id                      String         @id @default(cuid())
+  name                    String
+  code                    String         @unique
+  sku                     String?
+  hsnCode                 String?
+  photo                   String?        // small JPEG as a data URL, resized in the browser
+  brandId                 String?
+  brand                   ProductMaster? @relation("ProductBrand", fields: [brandId], references: [id])
+  categoryId              String
+  category                ProductMaster  @relation("ProductCategory", fields: [categoryId], references: [id])
+  purityId                String?
+  purity                  ProductMaster? @relation("ProductPurity", fields: [purityId], references: [id])
+  unitQty                 Int            @default(1)
+
+  // Pricing
+  gstRate                 Float          @default(0)
+  taxOn                   String         @default("TAXABLE_VALUE")  // TAXABLE_VALUE | METAL_VALUE | MAKING_CHARGES
+  costPrice               Float          @default(0)
+
+  // Specs
+  baseTouch               Float          @default(0)                 // %
+  defaultTagWeightEnabled Boolean        @default(false)
+  minTagWeight            Float?
+  maxTagWeight            Float?
+  defaultTagWeight        Float?
+
+  // Settings
+  nonBarcode              Boolean        @default(false)
+  oldStock                Boolean        @default(false)
+  showInRetailPos         Boolean        @default(false)
+
+  createdById             String?
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+
+  @@index([categoryId])
+  @@index([purityId])
+  @@index([brandId])
+  @@index([name])
 }

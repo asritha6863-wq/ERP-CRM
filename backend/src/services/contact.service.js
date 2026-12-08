@@ -1,4 +1,5 @@
 import prisma from '../utils/prisma.js';
+import { normalizeMobile, mobileError } from '../utils/phone.js';
 
 const CONTACT_INCLUDE = {
   company:    { select: { id: true, name: true } },
@@ -29,8 +30,18 @@ function toDate(v) {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-function normalisePhone(phone) {
-  return phone?.replace(/[\s\-().+]/g, '') || null;
+// How phones were stored before country codes: punctuation and "+" stripped
+const legacyPhone = (phone) => phone?.replace(/[\s\-().+]/g, '') || null;
+
+// Mobile number in the shared storage format (see utils/phone.js).
+// strict: reject an invalid number (contact form). Otherwise fall back to the old format (lead/import flows).
+function normalisePhone(phone, { strict = false } = {}) {
+  const n = normalizeMobile(phone);
+  if (n === undefined) {
+    if (strict) throw { statusCode: 400, message: mobileError(phone) };
+    return legacyPhone(phone);
+  }
+  return n;
 }
 
 export async function listContacts(user, query) {
@@ -98,7 +109,7 @@ export async function createContact(user, data) {
   if (!lastName?.trim())  throw { statusCode: 400, message: 'lastName is required' };
   if (!companyId)         throw { statusCode: 400, message: 'companyId is required' };
 
-  const normPhone = normalisePhone(phone);
+  const normPhone = normalisePhone(phone, { strict: true });
 
   // Check uniqueness (phone, companyId)
   if (normPhone) {
@@ -139,7 +150,7 @@ export async function updateContact(user, id, data) {
     dateOfBirth, anniversaryDate, state, city, pincode,
   } = data;
 
-  const normPhone = phone !== undefined ? normalisePhone(phone) : undefined;
+  const normPhone = phone !== undefined ? normalisePhone(phone, { strict: true }) : undefined;
 
   // Uniqueness check on phone change
   if (normPhone && normPhone !== existing.phone) {
@@ -229,8 +240,10 @@ export async function findOrCreateContact(data) {
   const normPhone = normalisePhone(phone);
 
   if (normPhone) {
-    const existing = await prisma.contact.findUnique({
-      where: { phone_companyId: { phone: normPhone, companyId } },
+    // Also match contacts saved in the old format (e.g. "919876543210" or "971501234567")
+    const forms = [...new Set([normPhone, legacyPhone(phone), legacyPhone(normPhone)].filter(Boolean))];
+    const existing = await prisma.contact.findFirst({
+      where: { companyId, phone: { in: forms } },
     });
     if (existing) return { contact: existing, created: false };
   }

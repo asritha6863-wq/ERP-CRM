@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import api from '../../services/api.js';
+import PhoneInput from '../../components/ui/PhoneInput.jsx';
+import { phoneError } from '../../utils/phone.js';
 
 const EMPTY = {
   firstName: '', lastName: '', phone: '', email: '',
@@ -15,9 +17,11 @@ export default function ContactFormModal({ open, onClose, initial, onSave, looku
   const [error, setError]         = useState('');
   const [companies, setCompanies] = useState([]);
   const [phoneHint, setPhoneHint] = useState('');
+  const [phoneErr, setPhoneError] = useState('');
 
   useEffect(() => {
     if (open) {
+      setPhoneError('');
       setForm(initial ? {
         firstName:    initial.firstName    || '',
         lastName:     initial.lastName     || '',
@@ -65,6 +69,9 @@ export default function ContactFormModal({ open, onClose, initial, onSave, looku
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
+    const pe = phoneError(form.phone, { required: false, label: 'Phone' });
+    setPhoneError(pe);
+    if (pe) return;
     setSaving(true); setError('');
     try {
       await onSave(form);
@@ -113,9 +120,10 @@ export default function ContactFormModal({ open, onClose, initial, onSave, looku
 
           {/* Phone */}
           <Field label="Phone">
-            <input value={form.phone} onChange={set('phone')}
-              className={INPUT} placeholder="+91 98765 43210" type="tel" />
-            {phoneHint && (
+            <PhoneInput value={form.phone} invalid={!!phoneErr}
+              onChange={(v) => { setForm((f) => ({ ...f, phone: v })); setPhoneError(''); }} />
+            {phoneErr && <p className="text-xs text-red-600 mt-1">{phoneErr}</p>}
+            {!phoneErr && phoneHint && (
               <p className="text-xs text-amber-600 mt-1">⚠ {phoneHint}</p>
             )}
           </Field>

@@ -273,12 +273,13 @@ const PRODUCT_MASTER_LIST = [
   { kind: 'collections',        title: 'Collection Master',       singular: 'Collection' },
   { kind: 'workstyles',         title: 'Workstyle Master',        singular: 'Workstyle' },
   { kind: 'articles',           title: 'Article Master',          singular: 'Article' },
+  { kind: 'purities',           title: 'Purity Master',           singular: 'Purity', badge: 'STONES & MATERIALS', hint: 'Metal purities used on products, e.g. 22K, 18K, 925' },
 ];
 
 export const PRODUCT_MASTER_CONFIGS = Object.fromEntries(PRODUCT_MASTER_LIST.map((m) => [m.kind, {
   entity: m.kind,
   title: m.title,
-  badge: 'PRODUCTS & ITEMS',
+  badge: m.badge || 'PRODUCTS & ITEMS',
   subtitle: m.hint || `Configure ${m.singular.toLowerCase()} values used for jewellery items`,
   addLabel: `+ Add ${m.singular}`,
   totalLabel: 'TOTAL',

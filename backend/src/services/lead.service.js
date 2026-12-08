@@ -2,6 +2,7 @@ import prisma from '../utils/prisma.js';
 import { getScopeFilter } from '../middleware/scope.middleware.js';
 import { findOrCreateContact } from './contact.service.js';
 import { ensureFeedbackRequest } from './feedbackRequest.service.js';
+import { normalizeMobile, mobileError } from '../utils/phone.js';
 
 const LEAD_INCLUDE = {
   source:     { select: { id: true, name: true } },
@@ -189,14 +190,8 @@ const TEXT_FIELDS = ['location', 'address', 'pincode', 'referredBy', 'brideGroom
 const DATE_FIELDS = ['visitedDate', 'followUpDate'];
 
 // ── Validation ──────────────────────────────────────────
-// Indian mobile: 10 digits starting 6-9. Accepts spaces, dashes and a +91 / 91 / 0 prefix.
-export function normalizeMobile(v) {
-  if (v === undefined || v === null || String(v).trim() === '') return null;
-  let d = String(v).replace(/\D/g, '');
-  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
-  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
-  return /^[6-9]\d{9}$/.test(d) ? d : undefined; // undefined = invalid
-}
+// Mobile numbers: per-country rules in utils/phone.js (India stays 10 digits, others +<code><number>)
+export { normalizeMobile };
 const EMAIL_RE   = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PINCODE_RE = /^[1-9]\d{5}$/;
 const bad = (message) => { throw { statusCode: 400, message }; };
@@ -205,13 +200,13 @@ const bad = (message) => { throw { statusCode: 400, message }; };
 function validateLeadInput(data, isCreate) {
   if (isCreate || data.phone !== undefined) {
     const phone = normalizeMobile(data.phone);
-    if (phone === undefined) bad('Enter a valid 10-digit mobile number');
+    if (phone === undefined) bad(mobileError(data.phone));
     if (isCreate && !phone)  bad('Mobile number is required');
     data.phone = phone;
   }
   if (data.altPhone !== undefined) {
     const alt = normalizeMobile(data.altPhone);
-    if (alt === undefined) bad('Enter a valid 10-digit alternate phone number');
+    if (alt === undefined) bad(mobileError(data.altPhone, 'alternate phone number'));
     if (alt && alt === data.phone) bad('Alternate phone must be different from the mobile number');
     data.altPhone = alt;
   }

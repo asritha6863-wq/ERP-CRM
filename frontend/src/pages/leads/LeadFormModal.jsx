@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import api from '../../services/api.js';
-import { rules, cleanMobile } from '../../utils/validation.js';
+import { rules } from '../../utils/validation.js';
+import PhoneInput from '../../components/ui/PhoneInput.jsx';
 
 const EMPTY = {
   // Step 1 — Basic Info
@@ -144,8 +145,8 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
     if (n === 1) {
       add('fullName', rules.name(form.fullName));
       add('phone',    rules.mobile(form.phone));
-      add('altPhone', rules.mobile(form.altPhone, { required: false }));
-      if (!e.altPhone && form.altPhone && cleanMobile(form.altPhone) === cleanMobile(form.phone)) {
+      add('altPhone', rules.mobile(form.altPhone, { required: false, label: 'Alternate phone' }));
+      if (!e.altPhone && form.altPhone && form.altPhone === form.phone) {
         e.altPhone = 'Alternate phone must be different from the mobile number';
       }
       if (!form.dnf && form.marriageDate && form.visitedDate && form.marriageDate < form.visitedDate && !initial) {
@@ -190,8 +191,8 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
       await onSave({
         firstName,
         lastName:     rest.join(' '),
-        phone:        cleanMobile(form.phone) || null,
-        altPhone:     cleanMobile(form.altPhone) || null,
+        phone:        form.phone || null,
+        altPhone:     form.altPhone || null,
         area:         form.area.trim() || null,
         location:     form.location.trim() || null,
         pincode:      form.pincode.trim() || null,
@@ -334,15 +335,11 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
                 </Field>
 
                 <Field label="MOBILE NUMBER *" error={err('phone')}>
-                  <div className="flex gap-1">
-                    <span className="flex items-center px-3 bg-gray-100 border border-gray-300 rounded-l-lg text-sm text-gray-600">+91</span>
-                    <input value={form.phone} onChange={(e) => set('phone', cleanMobile(e.target.value))} inputMode="numeric" maxLength={14}
-                      className={`${INPUT_BASE} rounded-l-none flex-1 min-w-0`} placeholder="Mobile number" type="tel" required />
-                  </div>
+                  <PhoneInput value={form.phone} onChange={(v) => set('phone', v)} invalid={!!err('phone')} />
                 </Field>
 
                 <Field label="ALTERNATE PHONE" error={err('altPhone')}>
-                  <input value={form.altPhone} onChange={(e) => set('altPhone', cleanMobile(e.target.value))} inputMode="numeric" maxLength={14} className={INPUT} placeholder="Alternate Phone" type="tel" />
+                  <PhoneInput value={form.altPhone} onChange={(v) => set('altPhone', v)} invalid={!!err('altPhone')} placeholder="Alternate phone" />
                 </Field>
 
                 <Field label="BRIDE / GROOM">
