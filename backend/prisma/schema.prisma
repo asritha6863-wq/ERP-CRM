@@ -762,6 +762,7 @@ enum ProductMasterType {
   WORKSTYLE
   ARTICLE
   PURITY
+  SUPPLIER
 }
 
 model ProductMaster {
@@ -825,5 +826,62 @@ model Product {
   @@index([categoryId])
   @@index([purityId])
   @@index([brandId])
+  @@index([name])
+}
+
+// -- Design models (Model Master screen) -------------------
+// Classification fields hold ProductMaster ids (checked against the right type when saving).
+model DesignModel {
+  id                String   @id @default(cuid())
+  name              String
+  designCode        String   @unique
+  vendorCode        String?
+
+  // Classification (ProductMaster ids)
+  categoryId        String?
+  productCategoryId String?
+  subCategoryId     String?
+  brandId           String?
+  genderId          String?
+  collectionId      String?
+  subCollectionId   String?
+  workstyleId       String?
+  articleId         String?
+  formId            String?
+  metalColorId      String?
+  purityId          String?  // gold carat
+  supplierId        String?
+  productIds        String[] // linked products (Product ids)
+
+  // Pricing
+  mcMode            String   @default("MANUAL")    // MANUAL | TOUCH_WISE
+  mcPercent         Float?
+  mcPerGram         Float?
+  pieceRate         Float?
+  mrpRate           Float?
+  taxType           String   @default("INCLUSIVE") // INCLUSIVE | EXCLUSIVE
+
+  // Specs
+  minWeight         Float?
+  maxWeight         Float?
+  sizeText          String?
+  sizeIds           String[] // ProductMaster ids of type SIZE
+  ownerBranchId     String?
+  allowedBranchIds  String[]
+  stones            Json?    // [{ stone, shape, pieces, weight, ratePerCt }]
+
+  // Images: up to 3 JPEG data URLs (resized in the browser) and a small thumbnail for cards
+  images            String[]
+  thumb             String?
+
+  isActive          Boolean  @default(true)
+  createdById       String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([categoryId])
+  @@index([productCategoryId])
+  @@index([supplierId])
+  @@index([isActive])
   @@index([name])
 }

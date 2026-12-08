@@ -12,6 +12,7 @@ import UsersScreen      from '../pages/masters/UsersScreen.jsx';
 import BackupPage       from '../pages/masters/BackupPage.jsx';
 import ProductMasterPage from '../pages/masters/ProductMasterPage.jsx';
 import ProductCatalogPage from '../pages/masters/ProductCatalogPage.jsx';
+import ModelCatalogPage from '../pages/masters/ModelCatalogPage.jsx';
 import {
   BRANCHES_CONFIG,
   PIPELINE_STAGES_CONFIG,
@@ -135,6 +136,7 @@ export default function AppRoutes() {
           <Route path="/masters/users"               element={<RoleGuard roles={['ADMIN']}><UsersScreen /></RoleGuard>} />
           <Route path="/masters/backup"              element={<RoleGuard roles={['ADMIN']}><BackupPage /></RoleGuard>} />
           <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><ComingSoon name="SKU Design Code Alteration" /></RoleGuard>} />
+          <Route path="/masters/items/models"       element={<RoleGuard roles={['ADMIN']}><ModelCatalogPage /></RoleGuard>} />
           <Route path="/masters/items/products"     element={<RoleGuard roles={['ADMIN']}><ProductCatalogPage /></RoleGuard>} />
           <Route path="/masters/items/:kind"          element={<RoleGuard roles={['ADMIN']}><ProductMasterPage /></RoleGuard>} />
         </Route>

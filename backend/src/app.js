@@ -27,6 +27,7 @@ import marriagePurchaseRoutes from './routes/marriagePurchase.routes.js';
 import bdeFieldRoutes from './routes/bdeField.routes.js';
 import backupRoutes from './routes/backup.routes.js';
 import productsRoutes from './routes/products.routes.js';
+import designModelsRoutes from './routes/designModels.routes.js';
 import { errorHandler } from './middleware/error.middleware.js';
 
 dotenv.config();
@@ -39,7 +40,7 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
-app.use(express.json({ limit: '1mb' })); // room for a product photo (resized in the browser)
+app.use(express.json({ limit: '3mb' })); // room for product / model photos (resized in the browser)
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan('dev'));
 
@@ -73,6 +74,7 @@ app.use('/api/marriage-purchases', marriagePurchaseRoutes);
 app.use('/api/bde-field', bdeFieldRoutes);
 app.use('/api/backup', backupRoutes);
 app.use('/api/products', productsRoutes);
+app.use('/api/design-models', designModelsRoutes);
 
 // 404 handler
 app.use((req, res) => {

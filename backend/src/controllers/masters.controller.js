@@ -103,6 +103,7 @@ const PRODUCT_MASTERS = {
   'workstyles':         { type: 'WORKSTYLE' },
   'articles':           { type: 'ARTICLE' },
   'purities':           { type: 'PURITY' },
+  'suppliers':          { type: 'SUPPLIER' },
 };
 for (const [entity, { type, parentType }] of Object.entries(PRODUCT_MASTERS)) {
   const fields = ['name', 'code', 'description', ...(parentType ? ['parentId'] : [])];

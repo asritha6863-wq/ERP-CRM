@@ -274,6 +274,7 @@ const PRODUCT_MASTER_LIST = [
   { kind: 'workstyles',         title: 'Workstyle Master',        singular: 'Workstyle' },
   { kind: 'articles',           title: 'Article Master',          singular: 'Article' },
   { kind: 'purities',           title: 'Purity Master',           singular: 'Purity', badge: 'STONES & MATERIALS', hint: 'Metal purities used on products, e.g. 22K, 18K, 925' },
+  { kind: 'suppliers',          title: 'Supplier Master',         singular: 'Supplier', badge: 'ORGANIZATION', hint: 'Vendors and manufacturers who supply your designs' },
 ];
 
 export const PRODUCT_MASTER_CONFIGS = Object.fromEntries(PRODUCT_MASTER_LIST.map((m) => [m.kind, {

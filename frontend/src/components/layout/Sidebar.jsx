@@ -5,7 +5,7 @@ import {
   ChevronDown, ChevronRight, Store, BookUser, MessageSquare,
   CheckSquare, Heart, CircleDot, Bell, Megaphone, Gift,
   BarChart2, Clock, Brain, PieChart, Briefcase, Navigation, Radio, List, PhoneCall, X, DatabaseBackup, Database,
-  Package, Layers, LayoutGrid, PencilLine, Gem,
+  Package, Layers, LayoutGrid, PencilLine, Gem, Truck,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import MasterSection from './MasterSection.jsx';
@@ -67,6 +67,7 @@ const NAV = [
       )),
       // Stones & Materials
       { id: 'sm-purities', label: 'Purity Master', path: '/masters/items/purities', icon: Gem, roles: ['ADMIN'] },
+      { id: 'suppliers', label: 'Supplier Master', path: '/masters/items/suppliers', icon: Truck, roles: ['ADMIN'] },
       { id: 'lead-source',         label: 'Lead Source',         path: '/masters/lead-sources',        icon: Settings2 },
       { id: 'lead-status',         label: 'Lead Status',         path: '/masters/lead-statuses',       icon: Settings2 },
       { id: 'channel',             label: 'Channel',             path: '/masters/channels',            icon: Settings2 },
