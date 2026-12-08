@@ -14,6 +14,9 @@ import ProductMasterPage from '../pages/masters/ProductMasterPage.jsx';
 import ProductCatalogPage from '../pages/masters/ProductCatalogPage.jsx';
 import ModelCatalogPage from '../pages/masters/ModelCatalogPage.jsx';
 import FinancePlaceholderPage from '../pages/finance/FinancePlaceholderPage.jsx';
+import CapitalJournalPage from '../pages/finance/CapitalJournalPage.jsx';
+import NoteConsolePage from '../pages/finance/NoteConsolePage.jsx';
+import ChartOfAccountsPage from '../pages/finance/ChartOfAccountsPage.jsx';
 import {
   BRANCHES_CONFIG,
   PIPELINE_STAGES_CONFIG,
@@ -136,6 +139,9 @@ export default function AppRoutes() {
           <Route path="/masters/customer-categories" element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={CUSTOMER_CATEGORIES_CONFIG} /></RoleGuard>} />
           <Route path="/masters/users"               element={<RoleGuard roles={['ADMIN']}><UsersScreen /></RoleGuard>} />
           <Route path="/masters/backup"              element={<RoleGuard roles={['ADMIN']}><BackupPage /></RoleGuard>} />
+          <Route path="/finance/capital-journal-voucher" element={<RoleGuard roles={['ADMIN']}><CapitalJournalPage /></RoleGuard>} />
+          <Route path="/finance/advanced-note-console"   element={<RoleGuard roles={['ADMIN']}><NoteConsolePage /></RoleGuard>} />
+          <Route path="/finance/chart-of-accounts"       element={<RoleGuard roles={['ADMIN']}><ChartOfAccountsPage /></RoleGuard>} />
           <Route path="/finance/:page"                element={<RoleGuard roles={['ADMIN']}><FinancePlaceholderPage /></RoleGuard>} />
           <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><ComingSoon name="SKU Design Code Alteration" /></RoleGuard>} />
           <Route path="/masters/items/models"       element={<RoleGuard roles={['ADMIN']}><ModelCatalogPage /></RoleGuard>} />

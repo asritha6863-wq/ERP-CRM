@@ -56,12 +56,13 @@ export default function MasterSection({ items, rowClass, idleClass, activeClass,
         const anyActive = g.items.some((c) => isActive(c.path));
         return (
           <div key={g.id}>
+            {/* Group heading: small capitals, darker when open or holding the current page */}
             <button onClick={() => setOpen((s) => ({ ...s, [g.id]: !s[g.id] }))} aria-expanded={isOpen}
-              className={`${rowClass} ${anyActive ? 'text-gray-900 font-semibold' : idleClass}`}>
-              <g.icon className={`w-[18px] h-[18px] shrink-0 ${anyActive ? 'text-brand-600' : 'text-gray-400'}`} />
+              className={`w-full flex items-center gap-2.5 h-9 px-3 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-colors hover:bg-gray-50 ${
+                isOpen || anyActive ? 'text-gray-800' : 'text-gray-400 hover:text-gray-600'}`}>
+              <g.icon className={`w-4 h-4 shrink-0 ${anyActive ? 'text-brand-600' : isOpen ? 'text-gray-600' : 'text-gray-400'}`} />
               <span className="flex-1 text-left truncate">{g.label}</span>
-              <span className="text-[10px] font-semibold text-gray-400">{g.items.length}</span>
-              <ChevronRight className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+              <ChevronRight className={`w-4 h-4 transition-transform ${isOpen ? '-rotate-90' : 'rotate-90'}`} />
             </button>
 
             {isOpen && (

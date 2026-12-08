@@ -1,0 +1,184 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { toPaise, toMilli, paiseToString, mulDivRound } from '../services/finance/money.js';
+
+// Fake database for accounts and vouchers
+let accounts = [];
+let vouchers = [];
+let branches = [{ id: 'br1', name: 'Main' }];
+const db = {
+  financeAccount: {
+    findUnique: async ({ where }) => accounts.find((a) => (where.id ? a.id === where.id : a.systemKey === where.systemKey)) || null,
+    findFirst: async ({ where }) => accounts.find((a) => (!where.group || a.group === where.group)
+      && (!where.name || a.name.toLowerCase() === where.name.equals.toLowerCase())
+      && (!where.code || a.code === where.code) && (!where.NOT || a.id !== where.NOT.id)) || null,
+    findMany: async ({ where }) => accounts.filter((a) => where.id.in.includes(a.id)),
+    create: async ({ data }) => { const a = { id: `acc${accounts.length + 1}`, isActive: true, systemKey: null, ...data }; accounts.push(a); return a; },
+    update: async ({ where, data }) => Object.assign(accounts.find((a) => a.id === where.id), data),
+  },
+  branch: { count: async ({ where }) => branches.filter((b) => b.id === where.id).length },
+  voucher: {
+    findFirst: async ({ where }) => [...vouchers].reverse().find((v) => v.type === where.type && v.financialYear === where.financialYear) || null,
+    findUnique: async ({ where }) => vouchers.find((v) => v.id === where.id) || null,
+    create: async ({ data }) => {
+      if (vouchers.some((v) => v.voucherNo === data.voucherNo)) throw Object.assign(new Error('dup'), { code: 'P2002', meta: { target: ['voucherNo'] } });
+      const v = { id: `v${vouchers.length + 1}`, status: 'POSTED', ...data, lines: data.lines?.create || [], items: data.items?.create || [] };
+      vouchers.push(v); return v;
+    },
+    update: async ({ where, data }) => Object.assign(vouchers.find((v) => v.id === where.id), data),
+  },
+};
+vi.mock('../utils/prisma.js', () => ({ default: { ...db, $transaction: async (fn) => fn(db) } }));
+
+const fin = await import('../services/finance/finance.service.js');
+const user = { id: 'u1' };
+
+beforeEach(() => {
+  accounts = [
+    { id: 'cap_a', name: 'Partner A Capital', group: 'CAPITAL_ACCOUNT', isActive: true, systemKey: null },
+    { id: 'cap_b', name: 'Partner B Capital', group: 'CAPITAL_ACCOUNT', isActive: true, systemKey: null },
+    { id: 'bank', name: 'HDFC Current', group: 'BANK_ACCOUNTS', isActive: true, systemKey: null },
+    { id: 'sup', name: 'Ariha Diamonds', group: 'SUNDRY_CREDITORS', isActive: true, systemKey: null },
+    { id: 'cust', name: 'Anjali Menon', group: 'SUNDRY_DEBTORS', isActive: true, systemKey: null },
+    { id: 'old', name: 'Old Partner', group: 'CAPITAL_ACCOUNT', isActive: false, systemKey: null },
+  ];
+  vouchers = [];
+});
+
+const sumSide = (v, side) => v.lines.reduce((s, l) => s + toPaise(l[side]), 0);
+const lineFor = (v, accountName) => {
+  const acc = accounts.find((a) => a.name === accountName);
+  return v.lines.find((l) => l.accountId === acc?.id);
+};
+
+describe('money helpers', () => {
+  it('keeps paise exact', () => {
+    expect(toPaise('1234.5')).toBe(123450);
+    expect(toPaise('0.105')).toBe(11);       // half up
+    expect(toPaise('1.004')).toBe(100);
+    expect(toPaise('')).toBe(0);
+    expect(paiseToString(123450)).toBe('1234.50');
+    expect(toMilli('1.2345')).toBe(1235);
+    expect(mulDivRound(33333, 3, 10)).toBe(10000); // 9999.9 → 10000
+  });
+  it('rejects negatives and text', () => {
+    expect(() => toPaise('-5')).toThrow();
+    expect(() => toPaise('12abc')).toThrow();
+  });
+  it('works out the Indian financial year', () => {
+    expect(fin.financialYear(new Date('2026-12-08'))).toBe('2026-27');
+    expect(fin.financialYear(new Date('2027-03-31'))).toBe('2026-27');
+    expect(fin.financialYear(new Date('2027-04-01'))).toBe('2027-28');
+  });
+});
+
+describe('capital journal', () => {
+  const base = { date: '2026-12-08', branchId: 'br1', lines: [
+    { accountId: 'bank', debit: '500000', credit: '' },
+    { accountId: 'cap_a', debit: '', credit: '300000', weight: '12.5' },
+    { accountId: 'cap_b', debit: '', credit: '200000' },
+  ] };
+
+  it('posts a balanced journal with numbered vouchers per financial year', async () => {
+    const a = await fin.createCapitalJournal(user, base);
+    const b = await fin.createCapitalJournal(user, base);
+    expect([a.voucherNo, b.voucherNo]).toEqual(['CJV/2026-27/0001', 'CJV/2026-27/0002']);
+    const v = vouchers[0];
+    expect(v.total).toBe('500000.00');
+    expect(v.lines[1]).toMatchObject({ credit: '300000.00', debit: '0.00', weight: '12.500' });
+  });
+
+  it('refuses an unbalanced journal', async () => {
+    const lines = [{ accountId: 'bank', debit: '100' }, { accountId: 'cap_a', credit: '99.99' }];
+    await expect(fin.createCapitalJournal(user, { ...base, lines })).rejects.toMatchObject({ message: expect.stringContaining('must equal total credits') });
+  });
+
+  it('checks each line', async () => {
+    const bad = (lines, msg) => expect(fin.createCapitalJournal(user, { ...base, lines })).rejects.toMatchObject({ message: expect.stringContaining(msg) });
+    await bad([{ accountId: 'bank', debit: '10' }], 'at least two lines');
+    await bad([{ accountId: 'bank', debit: '10', credit: '10' }, { accountId: 'cap_a', credit: '10' }], 'not both');
+    await bad([{ accountId: 'bank', debit: '10' }, { credit: '10' }], 'choose an account');
+    await bad([{ accountId: 'bank', debit: '10' }, { accountId: 'old', credit: '10' }], 'inactive');
+    await bad([{ accountId: 'bank', debit: '10' }, { accountId: 'cap_a', credit: '-10' }], '0 or more');
+  });
+
+  it('needs a date and a real branch', async () => {
+    await expect(fin.createCapitalJournal(user, { ...base, date: '' })).rejects.toMatchObject({ message: 'Voucher date is required' });
+    await expect(fin.createCapitalJournal(user, { ...base, branchId: 'nope' })).rejects.toMatchObject({ message: 'Branch not found' });
+  });
+});
+
+describe('debit and credit notes', () => {
+  const note = (o = {}) => ({
+    noteType: 'DEBIT', entryType: 'PURCHASE', date: '2026-12-08', partyAccountId: 'sup', placeOfSupply: 'KERALA',
+    items: [{ description: 'Making charge correction', hsnSac: '9988', qty: '2', rate: '1000.50', gstRate: 18 }], ...o,
+  });
+
+  it('debit note on a purchase in Kerala: CGST + SGST, party debited, returns and input GST credited', async () => {
+    const r = await fin.createNote(user, note());
+    expect(r.voucherNo).toBe('DN/2026-27/0001');
+    const v = vouchers[0];
+    // 2 × 1000.50 = 2001.00 taxable; 18% = 360.18 → CGST 180.09 + SGST 180.09
+    expect(v).toMatchObject({ taxableAmount: '2001.00', cgst: '180.09', sgst: '180.09', igst: '0.00', total: '2361.18' });
+    expect(lineFor(v, 'Ariha Diamonds')).toMatchObject({ debit: '2361.18', credit: '0.00' });
+    expect(lineFor(v, 'Purchase Returns')).toMatchObject({ credit: '2001.00' });
+    expect(lineFor(v, 'Input CGST')).toMatchObject({ credit: '180.09' });
+    expect(sumSide(v, 'debit')).toBe(sumSide(v, 'credit'));
+  });
+
+  it('credit note on a sale outside Kerala: IGST, party credited, sales returns and output GST debited', async () => {
+    await fin.createNote(user, note({ noteType: 'CREDIT', entryType: 'SALES', partyAccountId: 'cust', placeOfSupply: 'TAMIL NADU',
+      items: [{ description: 'Return', qty: '1', rate: '10000', gstRate: 3 }] }));
+    const v = vouchers[0];
+    expect(v.voucherNo).toBe('CN/2026-27/0001');
+    expect(v).toMatchObject({ taxableAmount: '10000.00', igst: '300.00', total: '10300.00' });
+    expect(lineFor(v, 'Anjali Menon')).toMatchObject({ credit: '10300.00' });
+    expect(lineFor(v, 'Sales Returns')).toMatchObject({ debit: '10000.00' });
+    expect(lineFor(v, 'Output IGST')).toMatchObject({ debit: '300.00' });
+    expect(sumSide(v, 'debit')).toBe(sumSide(v, 'credit'));
+  });
+
+  it('splits an odd paisa of GST so CGST + SGST still equals the tax', async () => {
+    await fin.createNote(user, note({ items: [{ description: 'X', qty: '1', rate: '0.10', gstRate: 5 }] })); // 5% of 0.10 = 0.005 → 0.01
+    expect(vouchers[0]).toMatchObject({ cgst: '0.00', sgst: '0.01', total: '0.11' });
+  });
+
+  it('reverse charge: party pays only the taxable value; GST goes to reverse charge payable and stays balanced', async () => {
+    await fin.createNote(user, note({ reverseCharge: true }));
+    const v = vouchers[0];
+    expect(v.total).toBe('2001.00');
+    expect(lineFor(v, 'Ariha Diamonds')).toMatchObject({ debit: '2001.00' });
+    expect(lineFor(v, 'GST Payable (Reverse Charge)')).toMatchObject({ debit: '360.18' });
+    expect(sumSide(v, 'debit')).toBe(sumSide(v, 'credit'));
+  });
+
+  it('reuses the system accounts it created', async () => {
+    await fin.createNote(user, note());
+    const n = accounts.length;
+    await fin.createNote(user, note());
+    expect(accounts.length).toBe(n);
+  });
+
+  it('validates the note', async () => {
+    const bad = (o, msg) => expect(fin.createNote(user, note(o))).rejects.toMatchObject({ message: expect.stringContaining(msg) });
+    await bad({ noteType: 'X' }, 'debit note or credit note');
+    await bad({ partyAccountId: '' }, 'Select the party');
+    await bad({ placeOfSupply: 'MARS' }, 'place of supply');
+    await bad({ partyGstin: '12345' }, 'GSTIN');
+    await bad({ partyPincode: '0123' }, 'PIN code');
+    await bad({ originalInvoiceDate: '2026-12-31' }, 'cannot be after');
+    await bad({ items: [] }, 'at least one');
+    await bad({ items: [{ description: 'A', qty: '0', rate: '10', gstRate: 18 }] }, 'quantity must be more than 0');
+    await bad({ items: [{ description: 'A', qty: '1', rate: '10', gstRate: 7 }] }, 'GST %');
+    await bad({ items: [{ description: 'A', qty: '1', rate: '0', gstRate: 0 }] }, 'more than ₹0');
+  });
+});
+
+describe('cancelling', () => {
+  it('needs a reason and only cancels once', async () => {
+    const { id } = await fin.createCapitalJournal(user, { date: '2026-12-08', lines: [{ accountId: 'bank', debit: '1' }, { accountId: 'cap_a', credit: '1' }] });
+    await expect(fin.cancelVoucher(user, id, '')).rejects.toMatchObject({ message: 'Enter a reason for cancelling' });
+    await fin.cancelVoucher(user, id, 'Entered twice');
+    expect(vouchers[0]).toMatchObject({ status: 'CANCELLED', cancelReason: 'Entered twice' });
+    await expect(fin.cancelVoucher(user, id, 'again')).rejects.toMatchObject({ message: 'This voucher is already cancelled' });
+  });
+});

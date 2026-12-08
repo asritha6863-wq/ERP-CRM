@@ -924,3 +924,136 @@ model StockPiece {
   @@index([branchId])
   @@index([labId])
 }
+
+// -- Finance -----------------------------------------------
+// Standard account groups (Tally-style primary groups). The nature decides which side increases the balance.
+enum FinanceGroup {
+  CAPITAL_ACCOUNT
+  RESERVES_SURPLUS
+  LOANS_LIABILITY
+  CURRENT_LIABILITIES
+  SUNDRY_CREDITORS
+  DUTIES_TAXES
+  PROVISIONS
+  FIXED_ASSETS
+  INVESTMENTS
+  CURRENT_ASSETS
+  SUNDRY_DEBTORS
+  BANK_ACCOUNTS
+  CASH_IN_HAND
+  STOCK_IN_HAND
+  LOANS_ADVANCES_ASSET
+  SALES_ACCOUNTS
+  PURCHASE_ACCOUNTS
+  DIRECT_INCOMES
+  INDIRECT_INCOMES
+  DIRECT_EXPENSES
+  INDIRECT_EXPENSES
+}
+
+model FinanceAccount {
+  id          String       @id @default(cuid())
+  name        String
+  code        String?      @unique
+  group       FinanceGroup
+  gstin       String?
+  state       String?
+  pincode     String?
+  address     String?
+  systemKey   String?      @unique   // set on accounts the app creates itself (GST, returns); never typed by users
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  lines       VoucherLine[]
+  notesAsParty Voucher[]   @relation("VoucherParty")
+
+  @@unique([group, name])
+  @@index([group])
+}
+
+enum VoucherType {
+  CAPITAL_JOURNAL
+  DEBIT_NOTE
+  CREDIT_NOTE
+}
+
+enum VoucherStatus {
+  POSTED
+  CANCELLED
+}
+
+// One accounting voucher. Its lines always balance (total debit = total credit).
+model Voucher {
+  id              String        @id @default(cuid())
+  type            VoucherType
+  voucherNo       String        @unique            // e.g. CJV/2026-27/0001
+  financialYear   String                           // e.g. 2026-27
+  date            DateTime      @db.Date
+  branchId        String?
+  referenceNo     String?
+  narration       String?
+  status          VoucherStatus @default(POSTED)
+  cancelReason    String?
+  cancelledAt     DateTime?
+  total           Decimal       @db.Decimal(14, 2) // sum of debits (= sum of credits); for notes, the final note total
+
+  // Debit / credit notes
+  entryType       String?                          // PURCHASE | SALES
+  partyAccountId  String?
+  partyAccount    FinanceAccount? @relation("VoucherParty", fields: [partyAccountId], references: [id])
+  partyGstin      String?
+  partyAddress    String?
+  partyPincode    String?
+  placeOfSupply   String?
+  originalInvoiceNo   String?
+  originalInvoiceDate DateTime? @db.Date
+  reverseCharge   Boolean       @default(false)
+  taxableAmount   Decimal?      @db.Decimal(14, 2)
+  cgst            Decimal?      @db.Decimal(14, 2)
+  sgst            Decimal?      @db.Decimal(14, 2)
+  igst            Decimal?      @db.Decimal(14, 2)
+
+  createdById     String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  lines           VoucherLine[]
+  items           VoucherItem[]
+
+  @@index([type, date])
+  @@index([branchId])
+  @@index([partyAccountId])
+}
+
+model VoucherLine {
+  id         String         @id @default(cuid())
+  voucherId  String
+  voucher    Voucher        @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  accountId  String
+  account    FinanceAccount @relation(fields: [accountId], references: [id])
+  debit      Decimal        @db.Decimal(14, 2) @default(0)
+  credit     Decimal        @db.Decimal(14, 2) @default(0)
+  weight     Decimal?       @db.Decimal(12, 3) // grams, for metal capital
+  narration  String?
+  sortOrder  Int            @default(0)
+
+  @@index([voucherId])
+  @@index([accountId])
+}
+
+// Charge / service lines on a debit or credit note
+model VoucherItem {
+  id         String   @id @default(cuid())
+  voucherId  String
+  voucher    Voucher  @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  description String
+  hsnSac     String?
+  qty        Decimal  @db.Decimal(12, 3)
+  rate       Decimal  @db.Decimal(14, 2)
+  gstRate    Decimal  @db.Decimal(5, 2)
+  taxable    Decimal  @db.Decimal(14, 2)
+  tax        Decimal  @db.Decimal(14, 2)
+  total      Decimal  @db.Decimal(14, 2)
+  sortOrder  Int      @default(0)
+
+  @@index([voucherId])
+}
