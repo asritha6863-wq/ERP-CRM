@@ -763,6 +763,7 @@ enum ProductMasterType {
   ARTICLE
   PURITY
   SUPPLIER
+  LABEL_DESIGN
 }
 
 model ProductMaster {
@@ -773,6 +774,10 @@ model ProductMaster {
   description String?
   parentId    String?
   parent      ProductMaster?    @relation("ProductMasterParent", fields: [parentId], references: [id])
+  // Category only: default unit, barcode label design (ProductMaster id, type LABEL_DESIGN), branches that may use it (empty = all)
+  unitType      String?
+  labelDesignId String?
+  branchIds     String[]
   children    ProductMaster[]   @relation("ProductMasterParent")
   brandProducts    Product[]    @relation("ProductBrand")
   categoryProducts Product[]    @relation("ProductCategory")

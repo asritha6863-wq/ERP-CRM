@@ -1,16 +1,26 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Layers, Plus, RefreshCw, Maximize2, Minimize2, Search, Pencil, Trash2, X } from 'lucide-react';
+import { Layers, LayoutGrid, Plus, RefreshCw, Maximize2, Minimize2, Search, Pencil, Trash2, X, Eye, Download, Upload } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import api from '../../services/api.js';
 import Pagination from '../../components/ui/Pagination.jsx';
+import MultiSelect from '../../components/ui/MultiSelect.jsx';
+import MasterImportDialog from './MasterImportDialog.jsx';
+
+// Units a category can be measured in (keep in sync with UNIT_TYPES in the masters controller)
+export const UNIT_TYPES = [
+  ['G', 'G — Gram'], ['MG', 'MG — Milligram'], ['KG', 'KG — Kilogram'], ['CT', 'CT — Carat'],
+  ['CENT', 'CENT — Cent'], ['PCS', 'PCS — Pieces'], ['PAIR', 'PAIR — Pair'],
+];
 
 const LIMIT = 50;
 const INPUT = 'w-full h-11 rounded-xl border border-gray-200 bg-gray-50 px-3.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-gray-900 focus:ring-2 focus:ring-gray-200';
-const COUNT_LABEL = { models: 'Models', products: 'Products', barcodes: 'Barcodes' };
+const COUNT_LABEL = { models: 'Models', products: 'Products', barcodes: 'Barcodes', categories: 'Categories' };
 
 /**
  * List screen for a simple product master (Brand, Lab, Product Category, Sub-Category, …).
  * config: { entity, title, singular, badge, subtitle, placeholder,
- *           count?: 'models'|'products'|'barcodes', parent?: { entity, label }, showStatus?, withCode? }
+ *           count?: 'models'|'products'|'barcodes'|'categories', parent?: { entity, label }, showStatus?, withCode?,
+ *           unitType?, labelDesign?, branches?, view?, exportImport?, searchHint? }
  */
 export default function CatalogMasterScreen({ config }) {
   const [rows, setRows]       = useState([]);
@@ -26,6 +36,19 @@ export default function CatalogMasterScreen({ config }) {
   const [confirm, setConfirm] = useState(null);
   const [parents, setParents] = useState([]);
   const [fullscreen, setFullscreen] = useState(!!document.fullscreenElement);
+  const [labelDesigns, setLabelDesigns] = useState([]);
+  const [branches, setBranches] = useState([]);
+  const [viewing, setViewing] = useState(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const loadRefs = useCallback(() => {
+    const get = (e) => api.get(`/masters/${e}`, { params: { limit: 100 } }).then((r) => r.data.data || []).catch(() => []);
+    if (config.labelDesign) get('label-designs').then(setLabelDesigns);
+    if (config.branches) get('branches').then(setBranches);
+  }, [config.labelDesign, config.branches]);
+  useEffect(() => { loadRefs(); }, [loadRefs]);
+  const branchName = (id) => branches.find((b) => b.id === id)?.name || 'Unknown branch';
 
   useEffect(() => {
     const t = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 300);
@@ -62,6 +85,24 @@ export default function CatalogMasterScreen({ config }) {
 
   const flash = (msg) => { setNotice(msg); setTimeout(() => setNotice(''), 3000); };
 
+  const exportCsv = async () => {
+    setExporting(true); setError('');
+    try {
+      const all = [];
+      for (let p = 1, pagesLeft = 1; p <= pagesLeft && p <= 100; p++) {
+        const { data } = await api.get(`/masters/${config.entity}`, { params: { page: p, limit: 100, usage: config.count ? 'true' : undefined } });
+        all.push(...(data.data || [])); pagesLeft = data.pages || 1;
+      }
+      const header = [`${config.singular} Name`, ...(config.unitType ? ['Unit Type'] : []), ...(config.labelDesign ? ['Default Label'] : []),
+        ...(config.branches ? ['Allowed Branches'] : []), ...(config.count ? [`${COUNT_LABEL[config.count]} Linked`] : [])];
+      const body = all.map((r) => [r.name, ...(config.unitType ? [r.unitType || ''] : []), ...(config.labelDesign ? [r.labelDesign?.name || 'Default'] : []),
+        ...(config.branches ? [(r.branchIds || []).map(branchName).join('; ')] : []), ...(config.count ? [r.usage?.[config.count] ?? 0] : [])]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([header, ...body]), config.title.slice(0, 31));
+      XLSX.writeFile(wb, `${config.entity}-${new Date().toISOString().slice(0, 10)}.csv`, { bookType: 'csv' });
+    } catch { setError('Could not export'); } finally { setExporting(false); }
+  };
+
   const doDelete = async () => {
     const r = confirm;
     setConfirm(null); setError('');
@@ -72,14 +113,14 @@ export default function CatalogMasterScreen({ config }) {
     } catch (err) { setError(err.response?.data?.error || 'Could not delete'); }
   };
 
-  const columns = 1 + (config.parent ? 1 : 0) + (config.withCode ? 1 : 0) + (config.showStatus ? 1 : 0) + (config.count ? 1 : 0) + 1;
+  const columns = 1 + (config.parent ? 1 : 0) + (config.withCode ? 1 : 0) + (config.unitType ? 1 : 0) + (config.labelDesign ? 1 : 0) + (config.showStatus ? 1 : 0) + (config.count ? 1 : 0) + 1;
 
   return (
     <div className="p-4 sm:p-6 space-y-4">
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-gray-900 flex items-center justify-center shrink-0"><Layers className="w-5 h-5 text-white" /></div>
+          <div className="w-11 h-11 rounded-xl bg-gray-900 flex items-center justify-center shrink-0">{config.unitType ? <LayoutGrid className="w-5 h-5 text-white" /> : <Layers className="w-5 h-5 text-white" />}</div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1>{config.title}</h1>
@@ -89,7 +130,19 @@ export default function CatalogMasterScreen({ config }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => { load(); loadParents(); }} title="Refresh"
+          {config.exportImport && (
+            <>
+              <button onClick={() => exportCsv()} disabled={exporting}
+                className="flex items-center gap-2 h-9 px-4 rounded-full border border-gray-200 bg-white text-xs font-bold uppercase tracking-wider text-gray-700 hover:border-gray-300 disabled:opacity-60">
+                <Download className="w-4 h-4" /> {exporting ? 'Exporting…' : 'Export CSV'}
+              </button>
+              <button onClick={() => setImportOpen(true)}
+                className="flex items-center gap-2 h-9 px-4 rounded-full border border-gray-200 bg-white text-xs font-bold uppercase tracking-wider text-gray-700 hover:border-gray-300">
+                <Upload className="w-4 h-4" /> Import CSV
+              </button>
+            </>
+          )}
+          <button onClick={() => { load(); loadParents(); loadRefs(); }} title="Refresh"
             className="w-9 h-9 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-900">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -108,7 +161,7 @@ export default function CatalogMasterScreen({ config }) {
       <div className="bg-white rounded-2xl shadow-soft p-4">
         <div className="relative">
           <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${config.plural || `${config.singular.toLowerCase()}s`}…`}
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={config.searchHint || `Search ${config.plural || `${config.singular.toLowerCase()}s`}…`}
             className="w-full h-10 pl-9 pr-3 rounded-xl border border-gray-200 bg-gray-50 text-sm focus:outline-none focus:bg-white focus:border-gray-300" />
         </div>
       </div>
@@ -125,6 +178,8 @@ export default function CatalogMasterScreen({ config }) {
                 <th className="text-left">{config.singular} Name</th>
                 {config.parent && <th className="text-left">{config.parent.label}</th>}
                 {config.withCode && <th className="text-left">Code</th>}
+                {config.unitType && <th className="text-center">Unit Type</th>}
+                {config.labelDesign && <th className="text-center">Default Label</th>}
                 {config.showStatus && <th className="text-center">Status</th>}
                 {config.count && <th className="text-center">{COUNT_LABEL[config.count]} Linked</th>}
                 <th className="text-right">Actions</th>
@@ -139,11 +194,19 @@ export default function CatalogMasterScreen({ config }) {
               )}
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="font-medium !text-gray-900 uppercase">{r.name}</td>
+                  <td className="font-medium !text-gray-900">{r.name}</td>
                   {config.parent && (
                     <td>{r.parent ? <Chip className="bg-sky-50 text-sky-700">{r.parent.name}</Chip> : <span className="text-gray-300">—</span>}</td>
                   )}
                   {config.withCode && <td className="font-mono text-xs">{r.code || <span className="text-gray-300">—</span>}</td>}
+                  {config.unitType && (
+                    <td className="text-center">{r.unitType ? <Chip className="bg-gray-100 text-gray-700">{r.unitType}</Chip> : <span className="text-gray-300">—</span>}</td>
+                  )}
+                  {config.labelDesign && (
+                    <td className="text-center">
+                      {r.labelDesign ? <Chip className="bg-sky-50 text-sky-700 normal-case">{r.labelDesign.name}</Chip> : <span className="text-xs italic text-gray-400">Default</span>}
+                    </td>
+                  )}
                   {config.showStatus && (
                     <td className="text-center">
                       <Chip className={r.isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-500 border border-gray-200'}>{r.isActive ? 'Active' : 'Inactive'}</Chip>
@@ -156,6 +219,10 @@ export default function CatalogMasterScreen({ config }) {
                   )}
                   <td className="text-right">
                     <div className="inline-flex gap-1.5">
+                      {config.view && (
+                        <button onClick={() => setViewing(r)} title="View"
+                          className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-900 hover:border-gray-300"><Eye className="w-3.5 h-3.5" /></button>
+                      )}
                       <button onClick={() => setEditing(r)} title="Edit"
                         className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-900 hover:border-gray-300"><Pencil className="w-3.5 h-3.5" /></button>
                       <button onClick={() => setConfirm(r)} title="Delete"
@@ -171,9 +238,19 @@ export default function CatalogMasterScreen({ config }) {
       </div>
 
       {editing && (
-        <EditDialog config={config} row={editing} parents={parents}
+        <EditDialog config={config} row={editing} parents={parents} labelDesigns={labelDesigns} branches={branches}
           onClose={() => setEditing(null)}
           onSaved={(saved, isNew) => { setEditing(null); flash(`${saved.name} ${isNew ? 'created' : 'saved'}`); load(); }} />
+      )}
+
+      {viewing && (
+        <ViewDialog config={config} row={viewing} branchName={branchName} onClose={() => setViewing(null)}
+          onEdit={() => { setEditing(viewing); setViewing(null); }} />
+      )}
+      {importOpen && (
+        <MasterImportDialog config={config} onClose={() => setImportOpen(false)} onImported={load}
+          columns={[[`${config.singular} Name`, 'Gold'], ...(config.unitType ? [['Unit Type', 'G']] : []),
+            ...(config.labelDesign ? [['Default Label', 'Gold SKU']] : []), ...(config.branches ? [['Allowed Branches', '']] : [])]} />
       )}
 
       {confirm && (
@@ -194,13 +271,16 @@ export default function CatalogMasterScreen({ config }) {
   );
 }
 
-function EditDialog({ config, row, parents, onClose, onSaved }) {
+function EditDialog({ config, row, parents, labelDesigns = [], branches = [], onClose, onSaved }) {
   const isNew = !row.id;
   const [form, setForm] = useState({
     name: row.name || '',
     parentId: row.parentId || '',
     code: row.code || '',
     isActive: row.isActive ?? true,
+    unitType: row.unitType || '',
+    labelDesignId: row.labelDesignId || '',
+    branchIds: row.branchIds || [],
   });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -216,6 +296,9 @@ function EditDialog({ config, row, parents, onClose, onSaved }) {
       if (config.parent) body.parentId = form.parentId;
       if (config.withCode) body.code = form.code.trim();
       if (config.showStatus) body.isActive = form.isActive;
+      if (config.unitType) body.unitType = form.unitType;
+      if (config.labelDesign) body.labelDesignId = form.labelDesignId;
+      if (config.branches) body.branchIds = form.branchIds;
       const { data } = isNew ? await api.post(`/masters/${config.entity}`, body) : await api.put(`/masters/${config.entity}/${row.id}`, body);
       onSaved(data, isNew);
     } catch (err) {
@@ -254,6 +337,32 @@ function EditDialog({ config, row, parents, onClose, onSaved }) {
               <input value={form.code} onChange={(e) => set('code', e.target.value.toUpperCase())} maxLength={20} className={INPUT} placeholder="Short code, e.g. KEX" />
             </label>
           )}
+          {config.unitType && (
+            <label className="block">
+              <span className="block mb-1.5 text-sm font-medium text-gray-700">Default Unit Type</span>
+              <select value={form.unitType} onChange={(e) => set('unitType', e.target.value)} className={INPUT}>
+                <option value="">Select Unit</option>
+                {UNIT_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+          )}
+          {config.labelDesign && (
+            <label className="block">
+              <span className="block mb-1.5 text-sm font-medium text-gray-700">Default Label Design</span>
+              <select value={form.labelDesignId} onChange={(e) => set('labelDesignId', e.target.value)} className={INPUT}>
+                <option value="">System Default</option>
+                {labelDesigns.filter((d) => d.isActive !== false || d.id === form.labelDesignId).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+              <span className="block mt-1 text-xs text-gray-400">If set, new barcodes for this {config.singular.toLowerCase()} will use this label design.</span>
+            </label>
+          )}
+          {config.branches && (
+            <div>
+              <MultiSelect options={branches.map((b) => ({ id: b.id, name: b.name }))} value={form.branchIds}
+                onChange={(v) => set('branchIds', v)} placeholder="Select Allowed Branches" />
+              <span className="block mt-1 text-xs text-gray-400">Select branches where this {config.singular.toLowerCase()} should be visible. Leave empty for all branches.</span>
+            </div>
+          )}
           {config.showStatus && (
             <label className="flex items-center gap-2 text-sm text-gray-700">
               <input type="checkbox" checked={form.isActive} onChange={(e) => set('isActive', e.target.checked)} className="w-4 h-4 accent-gray-900" />
@@ -276,3 +385,37 @@ function EditDialog({ config, row, parents, onClose, onSaved }) {
 const Chip = ({ className = '', children }) => (
   <span className={`inline-block px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide uppercase whitespace-nowrap ${className}`}>{children}</span>
 );
+
+// Read-only details of one entry
+function ViewDialog({ config, row, branchName, onClose, onEdit }) {
+  const line = (label, value) => (
+    <div className="flex justify-between gap-4 py-2 border-b border-gray-50 text-sm">
+      <span className="text-gray-500">{label}</span><span className="text-gray-900 font-medium text-right">{value}</span>
+    </div>
+  );
+  const u = row.usage || {};
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 bg-gray-50 border-b border-gray-100">
+          <h2 className="text-lg font-bold text-gray-900 uppercase">{row.name}</h2>
+          <button onClick={onClose} className="p-1.5 rounded-full text-gray-400 hover:bg-gray-100" aria-label="Close"><X className="w-5 h-5" /></button>
+        </div>
+        <div className="px-6 py-4">
+          {config.unitType && line('Default Unit Type', row.unitType || '—')}
+          {config.labelDesign && line('Default Label Design', row.labelDesign?.name || 'System Default')}
+          {config.branches && line('Allowed Branches', row.branchIds?.length ? row.branchIds.map(branchName).join(', ') : 'All branches')}
+          {line('Products Linked', (u.products ?? 0).toLocaleString('en-IN'))}
+          {line('Models Linked', (u.models ?? 0).toLocaleString('en-IN'))}
+          {u.children !== undefined && config.unitType && line('Sub-Categories', u.children)}
+          {line('Created', new Date(row.createdAt).toLocaleDateString('en-IN'))}
+          {line('Last Updated', new Date(row.updatedAt).toLocaleDateString('en-IN'))}
+        </div>
+        <div className="flex justify-end gap-2 px-6 pb-5">
+          <button onClick={onClose} className="px-4 h-10 rounded-xl border border-gray-200 text-sm text-gray-600 hover:bg-gray-50">Close</button>
+          <button onClick={onEdit} className="px-5 h-10 rounded-xl bg-gray-900 hover:bg-black text-white text-sm font-semibold">Edit</button>
+        </div>
+      </div>
+    </div>
+  );
+}

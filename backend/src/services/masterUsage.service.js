@@ -17,6 +17,7 @@ const SCALAR_USES = {
   PURITY:           [['product', 'purityId', 'products'], ['designModel', 'purityId', 'models']],
   SUPPLIER:         [['designModel', 'supplierId', 'models']],
   LAB:              [['stockPiece', 'labId', 'barcodes']],
+  LABEL_DESIGN:     [['productMaster', 'labelDesignId', 'categories']],
 };
 // Types whose entries can be parents of another type
 const CHILD_TYPE = { CATEGORY: 'SUB_CATEGORY', COLLECTION: 'SUB_COLLECTION' };
@@ -26,7 +27,7 @@ const CHILD_TYPE = { CATEGORY: 'SUB_CATEGORY', COLLECTION: 'SUB_COLLECTION' };
  * Returns Map(id → { models, products, barcodes, children }).
  */
 export async function usageFor(type, ids) {
-  const out = new Map(ids.map((id) => [id, { models: 0, products: 0, barcodes: 0, children: 0 }]));
+  const out = new Map(ids.map((id) => [id, { models: 0, products: 0, barcodes: 0, categories: 0, children: 0 }]));
   if (!ids.length) return out;
   const jobs = (SCALAR_USES[type] || []).map(async ([table, column, counter]) => {
     const groups = await prisma[table].groupBy({ by: [column], where: { [column]: { in: ids } }, _count: { _all: true } });
@@ -57,6 +58,7 @@ export async function deleteBlocker(type, id) {
     u.models && `${u.models} model${u.models === 1 ? '' : 's'}`,
     u.products && `${u.products} product${u.products === 1 ? '' : 's'}`,
     u.barcodes && `${u.barcodes} barcode${u.barcodes === 1 ? '' : 's'}`,
+    u.categories && `${u.categories} categor${u.categories === 1 ? 'y' : 'ies'}`,
     u.children && `${u.children} sub-entr${u.children === 1 ? 'y' : 'ies'}`,
   ].filter(Boolean);
   return parts.length ? `Used by ${parts.join(', ')}. Remove those links first, or set it inactive instead.` : null;

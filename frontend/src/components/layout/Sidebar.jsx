@@ -5,10 +5,11 @@ import {
   ChevronDown, ChevronRight, Store, BookUser, MessageSquare,
   CheckSquare, Heart, CircleDot, Bell, Megaphone, Gift,
   BarChart2, Clock, Brain, PieChart, Briefcase, Navigation, Radio, List, PhoneCall, X, DatabaseBackup, Database,
-  Package, Layers, LayoutGrid, PencilLine, Gem, Truck,
+  Package, Layers, LayoutGrid, PencilLine, Gem, Truck, Tag,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import MasterSection from './MasterSection.jsx';
+import { FINANCE_GROUPS, FINANCE_ITEMS } from './financeMenu.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTabs } from '../../context/TabContext.jsx';
 import NishkaLogo from '../NishkaLogo.jsx';
@@ -81,6 +82,7 @@ const NAV = [
       { id: 'companies',           label: 'Companies',           path: '/masters/companies',           icon: Settings2, roles: ['ADMIN'] },
       { id: 'branches',            label: 'Branches',            path: '/masters/branches',            icon: Settings2, roles: ['ADMIN'] },
       { id: 'users',               label: 'User Management',     path: '/masters/users',               icon: UserCheck },
+      { id: 'label-designs',       label: 'Label Design Master', path: '/masters/items/label-designs',   icon: Tag, roles: ['ADMIN'] },
       { id: 'backup',              label: 'Data Backup',         path: '/masters/backup',              icon: DatabaseBackup, roles: ['ADMIN'] },
     ],
   },
@@ -168,10 +170,11 @@ const ACTIVE = 'bg-brand-50 text-brand-700 font-semibold';
 const MODULES = [
   { id: 'crm',    label: 'CRM · Main Menu', icon: Briefcase },
   { id: 'master', label: 'Master',          icon: Database },
+  { id: 'finance', label: 'Finance',        icon: Database },
 ];
 
 // Both sections start open on a masters page; otherwise only CRM is open
-const getInitModules = (pathname) => ({ crm: true, master: pathname.startsWith('/masters') });
+const getInitModules = (pathname) => ({ crm: true, master: pathname.startsWith('/masters'), finance: pathname.startsWith('/finance') });
 
 const SALES_PATHS   = ['/leads', '/instore-leads', '/pending-calls', '/pipeline', '/contacts'];
 const CUSTOMER_PATHS= ['/customer-intelligence', '/interaction-logs', '/customer-segmentation', '/marriage-purchase'];
@@ -210,6 +213,7 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
   // Opening a masters page from elsewhere (e.g. the top-bar backup icon) opens the MASTER section
   useEffect(() => {
     if (location.pathname.startsWith('/masters')) setModules((s) => (s.master ? s : { ...s, master: true }));
+    if (location.pathname.startsWith('/finance')) setModules((s) => (s.finance ? s : { ...s, finance: true }));
   }, [location.pathname]);
 
   const toggle = (id) => setOpen((s) => ({ ...s, [id]: !s[id] }));
@@ -249,6 +253,7 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
     .filter((item) => item.id === 'dashboard' || (item.children ? item.children.length > 0 : canAccessId(user, item.id)));
 
   const masterItems = visible.find((item) => item.id === 'masters')?.children || [];
+  const financeItems = FINANCE_ITEMS.filter((i) => i.roles.includes(user?.role));
 
   return (
     // Phones: full-height drawer. Desktop: floating white card with a margin, like the rest of the shell.
@@ -332,6 +337,17 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
             {modules.master && (
               <MasterSection items={masterItems} rowClass={ROW} idleClass={IDLE} activeClass={ACTIVE}
                 isActive={isActive} onNavigate={handleNav} />
+            )}
+          </div>
+        )}
+
+        {/* FINANCE section (Admin only for now) */}
+        {financeItems.length > 0 && (
+          <div className="mt-4 pt-3 border-t border-gray-100">
+            {renderModuleHeader(MODULES[2])}
+            {modules.finance && (
+              <MasterSection items={financeItems} groupList={FINANCE_GROUPS} searchLabel="finance"
+                rowClass={ROW} idleClass={IDLE} activeClass={ACTIVE} isActive={isActive} onNavigate={handleNav} />
             )}
           </div>
         )}

@@ -9,25 +9,26 @@ const GROUPS = [
   { id: 'territory',    label: 'Territory',            icon: MapPin,    ids: ['area-master', 'location-master'] },
   { id: 'customers',    label: 'Customers',            icon: Contact,   ids: ['customer-categories', 'contact-types'] },
   { id: 'organization', label: 'Organization',         icon: Building2, ids: ['companies', 'branches', 'suppliers', 'users'] },
-  { id: 'system',       label: 'System Configuration', icon: Settings,  ids: ['backup'] },
+  { id: 'system',       label: 'System Configuration', icon: Settings,  ids: ['label-designs', 'backup'] },
 ];
 const inGroup = (g, id) => (g.match ? g.match(id) : g.ids.includes(id));
 
 /**
- * MASTER section of the sidebar: a search box and collapsible groups of master screens.
- * Props: items (visible master entries), rowClass / idleClass / activeClass (shared sidebar row styles),
- *        isActive(path), onNavigate(item)
+ * Grouped sidebar section (MASTER, FINANCE): a search box and collapsible groups of screens.
+ * Props: items (visible entries), rowClass / idleClass / activeClass (shared sidebar row styles),
+ *        isActive(path), onNavigate(item),
+ *        groupList (defaults to the master groups), searchLabel (e.g. "master", "finance")
  */
-export default function MasterSection({ items, rowClass, idleClass, activeClass, isActive, onNavigate }) {
+export default function MasterSection({ items, rowClass, idleClass, activeClass, isActive, onNavigate, groupList = GROUPS, searchLabel = 'master' }) {
   const [query, setQuery] = useState('');
   const [open, setOpen]   = useState({});
 
   const groups = useMemo(() => {
-    const list = GROUPS.map((g) => ({ ...g, items: items.filter((c) => inGroup(g, c.id)) }));
-    const other = items.filter((c) => !GROUPS.some((g) => inGroup(g, c.id)));
+    const list = groupList.map((g) => ({ ...g, items: items.filter((c) => inGroup(g, c.id)) }));
+    const other = items.filter((c) => !groupList.some((g) => inGroup(g, c.id)));
     if (other.length) list.push({ id: 'other', label: 'Other', icon: Database, items: other });
     return list.filter((g) => g.items.length);
-  }, [items]);
+  }, [items, groupList]);
 
   // Keep the group that holds the current page open
   const currentGroup = groups.find((g) => g.items.some((c) => isActive(c.path)))?.id;
@@ -44,11 +45,11 @@ export default function MasterSection({ items, rowClass, idleClass, activeClass,
     <div className="space-y-0.5">
       <div className="relative px-1 pb-1.5">
         <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3.5 top-[15px] -translate-y-1/2 pointer-events-none" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search master…" aria-label="Search master"
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${searchLabel}…`} aria-label={`Search ${searchLabel}`}
           className="w-full h-8 pl-8 pr-2 rounded-lg bg-gray-50 border border-gray-200 text-[13px] placeholder-gray-400 focus:outline-none focus:bg-white focus:border-brand-300 focus:ring-2 focus:ring-brand-100" />
       </div>
 
-      {shown.length === 0 && <p className="px-3 py-3 text-xs text-gray-400">No master matches “{query}”</p>}
+      {shown.length === 0 && <p className="px-3 py-3 text-xs text-gray-400">No {searchLabel} item matches “{query}”</p>}
 
       {shown.map((g) => {
         const isOpen    = q ? true : !!open[g.id];

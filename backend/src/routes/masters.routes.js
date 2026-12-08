@@ -9,6 +9,7 @@ import {
   updateMaster,
   toggleMaster,
   deleteMaster,
+  importMasterRows,
 } from '../controllers/masters.controller.js';
 
 const router = Router();
@@ -34,6 +35,7 @@ router.post('/:entity/import', upload.single('file'), importMasterFile);
 router.get('/:entity/:id',   getMaster);
 router.post('/:entity',      createMaster);
 router.put('/:entity/:id',   updateMaster);
+router.post('/:entity/import-rows', importMasterRows);   // product masters: preview / import parsed rows
 router.patch('/:entity/:id/toggle', toggleMaster);
 router.delete('/:entity/:id', deleteMaster);   // product masters only, when unused
 

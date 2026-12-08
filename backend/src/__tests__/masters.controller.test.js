@@ -36,6 +36,7 @@ vi.mock('../utils/prisma.js', () => ({
       count: async ({ where }) => models.filter((m) => (where.sizeIds ? (m.sizeIds || []).includes(where.sizeIds.has) : (m.mcTouchRates || []).some((t) => t.purityId === where.mcTouchRates.array_contains[0].purityId))).length,
     },
     product:    { groupBy: groupBy(() => products) },
+    branch:     { count: async ({ where }) => where.id.in.filter((id) => id.startsWith('br')).length, findMany: async () => [{ id: 'br1', name: 'Main' }] },
     stockPiece: { groupBy: groupBy(() => pieces) },
   },
 }));
@@ -49,7 +50,7 @@ const call = (handler, { params = {}, body = {}, query = {} } = {}) => new Promi
     status(c) { this.statusCode = c; return this; },
     json(b) { resolve({ status: this.statusCode, body: b }); },
   };
-  handler({ params, body, query }, res, (err) => (err ? resolve({ status: err.statusCode || 500, body: { error: err.message } }) : reject(new Error('next() without error'))));
+  handler({ params, body, query, user: { role: 'ADMIN' } }, res, (err) => (err ? resolve({ status: err.statusCode || 500, body: { error: err.message } }) : reject(new Error('next() without error'))));
 });
 
 beforeEach(() => {
@@ -88,7 +89,65 @@ describe('product masters', () => {
     models = [{ categoryId: 'gold' }, { categoryId: 'gold' }];
     products = [{ categoryId: 'gold' }];
     const r = await call(ctrl.listMaster, { params: { entity: 'categories' }, query: { usage: 'true' } });
-    expect(r.body.data.find((m) => m.id === 'gold').usage).toEqual({ models: 2, products: 1, barcodes: 0, children: 1 });
+    expect(r.body.data.find((m) => m.id === 'gold').usage).toEqual({ models: 2, products: 1, barcodes: 0, categories: 0, children: 1 });
+  });
+
+  it('saves unit type, label design and allowed branches on a category', async () => {
+    masters.push({ id: 'lbl', type: 'LABEL_DESIGN', name: 'Gold SKU', parentId: null });
+    const r = await call(ctrl.createMaster, { params: { entity: 'categories' }, body: { name: 'Bullion', unitType: 'g', labelDesignId: 'lbl', branchIds: ['br1', 'br1'] } });
+    expect(r.body).toMatchObject({ name: 'Bullion', unitType: 'G', labelDesignId: 'lbl', branchIds: ['br1'] });
+  });
+
+  it('rejects an unknown unit type, label design or branch', async () => {
+    const bad = async (body, msg) => {
+      const r = await call(ctrl.createMaster, { params: { entity: 'categories' }, body: { name: `X${Math.random()}`, ...body } });
+      expect(r.status).toBe(400);
+      expect(r.body.error).toContain(msg);
+    };
+    await bad({ unitType: 'LITRE' }, 'Unit type');
+    await bad({ labelDesignId: 'gold' }, 'label design was not found');
+    await bad({ branchIds: ['nowhere'] }, 'branches was not found');
+  });
+
+  it('hides branch-limited categories from staff of other branches', async () => {
+    let seenWhere;
+    const prisma = (await import('../utils/prisma.js')).default;
+    prisma.productMaster.findMany = async ({ where }) => { seenWhere = where; return []; };
+    prisma.productMaster.count = async () => 0;
+    await new Promise((resolve) => ctrl.listMaster({ params: { entity: 'categories' }, query: {}, user: { role: 'SALES', branchId: 'br2' } }, { json: resolve, status() { return this; } }, resolve));
+    expect(seenWhere.AND[0].OR).toEqual([{ branchIds: { isEmpty: true } }, { branchIds: { has: 'br2' } }]);
+  });
+});
+
+describe('category CSV import', () => {
+  const setup = async () => {
+    const prisma = (await import('../utils/prisma.js')).default;
+    prisma.productMaster.findMany = async ({ where } = {}) => masters.filter((m) => !where?.type || m.type === where.type);
+    masters.push({ id: 'lbl', type: 'LABEL_DESIGN', name: 'Gold SKU', parentId: null });
+  };
+
+  it('previews creates, updates and errors without saving', async () => {
+    await setup();
+    const before = masters.length;
+    const r = await call(ctrl.importMasterRows, { params: { entity: 'categories' }, body: { rows: [
+      { name: 'gold', unitType: 'G', labelDesign: 'Gold SKU' },
+      { name: 'Bullion', unitType: 'G', labelDesign: 'Default' },
+      { name: 'Silver', unitType: 'LITRE', labelDesign: 'Fancy' },
+      { name: 'BULLION' },
+    ] } });
+    expect(r.body).toMatchObject({ created: 1, updated: 1, failed: 2 });
+    expect(r.body.rows[2].errors).toEqual(['Unit type "LITRE" is not one of G, MG, KG, CT, CENT, PCS, PAIR', 'Label design "Fancy" is not in Label Design Master']);
+    expect(r.body.rows[3].errors[0]).toContain('more than once');
+    expect(masters.length).toBe(before);
+  });
+
+  it('saves good rows on commit', async () => {
+    await setup();
+    await call(ctrl.importMasterRows, { params: { entity: 'categories' }, query: { commit: 'true' }, body: { rows: [
+      { name: 'Gold', labelDesign: 'gold sku' }, { name: 'Bullion', unitType: 'g' },
+    ] } });
+    expect(masters.find((m) => m.id === 'gold').labelDesignId).toBe('lbl');
+    expect(masters.find((m) => m.name === 'Bullion')).toMatchObject({ type: 'CATEGORY', unitType: 'G' });
   });
 
   it('deletes an unused entry and refuses one that is in use', async () => {

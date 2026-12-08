@@ -1,4 +1,4 @@
-﻿// Configuration objects that drive MasterCrudScreen for each master entity
+// Configuration objects that drive MasterCrudScreen for each master entity
 
 export const BRANCHES_CONFIG = {
   entity: 'branches',
@@ -307,7 +307,8 @@ export const PRODUCT_MASTER_CONFIGS = Object.fromEntries(PRODUCT_MASTER_LIST.map
 // count: which usage number the list shows ('models' | 'products' | 'barcodes')
 const s = (singular, title, badge, subtitle, extra = {}) => ({ singular, title, badge, subtitle, ...extra });
 const CATALOG_SCREEN_LIST = {
-  'categories':         s('Category', 'Category Master', 'Classification', 'Main metal / material groups (e.g. Gold, Diamond, Platinum, Silver)', { placeholder: 'e.g. Gold, Diamond, Platinum', count: 'models', plural: 'categories' }),
+  'categories':         s('Category', 'Category Master', 'Taxonomy', 'Top-level taxonomy, unit of measurement types, and barcode label assignments', { placeholder: 'e.g. Gold, Diamond, Platinum, Silver', count: 'products', plural: 'categories', searchHint: 'Search categories by name…', unitType: true, labelDesign: true, branches: true, view: true, exportImport: true }),
+  'label-designs':      s('Label Design', 'Label Design Master', 'System Configuration', 'Barcode label designs that categories can use by default (e.g. Gold SKU, Diamond Temp, Uncut)', { placeholder: 'e.g. Gold SKU', count: 'categories' }),
   'product-categories': s('Product Category', 'Product Category Master', 'Classification', 'Sub-genre classifications (e.g. Bridal Wear, Antique, Temple Jewellery)', { placeholder: 'e.g. Bridal Wear, Antique, Casual', count: 'models', plural: 'product categories' }),
   'sub-categories':     s('Sub-Category', 'Sub-Category Master', 'Taxonomy', 'Hierarchical category division and item sub-type mappings', { parent: { entity: 'categories', label: 'Category' }, plural: 'sub-categories' }),
   'brands':             s('Brand', 'Brand Master', 'Branding', 'Manufacturer, luxury brand trademarks, and OEM vendor associations', { placeholder: 'e.g. Swatch, Rolex, Cartier', count: 'products' }),
