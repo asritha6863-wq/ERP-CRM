@@ -975,6 +975,9 @@ enum VoucherType {
   CAPITAL_JOURNAL
   DEBIT_NOTE
   CREDIT_NOTE
+  JOURNAL
+  CONTRA
+  PAYMENT
 }
 
 enum VoucherStatus {
@@ -1018,6 +1021,7 @@ model Voucher {
   updatedAt       DateTime      @updatedAt
   lines           VoucherLine[]
   items           VoucherItem[]
+  attachment      VoucherAttachment?
 
   @@index([type, date])
   @@index([branchId])
@@ -1038,6 +1042,18 @@ model VoucherLine {
 
   @@index([voucherId])
   @@index([accountId])
+}
+
+// File attached to a voucher (e.g. payment bill); kept in the database so it survives redeploys
+model VoucherAttachment {
+  id        String   @id @default(cuid())
+  voucherId String   @unique
+  voucher   Voucher  @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  fileName  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
 }
 
 // Charge / service lines on a debit or credit note

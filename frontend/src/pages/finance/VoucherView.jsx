@@ -1,9 +1,21 @@
 import { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X, Paperclip } from 'lucide-react';
 import api from '../../services/api.js';
 import { inr, fmtDate } from './financeUi.jsx';
 
-const TYPE_LABEL = { CAPITAL_JOURNAL: 'Capital Journal Voucher', DEBIT_NOTE: 'Debit Note', CREDIT_NOTE: 'Credit Note' };
+const TYPE_LABEL = {
+  CAPITAL_JOURNAL: 'Capital Journal Voucher', DEBIT_NOTE: 'Debit Note', CREDIT_NOTE: 'Credit Note',
+  JOURNAL: 'Journal Voucher', CONTRA: 'Contra Entry', PAYMENT: 'Payment Voucher',
+};
+
+// Fetch with the login token, then hand the file to the browser
+async function downloadAttachment(v) {
+  const r = await api.get(`/finance/vouchers/${v.id}/attachment`, { responseType: 'blob' });
+  const url = URL.createObjectURL(r.data);
+  const a = document.createElement('a');
+  a.href = url; a.download = v.attachment.fileName; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 /** Read-only view of a posted voucher: header details, items (notes) and the ledger postings */
 export default function VoucherView({ id, onClose }) {
@@ -33,7 +45,7 @@ export default function VoucherView({ id, onClose }) {
                 {info('Date', fmtDate(v.date))}{info('Branch', v.branch)}{info('Reference', v.referenceNo)}
                 {info('Party', v.partyAccount?.name)}{info('Party GSTIN', v.partyGstin)}{info('Place of Supply', v.placeOfSupply)}
                 {info('Original Invoice', v.originalInvoiceNo ? `${v.originalInvoiceNo}${v.originalInvoiceDate ? ` (${fmtDate(v.originalInvoiceDate)})` : ''}` : null)}
-                {info('Reverse Charge', v.type !== 'CAPITAL_JOURNAL' ? (v.reverseCharge ? 'Yes' : 'No') : null)}
+                {info('Reverse Charge', v.type === 'DEBIT_NOTE' || v.type === 'CREDIT_NOTE' ? (v.reverseCharge ? 'Yes' : 'No') : null)}
               </div>
 
               {v.items.length > 0 && (
@@ -75,6 +87,12 @@ export default function VoucherView({ id, onClose }) {
                   <tfoot><tr className="border-t border-gray-200 font-bold"><td className="py-2">Total</td><td className="py-2 text-right">{inr(dr)}</td><td className="py-2 text-right">{inr(cr)}</td><td colSpan={2} /></tr></tfoot>
                 </table>
               </div>
+              {v.attachment && (
+                <button onClick={() => downloadAttachment(v).catch(() => setError('Could not download the attachment'))}
+                  className="flex items-center gap-2 h-9 px-3 rounded-xl border border-gray-200 text-sm text-gray-700 hover:bg-gray-50">
+                  <Paperclip className="w-4 h-4 text-gray-400" /> {v.attachment.fileName} <span className="text-xs text-gray-400">({Math.ceil(v.attachment.size / 1024)} KB)</span>
+                </button>
+              )}
               {v.narration && <p className="text-sm text-gray-600"><span className="text-gray-400">Narration: </span>{v.narration}</p>}
             </>
           )}

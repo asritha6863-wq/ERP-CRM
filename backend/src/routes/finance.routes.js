@@ -1,29 +1,44 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { requireRole } from '../middleware/role.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as fin from '../services/finance/finance.service.js';
 
 const router = Router();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: fin.ATTACHMENT_MAX, files: 1 } });
+// Turn multer's size error into a normal 400 message
+const attachment = (req, res, next) => upload.single('attachment')(req, res, (err) => (err ? res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'Attachment must be 5 MB or smaller' : 'Could not read the attachment' }) : next()));
 
 // Finance is Admin only for now
 router.use(authenticate, requireRole('ADMIN'));
 
 router.get('/meta', (req, res) => res.json({
-  companyState: fin.COMPANY_STATE, states: fin.INDIAN_STATES,
+  companyState: fin.COMPANY_STATE, states: fin.INDIAN_STATES, today: fin.todayIST(),
   groups: Object.entries(fin.GROUP_LABELS).map(([value, label]) => ({ value, label })),
 }));
 
 router.get('/accounts',        asyncHandler(async (req, res) => res.json(await fin.listAccounts(req.query))));
 router.post('/accounts',       asyncHandler(async (req, res) => res.status(201).json(await fin.createAccount(req.body))));
 router.put('/accounts/:id',    asyncHandler(async (req, res) => res.json(await fin.updateAccount(req.params.id, req.body))));
+router.get('/accounts/:id/balance', asyncHandler(async (req, res) => res.json(await fin.accountBalance(req.params.id))));
 router.delete('/accounts/:id', asyncHandler(async (req, res) => res.json(await fin.deleteAccount(req.params.id))));
 
 router.get('/vouchers',             asyncHandler(async (req, res) => res.json(await fin.listVouchers(req.query))));
 router.get('/vouchers/:id',         asyncHandler(async (req, res) => res.json(await fin.getVoucher(req.params.id))));
+router.get('/vouchers/:id/attachment', asyncHandler(async (req, res) => {
+  const f = await fin.getAttachment(req.params.id);
+  res.setHeader('Content-Type', f.mimeType);
+  res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(f.fileName)}"`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.send(Buffer.from(f.data));
+}));
 router.post('/vouchers/:id/cancel', asyncHandler(async (req, res) => res.json(await fin.cancelVoucher(req.user, req.params.id, req.body?.reason))));
 
 router.post('/capital-journals', asyncHandler(async (req, res) => res.status(201).json(await fin.createCapitalJournal(req.user, req.body))));
+router.post('/journals',         asyncHandler(async (req, res) => res.status(201).json(await fin.createJournalVoucher(req.user, req.body))));
+router.post('/contras',          asyncHandler(async (req, res) => res.status(201).json(await fin.createContra(req.user, req.body))));
+router.post('/payments', attachment, asyncHandler(async (req, res) => res.status(201).json(await fin.createPayment(req.user, req.body, req.file))));
 router.post('/notes',            asyncHandler(async (req, res) => res.status(201).json(await fin.createNote(req.user, req.body))));
 
 export default router;

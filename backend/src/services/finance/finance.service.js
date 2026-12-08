@@ -141,7 +141,7 @@ async function systemAccount(db, key) {
 
 // ── Voucher numbers ──────────────────────────────────────
 
-const PREFIX = { CAPITAL_JOURNAL: 'CJV', DEBIT_NOTE: 'DN', CREDIT_NOTE: 'CN' };
+const PREFIX = { CAPITAL_JOURNAL: 'CJV', DEBIT_NOTE: 'DN', CREDIT_NOTE: 'CN', JOURNAL: 'JV', CONTRA: 'CTR', PAYMENT: 'PV' };
 
 /** Indian financial year (April–March) of a date, e.g. 2026-12-08 → "2026-27" */
 export function financialYear(date) {
@@ -178,7 +178,11 @@ async function checkBranch(branchId) {
 // ── Capital journal ──────────────────────────────────────
 
 /** Body: { date, branchId?, referenceNo?, narration?, lines: [{ accountId, debit, credit, weight?, narration? }] } */
-export async function createCapitalJournal(user, b) {
+export const createCapitalJournal = (user, b) => createJournal('CAPITAL_JOURNAL', user, b);
+/** General journal voucher: same rules as the capital journal, without metal weight */
+export const createJournalVoucher = (user, b) => createJournal('JOURNAL', user, { ...b, lines: (b.lines || []).map((l) => l && { ...l, weight: undefined }) });
+
+async function createJournal(type, user, b) {
   const date = day(b.date, 'Voucher date', { required: true });
   const branchId = await checkBranch(b.branchId);
   const referenceNo = text(b.referenceNo, 40, 'Reference no');
@@ -211,13 +215,97 @@ export async function createCapitalJournal(user, b) {
   return createWithNumber(async (tx) => {
     const voucher = await tx.voucher.create({
       data: {
-        type: 'CAPITAL_JOURNAL', voucherNo: await nextVoucherNo(tx, 'CAPITAL_JOURNAL', fy), financialYear: fy,
+        type, voucherNo: await nextVoucherNo(tx, type, fy), financialYear: fy,
         date, branchId, referenceNo, narration, total: paiseToString(dr), createdById: user.id,
         lines: { create: lines.map((l) => ({ ...l, debit: paiseToString(l.debit), credit: paiseToString(l.credit), weight: l.weight === null ? null : milliToString(l.weight) })) },
       },
     });
     return { id: voucher.id, voucherNo: voucher.voucherNo };
   });
+}
+
+// ── Contra and payment ───────────────────────────────────
+
+const CASH_BANK = ['CASH_IN_HAND', 'BANK_ACCOUNTS'];
+export const ATTACHMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+export const ATTACHMENT_MAX = 5 * 1024 * 1024;
+
+/** Today's date in India; contra and payment dates are locked to it */
+export const todayIST = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+async function usableAccount(id, label) {
+  if (!id) bad(`Select the ${label}`);
+  const a = await prisma.financeAccount.findUnique({ where: { id } });
+  if (!a) bad(`${label[0].toUpperCase()}${label.slice(1)} not found`);
+  if (!a.isActive) bad(`Account "${a.name}" is inactive`);
+  return a;
+}
+
+/** Two-line voucher: `drId` debited and `crId` credited with the same amount */
+async function createTransfer(type, user, b, { dr, cr, attachment }) {
+  if (b.date && b.date !== todayIST()) bad(`The voucher date is locked to today (${todayIST()})`);
+  const date = day(todayIST(), 'Voucher date', { required: true });
+  const branchId = await checkBranch(b.branchId || null);
+  const amount = toPaise(b.amount, 'Amount');
+  if (amount <= 0) bad('Enter an amount more than ₹0');
+  const fy = financialYear(date);
+  return createWithNumber(async (tx) => {
+    const voucher = await tx.voucher.create({
+      data: {
+        type, voucherNo: await nextVoucherNo(tx, type, fy), financialYear: fy, date, branchId,
+        referenceNo: text(b.referenceNo, 40, 'Reference no'), narration: text(b.narration, 500, 'Narration'),
+        total: paiseToString(amount), createdById: user.id,
+        lines: { create: [
+          { accountId: dr.id, debit: paiseToString(amount), credit: '0.00', sortOrder: 0 },
+          { accountId: cr.id, debit: '0.00', credit: paiseToString(amount), sortOrder: 1 },
+        ] },
+        ...(attachment && { attachment: { create: attachment } }),
+      },
+    });
+    return { id: voucher.id, voucherNo: voucher.voucherNo };
+  });
+}
+
+/** Contra: money moved between cash and bank ledgers. Body: { amount, fromAccountId, toAccountId, referenceNo?, narration?, branchId? } */
+export async function createContra(user, b) {
+  const from = await usableAccount(b.fromAccountId, 'source account');
+  const to = await usableAccount(b.toAccountId, 'destination account');
+  if (!CASH_BANK.includes(from.group) || !CASH_BANK.includes(to.group)) bad('Contra entries are only between cash and bank accounts');
+  if (from.id === to.id) bad('Source and destination must be different accounts');
+  return createTransfer('CONTRA', user, b, { dr: to, cr: from });
+}
+
+/**
+ * Payment: cash / bank (credit) paid to an expense or party (debit).
+ * Body: { amount, sourceAccountId, destinationAccountId, referenceNo?, narration?, branchId? }; file = optional multer file
+ */
+export async function createPayment(user, b, file) {
+  const source = await usableAccount(b.sourceAccountId, 'payment source');
+  const dest = await usableAccount(b.destinationAccountId, 'destination');
+  if (!CASH_BANK.includes(source.group)) bad('The payment source must be a cash or bank account');
+  if (CASH_BANK.includes(dest.group)) bad('Use a contra entry to move money between cash and bank accounts');
+  if (dest.systemKey) bad('Choose an expense or party account, not a system account');
+  let attachment = null;
+  if (file) {
+    if (!ATTACHMENT_TYPES.includes(file.mimetype)) bad('Attachment must be a PDF, JPG, PNG or WEBP file');
+    if (file.size > ATTACHMENT_MAX) bad('Attachment must be 5 MB or smaller');
+    attachment = { fileName: String(file.originalname || 'attachment').slice(0, 120), mimeType: file.mimetype, size: file.size, data: file.buffer };
+  }
+  return createTransfer('PAYMENT', user, b, { dr: dest, cr: source, attachment });
+}
+
+/** Balance of an account from posted vouchers, in rupees; positive = debit balance */
+export async function accountBalance(id) {
+  const a = await prisma.financeAccount.findUnique({ where: { id }, select: { id: true } });
+  if (!a) notFound('Account not found');
+  const s = await prisma.voucherLine.aggregate({ where: { accountId: id, voucher: { status: 'POSTED' } }, _sum: { debit: true, credit: true } });
+  return { balance: (dbToPaise(s._sum.debit || 0) - dbToPaise(s._sum.credit || 0)) / 100 };
+}
+
+export async function getAttachment(voucherId) {
+  const f = await prisma.voucherAttachment.findUnique({ where: { voucherId } });
+  if (!f) notFound('No attachment on this voucher');
+  return f;
 }
 
 // ── Debit / credit notes ─────────────────────────────────
@@ -315,7 +403,7 @@ export async function createNote(user, b) {
 
 // ── History ──────────────────────────────────────────────
 
-const TYPES = ['CAPITAL_JOURNAL', 'DEBIT_NOTE', 'CREDIT_NOTE'];
+const TYPES = ['CAPITAL_JOURNAL', 'DEBIT_NOTE', 'CREDIT_NOTE', 'JOURNAL', 'CONTRA', 'PAYMENT'];
 
 export async function listVouchers(q = {}) {
   const types = String(q.types || '').split(',').filter((t) => TYPES.includes(t));
@@ -340,7 +428,7 @@ export async function listVouchers(q = {}) {
   const [rows, total, sum, all] = await Promise.all([
     prisma.voucher.findMany({
       where, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], skip: (page - 1) * take, take,
-      include: { partyAccount: { select: { name: true } }, lines: { orderBy: { sortOrder: 'asc' }, include: { account: { select: { name: true } } } } },
+      include: { partyAccount: { select: { name: true } }, attachment: { select: { fileName: true } }, lines: { orderBy: { sortOrder: 'asc' }, include: { account: { select: { name: true } } } } },
     }),
     prisma.voucher.count({ where }),
     prisma.voucher.aggregate({ where: { AND: [...and, { status: 'POSTED' }] }, _sum: { total: true }, _count: { _all: true } }),
@@ -355,6 +443,8 @@ export async function listVouchers(q = {}) {
       narration: r.narration, branch: r.branchId ? branchName.get(r.branchId) || '—' : null, total: money(r.total),
       entryType: r.entryType, party: r.partyAccount?.name || null,
       particulars: r.lines.map((l) => `${l.account.name} ${dbToPaise(l.debit) ? 'Dr' : 'Cr'}`).slice(0, 4).join(', '),
+      from: r.lines.find((l) => dbToPaise(l.credit))?.account.name || null, to: r.lines.find((l) => dbToPaise(l.debit))?.account.name || null,
+      attachment: r.attachment?.fileName || null,
     })),
     total, page, pages: Math.ceil(total / take),
     summary: { postedCount: sum._count._all, postedTotal: money(sum._sum.total || 0), allTime: all },
@@ -368,6 +458,7 @@ export async function getVoucher(id) {
       partyAccount: { select: { id: true, name: true } },
       lines: { orderBy: { sortOrder: 'asc' }, include: { account: { select: { id: true, name: true, group: true } } } },
       items: { orderBy: { sortOrder: 'asc' } },
+      attachment: { select: { fileName: true, mimeType: true, size: true } },
     },
   });
   if (!v) notFound('Voucher not found');

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { BookOpen, List, Search, Plus, Trash2, AlertCircle, CheckCircle2, Info, Save, Eye, Ban } from 'lucide-react';
+import { BookOpen, Book, List, Search, Plus, Trash2, AlertCircle, CheckCircle2, Info, Save, Eye, Ban } from 'lucide-react';
 import api from '../../services/api.js';
 import Pagination from '../../components/ui/Pagination.jsx';
 import {
@@ -11,7 +11,25 @@ import VoucherView from './VoucherView.jsx';
 const EMPTY_LINE = { accountId: '', debit: '', credit: '', weight: '', narration: '' };
 const LIMIT = 25;
 
-export default function CapitalJournalPage() {
+const CAPITAL = {
+  type: 'CAPITAL_JOURNAL', endpoint: '/finance/capital-journals', icon: BookOpen, title: 'Capital Journal Voucher', badge: 'Partner Equity',
+  subtitle: 'Post partner equity, metal capital introductions, and capital adjustments', counterLabel: 'Total Vouchers', newLabel: 'New Capital Journal',
+  emptyTitle: 'No Capital Journals Found', emptyText: 'No partner capital vouchers matching the selected criteria',
+  tableTitle: 'Capital Double Entry Particulars', weight: true, refPlaceholder: 'Ex: CJV-2024-001', linePlaceholder: 'Optional note…',
+  narrationPlaceholder: 'Enter capital adjustment or partner contribution details…', postLabel: 'Post Capital Journal',
+};
+const GENERAL = {
+  type: 'JOURNAL', endpoint: '/finance/journals', icon: Book, title: 'Journal Voucher', badge: 'General Ledger',
+  subtitle: 'Post multi-entry double-entry adjustments and ledger transfers', counterLabel: 'Total Journals', newLabel: 'New Journal',
+  emptyTitle: 'No Journal Entries Found', emptyText: 'No journal vouchers matching the selected criteria',
+  tableTitle: 'Double Entry Particulars', weight: false, refPlaceholder: 'Ex: JRN-2024-001', linePlaceholder: 'Optional line note…',
+  narrationPlaceholder: 'Enter full justification or voucher remarks…', postLabel: 'Post Journal Voucher',
+};
+
+export default function CapitalJournalPage() { return <JournalScreen cfg={CAPITAL} />; }
+export function JournalVoucherPage() { return <JournalScreen cfg={GENERAL} />; }
+
+function JournalScreen({ cfg }) {
   const meta = useFinanceMeta();
   const [mode, setMode] = useState('history');
   const [branchId, setBranchId] = useState('');
@@ -20,18 +38,17 @@ export default function CapitalJournalPage() {
 
   return (
     <div className="p-4 sm:p-6 space-y-4">
-      <FinanceHeader icon={BookOpen} title="Capital Journal Voucher" badge="Partner Equity"
-        subtitle="Post partner equity, metal capital introductions, and capital adjustments"
-        counterLabel="Total Vouchers" counter={summary.allTime} branches={meta.branches} branchId={branchId} onBranch={setBranchId}
-        mode={mode} onMode={setMode} newLabel="New Capital Journal" />
+      <FinanceHeader icon={cfg.icon} title={cfg.title} badge={cfg.badge} subtitle={cfg.subtitle}
+        counterLabel={cfg.counterLabel} counter={summary.allTime} branches={meta.branches} branchId={branchId} onBranch={setBranchId}
+        mode={mode} onMode={setMode} newLabel={cfg.newLabel} />
       {mode === 'history'
-        ? <History branchId={branchId} onSummary={setSummary} reload={reload} />
-        : <JournalForm branchId={branchId} branches={meta.branches} onPosted={() => { setReload((n) => n + 1); setMode('history'); }} />}
+        ? <History cfg={cfg} branchId={branchId} onSummary={setSummary} reload={reload} />
+        : <JournalForm cfg={cfg} branchId={branchId} onPosted={() => { setReload((n) => n + 1); setMode('history'); }} />}
     </div>
   );
 }
 
-function History({ branchId, onSummary, reload }) {
+function History({ cfg, branchId, onSummary, reload }) {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [range, setRange] = useState({ from: today(), to: today() });
@@ -48,12 +65,12 @@ function History({ branchId, onSummary, reload }) {
     setLoading(true); setError('');
     try {
       const { data } = await api.get('/finance/vouchers', { params: {
-        types: 'CAPITAL_JOURNAL', search: query || undefined, from: range.from || undefined, to: range.to || undefined,
+        types: cfg.type, search: query || undefined, from: range.from || undefined, to: range.to || undefined,
         branchId: branchId || undefined, page, limit: LIMIT,
       } });
       setResult(data); onSummary(data.summary);
     } catch (err) { setError(err.response?.data?.error || 'Could not load vouchers'); } finally { setLoading(false); }
-  }, [query, range, branchId, page, onSummary]);
+  }, [cfg.type, query, range, branchId, page, onSummary]);
   useEffect(() => { load(); }, [load, reload]);
 
   const s = result.summary;
@@ -61,7 +78,7 @@ function History({ branchId, onSummary, reload }) {
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Stat label="Total Transactions" value={s.postedCount.toLocaleString('en-IN')} icon={List} />
-        <Stat label="Grand Total Value" value={inr(s.postedTotal)} icon={BookOpen} pink />
+        <Stat label="Grand Total Value" value={inr(s.postedTotal)} icon={cfg.icon} pink />
       </div>
 
       <div className="bg-white rounded-2xl shadow-soft p-4 flex items-center gap-3 flex-wrap">
@@ -87,9 +104,9 @@ function History({ branchId, onSummary, reload }) {
               {result.data.length === 0 && (
                 <tr><td colSpan={6} className="!py-14">
                   <div className="flex flex-col items-center gap-2 text-center">
-                    <span className="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center"><BookOpen className="w-5 h-5 text-gray-400" /></span>
-                    <p className="font-semibold text-gray-800">{loading ? 'Loading…' : 'No Capital Journals Found'}</p>
-                    {!loading && <p className="text-xs text-gray-400">No partner capital vouchers matching the selected criteria</p>}
+                    <span className="w-12 h-12 rounded-xl bg-gray-50 flex items-center justify-center"><cfg.icon className="w-5 h-5 text-gray-400" /></span>
+                    <p className="font-semibold text-gray-800">{loading ? 'Loading…' : cfg.emptyTitle}</p>
+                    {!loading && <p className="text-xs text-gray-400">{cfg.emptyText}</p>}
                   </div>
                 </td></tr>
               )}
@@ -130,7 +147,7 @@ function Stat({ label, value, icon: Icon, pink }) {
   );
 }
 
-function JournalForm({ branchId, onPosted }) {
+function JournalForm({ cfg, branchId, onPosted }) {
   const accounts = useAccounts();
   const [date, setDate] = useState(today());
   const [referenceNo, setReferenceNo] = useState('');
@@ -173,7 +190,7 @@ function JournalForm({ branchId, onPosted }) {
     if (!date) return setError('Choose the voucher date');
     setSaving(true); setError('');
     try {
-      const { data } = await api.post('/finance/capital-journals', { date, branchId: branchId || null, referenceNo, narration, lines: used });
+      const { data } = await api.post(cfg.endpoint, { date, branchId: branchId || null, referenceNo, narration, lines: cfg.weight ? used : used.map(({ weight, ...l }) => l) });
       onPosted(data);
     } catch (err) { setError(err.response?.data?.error || 'Could not post the journal'); setSaving(false); }
   };
@@ -193,19 +210,19 @@ function JournalForm({ branchId, onPosted }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label><span className={LABEL}>Voucher Date</span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={INPUT} /></label>
         <label><span className={LABEL}>Reference No. <span className="text-sky-600">(Optional)</span></span>
-          <input value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} maxLength={40} className={INPUT} placeholder="Ex: CJV-2024-001" /></label>
+          <input value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} maxLength={40} className={INPUT} placeholder={cfg.refPlaceholder} /></label>
       </div>
 
       <div className="rounded-2xl border border-gray-100 overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 bg-gray-50">
-          <h3 className="text-sm font-semibold text-gray-800">Capital Double Entry Particulars</h3>
+          <h3 className="text-sm font-semibold text-gray-800">{cfg.tableTitle}</h3>
           <span className="text-xs text-gray-400">{lines.length} line items</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[760px]">
             <thead><tr className="text-left text-xs text-gray-600">
               <th className="px-4 py-2 font-semibold">Account Particulars</th><th className="px-2 py-2 font-semibold text-right">Debit (Dr) ₹</th>
-              <th className="px-2 py-2 font-semibold text-right">Credit (Cr) ₹</th><th className="px-2 py-2 font-semibold text-right">Weight (g)</th>
+              <th className="px-2 py-2 font-semibold text-right">Credit (Cr) ₹</th>{cfg.weight && <th className="px-2 py-2 font-semibold text-right">Weight (g)</th>}
               <th className="px-2 py-2 font-semibold">Line Narration</th><th className="w-10" />
             </tr></thead>
             <tbody>
@@ -220,8 +237,8 @@ function JournalForm({ branchId, onPosted }) {
                   </td>
                   <td className="px-2 py-2"><input type="number" min="0" step="0.01" value={l.debit} onChange={(e) => setLine(i, 'debit', e.target.value)} placeholder="0.00" className={`${INPUT} text-right`} aria-label={`Debit, line ${i + 1}`} /></td>
                   <td className="px-2 py-2"><input type="number" min="0" step="0.01" value={l.credit} onChange={(e) => setLine(i, 'credit', e.target.value)} placeholder="0.00" className={`${INPUT} text-right`} aria-label={`Credit, line ${i + 1}`} /></td>
-                  <td className="px-2 py-2"><input type="number" min="0" step="0.001" value={l.weight} onChange={(e) => setLine(i, 'weight', e.target.value)} placeholder="-" className={`${INPUT} text-right`} aria-label={`Weight, line ${i + 1}`} /></td>
-                  <td className="px-2 py-2"><input value={l.narration} onChange={(e) => setLine(i, 'narration', e.target.value)} maxLength={200} placeholder="Optional note…" className={INPUT} aria-label={`Narration, line ${i + 1}`} /></td>
+                  {cfg.weight && <td className="px-2 py-2"><input type="number" min="0" step="0.001" value={l.weight} onChange={(e) => setLine(i, 'weight', e.target.value)} placeholder="-" className={`${INPUT} text-right`} aria-label={`Weight, line ${i + 1}`} /></td>}
+                  <td className="px-2 py-2"><input value={l.narration} onChange={(e) => setLine(i, 'narration', e.target.value)} maxLength={200} placeholder={cfg.linePlaceholder} className={INPUT} aria-label={`Narration, line ${i + 1}`} /></td>
                   <td className="px-2 py-2">
                     <button onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))} disabled={lines.length <= 2} title="Remove line"
                       className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-300 hover:text-red-600 hover:bg-red-50 disabled:hover:bg-transparent disabled:hover:text-gray-300 disabled:cursor-not-allowed"><Trash2 className="w-4 h-4" /></button>
@@ -236,7 +253,7 @@ function JournalForm({ branchId, onPosted }) {
               </td>
               <td className="px-2 py-3 text-right font-bold text-brand-600">{inr(dr / 100)}</td>
               <td className="px-2 py-3 text-right font-bold text-emerald-600">{inr(cr / 100)}</td>
-              <td className="px-2 py-3 text-right text-gray-500">{weight ? `${weight.toFixed(3)} g` : '-'}</td>
+              {cfg.weight && <td className="px-2 py-3 text-right text-gray-500">{weight ? `${weight.toFixed(3)} g` : '-'}</td>}
               <td colSpan={2} />
             </tr></tfoot>
           </table>
@@ -244,14 +261,14 @@ function JournalForm({ branchId, onPosted }) {
       </div>
 
       <label className="block"><span className={LABEL}>General Narration / Remarks</span>
-        <textarea value={narration} onChange={(e) => setNarration(e.target.value)} rows={3} maxLength={500} className={`${INPUT} h-auto py-2 resize-y`} placeholder="Enter capital adjustment or partner contribution details…" />
+        <textarea value={narration} onChange={(e) => setNarration(e.target.value)} rows={3} maxLength={500} className={`${INPUT} h-auto py-2 resize-y`} placeholder={cfg.narrationPlaceholder} />
       </label>
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="flex items-center gap-1.5 text-xs text-indigo-600"><Info className="w-4 h-4" /> Total debits must equal total credits before saving.</p>
         <button onClick={post} disabled={!balanced || saving}
           className="flex items-center gap-2 h-11 px-6 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed">
-          <Save className="w-4 h-4" /> {saving ? 'Posting…' : 'Post Capital Journal'}
+          <Save className="w-4 h-4" /> {saving ? 'Posting…' : cfg.postLabel}
         </button>
       </div>
     </div>

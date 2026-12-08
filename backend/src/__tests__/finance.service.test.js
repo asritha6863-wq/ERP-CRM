@@ -182,3 +182,56 @@ describe('cancelling', () => {
     await expect(fin.cancelVoucher(user, id, 'again')).rejects.toMatchObject({ message: 'This voucher is already cancelled' });
   });
 });
+
+describe('journal, contra and payment vouchers', () => {
+  const addCash = () => accounts.push(
+    { id: 'cash', name: 'Cash', group: 'CASH_IN_HAND', isActive: true, systemKey: null },
+    { id: 'rent', name: 'Shop Rent', group: 'INDIRECT_EXPENSES', isActive: true, systemKey: null },
+  );
+  it('journal voucher uses JV numbers and drops weight', async () => {
+    const r = await fin.createJournalVoucher(user, { date: '2026-12-08', lines: [
+      { accountId: 'sup', debit: '250', weight: '3' }, { accountId: 'bank', credit: '250' },
+    ] });
+    expect(r.voucherNo).toBe('JV/2026-27/0001');
+    expect(vouchers[0].type).toBe('JOURNAL');
+    expect(vouchers[0].lines[0].weight).toBeNull();
+  });
+  it('contra moves money from source (Cr) to destination (Dr), dated today', async () => {
+    addCash();
+    const r = await fin.createContra(user, { amount: '5000', fromAccountId: 'cash', toAccountId: 'bank', date: fin.todayIST() });
+    expect(r.voucherNo).toMatch(/^CTR\//);
+    const v = vouchers[0];
+    expect(v.lines).toEqual([
+      expect.objectContaining({ accountId: 'bank', debit: '5000.00', credit: '0.00' }),
+      expect.objectContaining({ accountId: 'cash', debit: '0.00', credit: '5000.00' }),
+    ]);
+    expect(v.total).toBe('5000.00');
+  });
+  it('contra only between different cash / bank accounts, and the date is locked', async () => {
+    addCash();
+    const bad = (b, msg) => expect(fin.createContra(user, { amount: '10', ...b })).rejects.toMatchObject({ message: expect.stringContaining(msg) });
+    await bad({ fromAccountId: 'cash', toAccountId: 'sup' }, 'only between cash and bank');
+    await bad({ fromAccountId: 'bank', toAccountId: 'bank' }, 'must be different');
+    await bad({ fromAccountId: 'cash', toAccountId: 'bank', amount: '0' }, 'more than');
+    await bad({ fromAccountId: 'cash', toAccountId: 'bank', date: '2020-01-01' }, 'locked to today');
+  });
+  it('payment credits cash / bank, debits the expense, and keeps the attachment', async () => {
+    addCash();
+    const file = { mimetype: 'application/pdf', size: 1200, originalname: 'rent-bill.pdf', buffer: Buffer.from('%PDF') };
+    const r = await fin.createPayment(user, { amount: '15000.50', sourceAccountId: 'bank', destinationAccountId: 'rent' }, file);
+    expect(r.voucherNo).toMatch(/^PV\//);
+    const v = vouchers[0];
+    expect(v.lines[0]).toMatchObject({ accountId: 'rent', debit: '15000.50' });
+    expect(v.lines[1]).toMatchObject({ accountId: 'bank', credit: '15000.50' });
+    expect(v.attachment.create).toMatchObject({ fileName: 'rent-bill.pdf', mimeType: 'application/pdf', size: 1200 });
+  });
+  it('payment rules', async () => {
+    addCash();
+    const bad = (b, msg, file) => expect(fin.createPayment(user, { amount: '10', ...b }, file)).rejects.toMatchObject({ message: expect.stringContaining(msg) });
+    await bad({ sourceAccountId: 'sup', destinationAccountId: 'rent' }, 'cash or bank');
+    await bad({ sourceAccountId: 'cash', destinationAccountId: 'bank' }, 'contra entry');
+    await bad({ sourceAccountId: 'cash', destinationAccountId: 'rent' }, 'PDF, JPG', { mimetype: 'text/html', size: 10, buffer: Buffer.from('x') });
+    await bad({ sourceAccountId: 'cash', destinationAccountId: 'rent' }, '5 MB', { mimetype: 'image/png', size: 6 * 1024 * 1024, buffer: Buffer.from('x') });
+    await bad({ sourceAccountId: 'cash' }, 'Select the destination');
+  });
+});
