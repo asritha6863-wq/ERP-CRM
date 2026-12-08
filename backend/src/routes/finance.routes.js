@@ -4,6 +4,7 @@ import { authenticate } from '../middleware/auth.middleware.js';
 import { requireRole } from '../middleware/role.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as fin from '../services/finance/finance.service.js';
+import * as reports from '../services/finance/reports.service.js';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: fin.ATTACHMENT_MAX, files: 1 } });
@@ -45,4 +46,8 @@ router.post('/petty-cash',       asyncHandler(async (req, res) => res.status(201
 router.post('/vendor-invoices',  asyncHandler(async (req, res) => res.status(201).json(await fin.createVendorInvoice(req.user, req.body))));
 router.post('/notes',            asyncHandler(async (req, res) => res.status(201).json(await fin.createNote(req.user, req.body))));
 
+// Reports
+router.get('/reports/balance-sheet', asyncHandler(async (req, res) => res.json(await reports.balanceSheet(req.query))));
+router.get('/reports/cash-book',     asyncHandler(async (req, res) => res.json(await reports.cashBook(req.query))));
+router.get('/reports/day-book',      asyncHandler(async (req, res) => res.json(await reports.dayBook(req.query))));
 export default router;
