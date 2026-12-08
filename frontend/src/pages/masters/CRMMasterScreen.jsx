@@ -64,6 +64,8 @@ export default function CRMMasterScreen({ config }) {
   const [formError, setFormError] = useState('');
   const [branches, setBranches]   = useState([]);
 
+  const [lookups, setLookups]     = useState({});   // entity → active records, for 'lookup' fields
+
   useEffect(() => {
     // Load branches for Area master branch dropdown
     const needsBranch = (config.fields || []).some((f) => f.type === 'branch');
@@ -71,6 +73,16 @@ export default function CRMMasterScreen({ config }) {
       api.get('/masters/branches').then((r) => setBranches(r.data.data || [])).catch(() => {});
     }
   }, [config.fields]);
+
+  // Load options for parent dropdowns (e.g. Category for Sub-Category) each time the form opens
+  useEffect(() => {
+    if (!modalOpen) return;
+    for (const f of (config.fields || []).filter((x) => x.type === 'lookup')) {
+      api.get(`/masters/${f.entity}`, { params: { limit: 100 } })
+        .then((r) => setLookups((s) => ({ ...s, [f.entity]: (r.data.data || []).filter((x) => x.isActive !== false) })))
+        .catch(() => {});
+    }
+  }, [modalOpen, config.fields]);
 
   const openCreate = () => {
     const defaults = Object.fromEntries(
@@ -93,6 +105,8 @@ export default function CRMMasterScreen({ config }) {
   };
 
   const handleSave = async () => {
+    const missing = (config.fields || []).find((f) => f.required && !String(form[f.key] ?? '').trim());
+    if (missing) { setFormError(`${missing.label} is required`); return; }
     setFormError(''); setSaving(true);
     try {
       if (editing) await update(editing.id, form);
@@ -158,7 +172,7 @@ export default function CRMMasterScreen({ config }) {
             <Maximize2 className="w-4 h-4" />
           </button>
 
-          {config.entity !== 'branches' && config.entity !== 'companies' && (
+          {config.entity !== 'branches' && config.entity !== 'companies' && !config.noImport && (
             <button
               onClick={() => setImportOpen(true)}
               className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 text-sm text-gray-600"
@@ -171,7 +185,8 @@ export default function CRMMasterScreen({ config }) {
             className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium transition-colors"
           >
             <Plus className="w-4 h-4" />
-            {config.addLabel || 'Add'}
+            {/* The icon already shows a plus, so drop a leading "+" from older labels */}
+            {(config.addLabel || 'Add').replace(/^\+\s*/, '')}
           </button>
         </div>
       </div>
@@ -333,6 +348,21 @@ export default function CRMMasterScreen({ config }) {
                     >
                       {(field.options || []).map((o) => (
                         <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </select>
+                  ) : field.type === 'lookup' ? (
+                    <select
+                      value={form[field.key] ?? ''}
+                      onChange={(e) => setForm((f) => ({ ...f, [field.key]: e.target.value }))}
+                      className={INPUT}
+                    >
+                      <option value="">{field.emptyLabel || 'None'}</option>
+                      {/* Keep the saved parent visible even if it is now inactive */}
+                      {editing?.parent && !(lookups[field.entity] || []).some((o) => o.id === editing.parent.id) && (
+                        <option value={editing.parent.id}>{editing.parent.name}</option>
+                      )}
+                      {(lookups[field.entity] || []).filter((o) => o.id !== editing?.id).map((o) => (
+                        <option key={o.id} value={o.id}>{o.name}</option>
                       ))}
                     </select>
                   ) : field.type === 'branch' ? (

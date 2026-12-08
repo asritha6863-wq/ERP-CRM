@@ -253,3 +253,50 @@ export const LEAD_STATUS_MASTER_CONFIG = {
   ],
 };
 
+
+// ── Products & Items masters ──────────────────────────────
+// All share one screen layout: Name, Code, Description (+ a parent for Sub-Category / Sub Collection).
+const PRODUCT_MASTER_LIST = [
+  { kind: 'products',           title: 'Product Master',          singular: 'Product' },
+  { kind: 'models',             title: 'Model Master',            singular: 'Model' },
+  { kind: 'design-names',       title: 'Design Name Master',      singular: 'Design Name' },
+  { kind: 'forms',              title: 'Form Master',             singular: 'Form' },
+  { kind: 'sub-collections',    title: 'Sub Collection Master',   singular: 'Sub Collection', parent: { entity: 'collections', label: 'Collection' } },
+  { kind: 'categories',         title: 'Category Master',         singular: 'Category' },
+  { kind: 'product-categories', title: 'Product Category Master', singular: 'Product Category' },
+  { kind: 'sub-categories',     title: 'Sub-Category Master',     singular: 'Sub-Category', parent: { entity: 'categories', label: 'Category' } },
+  { kind: 'brands',             title: 'Brand Master',            singular: 'Brand' },
+  { kind: 'labs',               title: 'Lab Master',              singular: 'Lab', hint: 'Certification labs, e.g. IGI, GIA' },
+  { kind: 'sizes',              title: 'Sizes Master',            singular: 'Size' },
+  { kind: 'genders',            title: 'Gender Master',           singular: 'Gender' },
+  { kind: 'metal-colors',       title: 'Metal Color Master',      singular: 'Metal Color', hint: 'e.g. Yellow, Rose, White' },
+  { kind: 'collections',        title: 'Collection Master',       singular: 'Collection' },
+  { kind: 'workstyles',         title: 'Workstyle Master',        singular: 'Workstyle' },
+  { kind: 'articles',           title: 'Article Master',          singular: 'Article' },
+];
+
+export const PRODUCT_MASTER_CONFIGS = Object.fromEntries(PRODUCT_MASTER_LIST.map((m) => [m.kind, {
+  entity: m.kind,
+  title: m.title,
+  badge: 'PRODUCTS & ITEMS',
+  subtitle: m.hint || `Configure ${m.singular.toLowerCase()} values used for jewellery items`,
+  addLabel: `+ Add ${m.singular}`,
+  totalLabel: 'TOTAL',
+  singular: m.singular,
+  hasIsActive: true,
+  hasCode: false,
+  noImport: true,
+  searchPlaceholder: 'Search name or code…',
+  columns: [
+    { key: 'name', header: `${m.singular} Name`, bold: true },
+    { key: 'code', header: 'Code', render: (v) => (v ? <span className="font-mono text-xs text-gray-600">{v}</span> : <span className="text-gray-300">—</span>) },
+    ...(m.parent ? [{ key: 'parent', header: m.parent.label, render: (v) => v?.name || <span className="text-gray-300">—</span> }] : []),
+    { key: 'description', header: 'Description', render: (v) => v || <span className="text-gray-300">—</span> },
+  ],
+  fields: [
+    { key: 'name', label: `${m.singular} Name`, required: true },
+    { key: 'code', label: 'Code', placeholder: 'Optional short code' },
+    ...(m.parent ? [{ key: 'parentId', label: m.parent.label, type: 'lookup', entity: m.parent.entity, emptyLabel: `No ${m.parent.label.toLowerCase()}` }] : []),
+    { key: 'description', label: 'Description', placeholder: 'Optional' },
+  ],
+}]));

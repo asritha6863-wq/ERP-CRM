@@ -83,6 +83,58 @@ const ENTITY_MAP = {
   },
 };
 
+// Products & Items masters: all stored in ProductMaster, scoped by `type`.
+// URL entity → { type, parentType? }. parentType = which master the "parent" dropdown points at.
+const PRODUCT_MASTERS = {
+  'products':           { type: 'PRODUCT' },
+  'models':             { type: 'MODEL' },
+  'design-names':       { type: 'DESIGN_NAME' },
+  'forms':              { type: 'FORM' },
+  'collections':        { type: 'COLLECTION' },
+  'sub-collections':    { type: 'SUB_COLLECTION', parentType: 'COLLECTION' },
+  'categories':         { type: 'CATEGORY' },
+  'product-categories': { type: 'PRODUCT_CATEGORY' },
+  'sub-categories':     { type: 'SUB_CATEGORY', parentType: 'CATEGORY' },
+  'brands':             { type: 'BRAND' },
+  'labs':               { type: 'LAB' },
+  'sizes':              { type: 'SIZE' },
+  'genders':            { type: 'GENDER' },
+  'metal-colors':       { type: 'METAL_COLOR' },
+  'workstyles':         { type: 'WORKSTYLE' },
+  'articles':           { type: 'ARTICLE' },
+};
+for (const [entity, { type, parentType }] of Object.entries(PRODUCT_MASTERS)) {
+  const fields = ['name', 'code', 'description', ...(parentType ? ['parentId'] : [])];
+  ENTITY_MAP[entity] = {
+    model: 'productMaster',
+    scope: { type },          // every query on this entity is limited to this type
+    parentType,
+    searchFields: ['name', 'code'],
+    createFields: fields,
+    updateFields: fields,
+    hasIsActive: true,
+    ...(parentType && { include: { parent: { select: { id: true, name: true } } } }),
+  };
+}
+
+const scoped = (cfg, where = {}) => ({ ...where, ...(cfg.scope || {}) });
+
+// Empty strings → null for optional text fields; checks that a parent is the right kind of master
+async function cleanProductFields(cfg, data) {
+  if (cfg.model !== 'productMaster') return data;
+  for (const k of ['code', 'description']) {
+    if (k in data) data[k] = typeof data[k] === 'string' && data[k].trim() ? data[k].trim() : null;
+  }
+  if ('parentId' in data) {
+    if (!data.parentId) data.parentId = null;
+    else {
+      const parent = await prisma.productMaster.findFirst({ where: { id: data.parentId, type: cfg.parentType } });
+      if (!parent) throw { statusCode: 400, message: 'Selected parent was not found' };
+    }
+  }
+  return data;
+}
+
 function getConfig(entity, res) {
   const cfg = ENTITY_MAP[entity];
   if (!cfg) {
@@ -106,9 +158,9 @@ export const listMaster = asyncHandler(async (req, res) => {
   const skip  = (page - 1) * limit;
   const search = req.query.search?.trim() || '';
 
-  const where = search
+  const where = scoped(cfg, search
     ? { OR: cfg.searchFields.map((f) => ({ [f]: { contains: search, mode: 'insensitive' } })) }
-    : {};
+    : {});
 
   const [items, total] = await Promise.all([
     prisma[cfg.model].findMany({ where, skip, take: limit, orderBy: { createdAt: 'desc' }, ...(cfg.include ? { include: cfg.include } : {}) }),
@@ -123,7 +175,7 @@ export const getMaster = asyncHandler(async (req, res) => {
   const cfg = getConfig(req.params.entity, res);
   if (!cfg) return;
 
-  const item = await prisma[cfg.model].findUnique({ where: { id: req.params.id } });
+  const item = await prisma[cfg.model].findFirst({ where: scoped(cfg, { id: req.params.id }) });
   if (!item) return res.status(404).json({ error: 'Not found' });
   res.json(item);
 });
@@ -136,12 +188,13 @@ export const createMaster = asyncHandler(async (req, res) => {
   const name = req.body.name?.trim();
   if (!name) return res.status(400).json({ error: 'name is required' });
 
-  // Duplicate check
-  const existing = await prisma[cfg.model].findUnique({ where: { name } });
+  // Duplicate check (within the same type for product masters)
+  const existing = await prisma[cfg.model].findFirst({ where: scoped(cfg, { name }) });
   if (existing) return res.status(409).json({ error: `"${name}" already exists` });
 
-  const data = pick(req.body, cfg.createFields);
+  const data = await cleanProductFields(cfg, pick(req.body, cfg.createFields));
   data.name = name;
+  Object.assign(data, cfg.scope || {});
 
   const item = await prisma[cfg.model].create({ data });
   res.status(201).json(item);
@@ -152,16 +205,19 @@ export const updateMaster = asyncHandler(async (req, res) => {
   const cfg = getConfig(req.params.entity, res);
   if (!cfg) return;
 
-  const existing = await prisma[cfg.model].findUnique({ where: { id: req.params.id } });
+  const existing = await prisma[cfg.model].findFirst({ where: scoped(cfg, { id: req.params.id }) });
   if (!existing) return res.status(404).json({ error: 'Not found' });
 
   const name = req.body.name?.trim();
   if (name && name !== existing.name) {
-    const dup = await prisma[cfg.model].findUnique({ where: { name } });
+    const dup = await prisma[cfg.model].findFirst({ where: scoped(cfg, { name }) });
     if (dup) return res.status(409).json({ error: `"${name}" already exists` });
   }
 
-  const data = pick(req.body, cfg.updateFields);
+  const data = await cleanProductFields(cfg, pick(req.body, cfg.updateFields));
+  if (data.parentId && data.parentId === existing.id) {
+    return res.status(400).json({ error: 'An item cannot be its own parent' });
+  }
   if (name) data.name = name;
 
   const item = await prisma[cfg.model].update({ where: { id: req.params.id }, data });
@@ -177,7 +233,7 @@ export const toggleMaster = asyncHandler(async (req, res) => {
     return res.status(400).json({ error: 'This entity does not support activation toggle' });
   }
 
-  const existing = await prisma[cfg.model].findUnique({ where: { id: req.params.id } });
+  const existing = await prisma[cfg.model].findFirst({ where: scoped(cfg, { id: req.params.id }) });
   if (!existing) return res.status(404).json({ error: 'Not found' });
 
   const item = await prisma[cfg.model].update({

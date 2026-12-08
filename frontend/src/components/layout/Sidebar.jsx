@@ -4,15 +4,43 @@ import {
   BarChart3, FileText, Activity, MapPin, Calendar, Settings2,
   ChevronDown, ChevronRight, Store, BookUser, MessageSquare,
   CheckSquare, Heart, CircleDot, Bell, Megaphone, Gift,
-  BarChart2, Clock, Brain, PieChart, Briefcase, Navigation, Radio, List, PhoneCall, X, DatabaseBackup,
+  BarChart2, Clock, Brain, PieChart, Briefcase, Navigation, Radio, List, PhoneCall, X, DatabaseBackup, Database,
+  Package, Layers, LayoutGrid, PencilLine,
 } from 'lucide-react';
 import { useState } from 'react';
+import MastersMenu from './MastersMenu.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTabs } from '../../context/TabContext.jsx';
 import NishkaLogo from '../NishkaLogo.jsx';
 import { canAccessId } from '../../utils/accessMenu.js';
 
 const ALL = ['ADMIN', 'MANAGER', 'SALES'];
+
+// Products & Items masters: [url kind, menu label]
+const PRODUCT_ITEMS = [
+  ['products', 'Product Master'],
+  ['models', 'Model Master'],
+  ['design-names', 'Design Name Master'],
+  ['forms', 'Form Master'],
+  ['sub-collections', 'Sub Collection Master'],
+  ['categories', 'Category Master'],
+  ['product-categories', 'Product Category Master'],
+  ['sub-categories', 'Sub-Category Master'],
+  ['brands', 'Brand Master'],
+  ['labs', 'Lab Master'],
+  ['sizes', 'Sizes Master'],
+  ['genders', 'Gender Master'],
+  ['metal-colors', 'Metal Color Master'],
+  ['collections', 'Collection Master'],
+  ['workstyles', 'Workstyle Master'],
+  ['articles', 'Article Master'],
+  ['sku-design-code', 'SKU Design Code Alteration'],
+];
+// Icons as in the reference design; anything not listed uses Layers
+const PRODUCT_ICONS = {
+  'products': Package, 'categories': LayoutGrid, 'product-categories': LayoutGrid,
+  'sub-categories': List, 'sku-design-code': PencilLine,
+};
 
 const NAV = [
   { id: 'dashboard', label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, roles: ALL },
@@ -30,16 +58,27 @@ const NAV = [
   },
 
   {
-    id: 'masters', label: 'Masters', icon: Settings2, roles: ['ADMIN'],
+    // Shown as a pop-out panel with search and groups (see MastersMenu.jsx)
+    id: 'masters', label: 'Masters', icon: Database, roles: ['ADMIN'],
     children: [
-      { id: 'stage-master',    label: 'Stage Master',       path: '/masters/stage',        icon: Settings2 },
-      { id: 'area-master',     label: 'Area Master',        path: '/masters/areas',        icon: MapPin    },
-      { id: 'location-master', label: 'Location Master',    path: '/masters/locations',    icon: MapPin    },
-      { id: 'lead-source',     label: 'Lead Source Master', path: '/masters/lead-sources', icon: Settings2 },
-      { id: 'channel',         label: 'Channel Master',     path: '/masters/channels',     icon: Settings2 },
-      { id: 'lead-status',     label: 'Lead Status Master', path: '/masters/lead-statuses',icon: Settings2 },
-      { id: 'users',           label: 'User Management',    path: '/masters/users',        icon: UserCheck },
-      { id: 'backup',          label: 'Data Backup',        path: '/masters/backup',       icon: DatabaseBackup, roles: ['ADMIN'] },
+      // Products & Items (order matches the Master panel)
+      ...PRODUCT_ITEMS.map(([kind, label]) => (
+        { id: `pm-${kind}`, label, path: `/masters/items/${kind}`, icon: PRODUCT_ICONS[kind] || Layers, roles: ['ADMIN'] }
+      )),
+      { id: 'lead-source',         label: 'Lead Source',         path: '/masters/lead-sources',        icon: Settings2 },
+      { id: 'lead-status',         label: 'Lead Status',         path: '/masters/lead-statuses',       icon: Settings2 },
+      { id: 'channel',             label: 'Channel',             path: '/masters/channels',            icon: Settings2 },
+      { id: 'stage-master',        label: 'Stage',               path: '/masters/stage',               icon: Settings2 },
+      { id: 'pipeline-stages',     label: 'Pipeline Stages',     path: '/masters/pipeline-stages',     icon: Settings2, roles: ['ADMIN'] },
+      { id: 'lost-reasons',        label: 'Lost Reasons',        path: '/masters/lost-reasons',        icon: Settings2, roles: ['ADMIN'] },
+      { id: 'area-master',         label: 'Area',                path: '/masters/areas',               icon: MapPin    },
+      { id: 'location-master',     label: 'Location',            path: '/masters/locations',           icon: MapPin    },
+      { id: 'customer-categories', label: 'Customer Categories', path: '/masters/customer-categories', icon: Settings2, roles: ['ADMIN'] },
+      { id: 'contact-types',       label: 'Contact Types',       path: '/masters/contact-types',       icon: Settings2, roles: ['ADMIN'] },
+      { id: 'companies',           label: 'Companies',           path: '/masters/companies',           icon: Settings2, roles: ['ADMIN'] },
+      { id: 'branches',            label: 'Branches',            path: '/masters/branches',            icon: Settings2, roles: ['ADMIN'] },
+      { id: 'users',               label: 'User Management',     path: '/masters/users',               icon: UserCheck },
+      { id: 'backup',              label: 'Data Backup',         path: '/masters/backup',              icon: DatabaseBackup, roles: ['ADMIN'] },
     ],
   },
 
@@ -231,6 +270,13 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
         {module === 'crm' && (
         <div className="space-y-0.5">
         {visible.map((item) => {
+
+          if (item.id === 'masters') {
+            return (
+              <MastersMenu key={item.id} item={item} rowClass={ROW} idleClass={IDLE}
+                isActive={isActive} onNavigate={handleNav} />
+            );
+          }
 
           if (item.children) {
             const isOpen    = !!open[item.id];

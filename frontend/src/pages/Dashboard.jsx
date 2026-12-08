@@ -101,18 +101,18 @@ export default function Dashboard() {
 
   // ── Derived numbers ────────────────────────────────────
   const f       = crm?.funnel;
-  const monthly = crm ? crm.monthly.map((value, i, all) => {
+  const monthly = Array.isArray(crm?.monthly) ? crm.monthly.map((value, i, all) => {
     // Trend line: average of this month and the two before it
     const win = all.slice(Math.max(0, i - 2), i + 1);
     return { month: MONTHS[i], value, trend: win.reduce((s, v) => s + v, 0) / win.length };
   }) : [];
   const m       = new Date().getMonth();
-  const thisMon = crm?.monthly[m] || 0;
-  const lastMon = m > 0 ? crm?.monthly[m - 1] || 0 : 0;
+  const thisMon = crm?.monthly?.[m] || 0;
+  const lastMon = m > 0 ? crm?.monthly?.[m - 1] || 0 : 0;
   const yearSum = (crm?.monthly || []).reduce((s, v) => s + v, 0);
   const change  = lastMon > 0 ? ((thisMon - lastMon) / lastMon) * 100 : null;
   const stages  = crm?.distribution || [];
-  const mood    = SENTIMENT.map((s) => ({ ...s, count: crm?.behavioral.find((b) => b.label === s.key)?.count || 0 }));
+  const mood    = SENTIMENT.map((s) => ({ ...s, count: (crm?.behavioral || []).find((b) => b.label === s.key)?.count || 0 }));
   const moodSum = mood.reduce((s, x) => s + x.count, 0);
   const topReps = (sales?.leaderboard || []).slice(0, 5);
   const statsLoading = loading && !crm;

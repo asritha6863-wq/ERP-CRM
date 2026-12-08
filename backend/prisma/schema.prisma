@@ -740,3 +740,43 @@ model BdeLocationPing {
 
   @@index([userId, createdAt])
 }
+
+// -- Products & Items masters ------------------------------
+// One table for all simple product masters (brand, lab, size, ...), told apart by `type`.
+// Sub-categories point at a category and sub-collections at a collection through `parentId`.
+enum ProductMasterType {
+  PRODUCT
+  MODEL
+  DESIGN_NAME
+  FORM
+  SUB_COLLECTION
+  CATEGORY
+  PRODUCT_CATEGORY
+  SUB_CATEGORY
+  BRAND
+  LAB
+  SIZE
+  GENDER
+  METAL_COLOR
+  COLLECTION
+  WORKSTYLE
+  ARTICLE
+}
+
+model ProductMaster {
+  id          String            @id @default(cuid())
+  type        ProductMasterType
+  name        String
+  code        String?
+  description String?
+  parentId    String?
+  parent      ProductMaster?    @relation("ProductMasterParent", fields: [parentId], references: [id])
+  children    ProductMaster[]   @relation("ProductMasterParent")
+  isActive    Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@unique([type, name])
+  @@index([type])
+  @@index([parentId])
+}
