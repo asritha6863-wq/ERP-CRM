@@ -25,7 +25,7 @@ const period = (q, maxDays = 1100) => {
   return { from, to };
 };
 const CASH_BANK = ['BANK_ACCOUNTS', 'CASH_IN_HAND'];
-const VOUCHER_TYPES = ['CAPITAL_JOURNAL', 'DEBIT_NOTE', 'CREDIT_NOTE', 'JOURNAL', 'CONTRA', 'PAYMENT', 'RECEIPT', 'PETTY_CASH', 'VENDOR_INVOICE'];
+const VOUCHER_TYPES = ['CAPITAL_JOURNAL', 'DEBIT_NOTE', 'CREDIT_NOTE', 'JOURNAL', 'CONTRA', 'PAYMENT', 'RECEIPT', 'PETTY_CASH', 'VENDOR_INVOICE', 'PURCHASE', 'PURCHASE_RETURN'];
 
 async function names(model, ids) {
   const list = [...new Set(ids.filter(Boolean))];

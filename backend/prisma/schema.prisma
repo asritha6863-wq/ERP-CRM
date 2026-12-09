@@ -903,6 +903,7 @@ enum StockStatus {
   RESERVED
   SOLD
   IN_TRANSIT   // on a branch stock transfer, not yet received
+  RETURNED     // sent back to the supplier on a purchase return
 }
 
 model StockPiece {
@@ -986,6 +987,8 @@ enum VoucherType {
   RECEIPT
   PETTY_CASH
   VENDOR_INVOICE
+  PURCHASE
+  PURCHASE_RETURN
 }
 
 enum VoucherStatus {
@@ -1368,4 +1371,76 @@ model StockAuditScan {
   scannedAt   DateTime   @default(now())
   @@unique([auditId, barcode])
   @@index([scannedAt])
+}
+// ── Inventory: purchase entries and returns ─────────────
+// One bill = one supplier invoice (or a return to the supplier). Saving it posts a Finance voucher and moves stock.
+model PurchaseBill {
+  id               String             @id @default(cuid())
+  billNo           String             @unique   // WP/ RP/ WPR/ RPR + /2026-27/0001
+  financialYear    String
+  kind             String             // WHOLESALE | RETAIL
+  direction        String             // PURCHASE | RETURN
+  status           String             @default("POSTED") // POSTED | CANCELLED
+  cancelReason     String?
+  supplierId       String             // ProductMaster id, type SUPPLIER
+  branchId         String
+  date             DateTime           @db.Date
+  invoiceNo        String?
+  invoiceDate      DateTime?          @db.Date
+  purchaseType     String             @default("FIX")    // FIX | UNFIX
+  paymentMethod    String             @default("CREDIT") // CREDIT (debit note on returns) | CASH | BANK
+  paymentAccountId String?            // FinanceAccount for CASH / BANK
+  ledgerAccountId  String?            // "Transaction setup": purchase ledger debited (default system Purchase)
+  touchwise        Boolean            @default(false)
+  taxFree          Boolean            @default(false)
+  globalRate       Decimal            @db.Decimal(14, 2) // rate per gram incl. tax, as typed
+  otherCharges     Json               // [{ label, amount }]
+  prnId            String?            // retail purchase: linked purchase receipt note
+  originalBillId   String?            // return: the purchase it returns against
+  grossWt          Decimal            @db.Decimal(12, 3)
+  netWt            Decimal            @db.Decimal(12, 3)
+  pureWt           Decimal            @db.Decimal(12, 3)
+  taxable          Decimal            @db.Decimal(14, 2)
+  cgst             Decimal            @db.Decimal(14, 2)
+  sgst             Decimal            @db.Decimal(14, 2)
+  total            Decimal            @db.Decimal(14, 2)
+  voucherId        String?            // Finance voucher posted for this bill
+  remarks          String?
+  createdById      String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  lines            PurchaseBillLine[]
+  @@index([kind, direction, status])
+  @@index([supplierId])
+}
+model PurchaseBillLine {
+  id         String       @id @default(cuid())
+  billId     String
+  bill       PurchaseBill @relation(fields: [billId], references: [id], onDelete: Cascade)
+  productId  String?      // Product id (loose or barcoded product)
+  pieceId    String?      // returns: StockPiece sent back
+  barcode    String?
+  modelId    String?
+  purityId   String?
+  hsn        String?
+  qty        Int
+  grossWt    Decimal      @db.Decimal(12, 3)
+  stoneWt    Decimal      @db.Decimal(12, 3)
+  otherWt    Decimal      @db.Decimal(12, 3)  // other metal (e.g. platinum) weight
+  netWt      Decimal      @db.Decimal(12, 3)
+  touch      Decimal      @db.Decimal(7, 3)   // %
+  pureWt     Decimal      @db.Decimal(12, 3)
+  rate       Decimal      @db.Decimal(14, 2)  // per gram of the valuation weight (pure when touchwise, else net)
+  mkPct      Decimal      @db.Decimal(7, 2)   // making % of metal value
+  mkPerG     Decimal      @db.Decimal(14, 2)  // making per gram of net weight
+  pcRate     Decimal      @db.Decimal(14, 2)  // making per piece
+  stoneValue Decimal      @db.Decimal(14, 2)
+  gstRate    Decimal      @db.Decimal(5, 2)
+  metalValue Decimal      @db.Decimal(14, 2)
+  making     Decimal      @db.Decimal(14, 2)
+  taxable    Decimal      @db.Decimal(14, 2)
+  tax        Decimal      @db.Decimal(14, 2)
+  sortOrder  Int          @default(0)
+  @@index([billId])
+  @@index([pieceId])
 }

@@ -19,6 +19,7 @@ export const TYPE = {
   CAPITAL_JOURNAL: ['Capital', 'bg-violet-50 text-violet-700'], JOURNAL: ['Journal', 'bg-indigo-50 text-indigo-700'],
   CONTRA: ['Contra', 'bg-sky-50 text-sky-700'], PAYMENT: ['Payment', 'bg-red-50 text-red-700'], RECEIPT: ['Receipt', 'bg-emerald-50 text-emerald-700'],
   PETTY_CASH: ['Petty Cash', 'bg-amber-50 text-amber-700'], VENDOR_INVOICE: ['Vendor Bill', 'bg-orange-50 text-orange-700'],
+  PURCHASE: ['Purchase', 'bg-amber-50 text-amber-800'], PURCHASE_RETURN: ['Purchase Return', 'bg-rose-50 text-rose-700'],
   DEBIT_NOTE: ['Debit Note', 'bg-brand-50 text-brand-700'], CREDIT_NOTE: ['Credit Note', 'bg-teal-50 text-teal-700'],
 };
 export const TypeBadge = ({ type }) => (type ? <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase ${TYPE[type]?.[1] || 'bg-gray-100 text-gray-600'}`}>{TYPE[type]?.[0] || type}</span> : null);

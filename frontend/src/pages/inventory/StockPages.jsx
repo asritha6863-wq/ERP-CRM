@@ -19,7 +19,7 @@ function useDefaultBranch(branches, [value, set]) {
 }
 
 /** Barcode / code input. Calls onCode with the trimmed text and keeps focus for the next scan. */
-function Scanner({ onCode, placeholder = 'Enter barcode or scan…', busy, children }) {
+export function Scanner({ onCode, placeholder = 'Enter barcode or scan…', busy, children }) {
   const [v, setV] = useState('');
   const ref = useRef(null);
   const submit = async (e) => {
@@ -44,7 +44,7 @@ function Scanner({ onCode, placeholder = 'Enter barcode or scan…', busy, child
 }
 
 /** Search-and-pick list in a popup */
-function Picker({ title, placeholder, fetch, render, onPick, onClose, multi }) {
+export function Picker({ title, placeholder, fetch, render, onPick, onClose, multi }) {
   const [q, setQ] = useState('');
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -89,7 +89,7 @@ function Picker({ title, placeholder, fetch, render, onPick, onClose, multi }) {
   );
 }
 
-const PieceRow = ({ p }) => (
+export const PieceRow = ({ p }) => (
   <span className="flex items-center justify-between gap-3">
     <span><span className="font-mono text-xs font-semibold">{p.barcode}</span> <span className="text-sm text-gray-700">{p.model}</span>
       <span className="block text-[11px] text-gray-400">{[p.category, p.purity].filter(Boolean).join(' · ')}</span></span>

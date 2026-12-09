@@ -153,7 +153,7 @@ export async function cashBook(q = {}) {
 
 // ── Day book ─────────────────────────────────────────────
 
-const TYPES = ['CAPITAL_JOURNAL', 'DEBIT_NOTE', 'CREDIT_NOTE', 'JOURNAL', 'CONTRA', 'PAYMENT', 'RECEIPT', 'PETTY_CASH', 'VENDOR_INVOICE'];
+const TYPES = ['CAPITAL_JOURNAL', 'DEBIT_NOTE', 'CREDIT_NOTE', 'JOURNAL', 'CONTRA', 'PAYMENT', 'RECEIPT', 'PETTY_CASH', 'VENDOR_INVOICE', 'PURCHASE', 'PURCHASE_RETURN'];
 
 /** Query: { from, to, branchId?, type?, search?, page?, limit? }. Every posted voucher with its ledger lines. */
 export async function dayBook(q = {}) {

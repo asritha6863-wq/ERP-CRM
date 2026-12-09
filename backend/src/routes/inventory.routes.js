@@ -4,6 +4,7 @@ import { requireRole } from '../middleware/role.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as po from '../services/inventory/procurement.service.js';
 import * as st from '../services/inventory/stock.service.js';
+import * as pb from '../services/inventory/purchase.service.js';
 
 const router = Router();
 // Inventory is Admin only for now, like Finance
@@ -50,5 +51,11 @@ router.get('/stock-audits/:id',                  asyncHandler(async (req, res) =
 router.post('/stock-audits/:id/scan',            asyncHandler(async (req, res) => res.json(await st.scanAudit(req.user, req.params.id, req.body))));
 router.delete('/stock-audits/:id/scans/:scanId', asyncHandler(async (req, res) => res.json(await st.removeScan(req.params.id, req.params.scanId))));
 router.post('/stock-audits/:id/close',           asyncHandler(async (req, res) => res.json(await st.closeAudit(req.user, req.params.id))));
+
+// Wholesale / retail purchase entries and returns (kind WHOLESALE | RETAIL, direction PURCHASE | RETURN)
+router.get('/purchase-bills',             asyncHandler(async (req, res) => res.json(await pb.listBills(req.query))));
+router.post('/purchase-bills',            asyncHandler(async (req, res) => res.status(201).json(await pb.createBill(req.user, req.body?.kind, req.body?.direction, req.body))));
+router.get('/purchase-bills/:id',         asyncHandler(async (req, res) => res.json(await pb.getBill(req.params.id))));
+router.post('/purchase-bills/:id/cancel', asyncHandler(async (req, res) => res.json(await pb.cancelBill(req.user, req.params.id, req.body?.reason))));
 
 export default router;

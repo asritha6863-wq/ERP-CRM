@@ -190,7 +190,7 @@ async function refreshOrderStatus(tx, orderId) {
 
 const receiptOut = (r, n) => {
   const lines = (r.lines || []).map((l) => ({
-    id: l.id, orderLineId: l.orderLineId, product: n.product.get(l.orderLine?.productId)?.name || '—', qty: l.qty,
+    id: l.id, orderLineId: l.orderLineId, productId: l.orderLine?.productId || null, product: n.product.get(l.orderLine?.productId)?.name || '—', qty: l.qty,
     grossWt: grams(mg(l.grossWt)), netWt: grams(mg(l.netWt)), value: rupees(dbToPaise(l.value)),
   }));
   return {
