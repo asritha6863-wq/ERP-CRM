@@ -1,0 +1,38 @@
+/**
+ * Per-user module and page access. `user.permissions` is either null (role defaults) or an array of page ids
+ * chosen in User Management. Ids match the frontend menu (frontend/src/utils/accessMenu.js).
+ *   ADMIN              → everything
+ *   permissions = null → CRM pages and the Catalog only (Finance, Inventory and Masters need an explicit grant)
+ *   permissions = [..] → only the listed pages
+ */
+const DEFAULT_IDS = new Set(['catalog']); // the only backend-guarded page open by default
+
+export function can(user, ids) {
+  if (!user) return false;
+  if (user.role === 'ADMIN') return true;
+  const list = Array.isArray(ids) ? ids : [ids];
+  if (!Array.isArray(user.permissions)) return list.some((id) => DEFAULT_IDS.has(id));
+  return list.some((id) => user.permissions.includes(id));
+}
+/** Any page whose id starts with one of the prefixes (e.g. 'fin-' = any Finance page) */
+export function canModule(user, prefixes) {
+  if (!user) return false;
+  if (user.role === 'ADMIN') return true;
+  if (!Array.isArray(user.permissions)) return false;
+  return user.permissions.some((id) => prefixes.some((p) => id.startsWith(p)));
+}
+
+const deny = (res) => res.status(403).json({ error: 'You do not have access to this section' });
+
+/** Middleware: the user needs at least one of these page ids. A function gets (req) and returns the ids. */
+export const allow = (...ids) => async (req, res, next) => {
+  try {
+    const need = typeof ids[0] === 'function' ? await ids[0](req) : ids;
+    return can(req.user, need) ? next() : deny(res);
+  } catch (e) { return next(e); }
+};
+/** Middleware: any page of the module(s) */
+export const allowModule = (...prefixes) => (req, res, next) => (canModule(req.user, prefixes) ? next() : deny(res));
+
+export const FIN = (group, page) => `fin-${group}-${page}`;
+export const INV = (page) => `inv-transactions-${page}`;

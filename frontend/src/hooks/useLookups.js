@@ -13,7 +13,7 @@ export default function useLookups() {
       api.get('/masters/lead-statuses',        { params: { limit: L } }),
       api.get('/masters/branches',             { params: { limit: L } }),
       api.get('/masters/customer-categories',  { params: { limit: L } }),
-      api.get('/users',                        { params: { limit: L } }),
+      api.get('/users/staff'),
       api.get('/masters/pipeline-stages',      { params: { limit: L } }),
       api.get('/masters/lost-reasons',         { params: { limit: L } }),
       api.get('/masters/areas',                { params: { limit: L } }),

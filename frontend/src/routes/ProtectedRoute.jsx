@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { canAccessPath, firstAllowedPath } from '../utils/accessMenu.js';
+import { canAccessPath, firstAllowedPath, leafFor } from '../utils/accessMenu.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Loader2 } from 'lucide-react';
 
@@ -24,12 +24,12 @@ export default function ProtectedRoute() {
   return <Outlet />;
 }
 
-// Inline guard for routes that need a specific role (e.g. Masters = ADMIN only)
+// Inline guard for routes that need a specific role. A page granted in the user's access list (User Management) also passes.
 export function RoleGuard({ roles, children }) {
   const { user } = useAuth();
 
   const { pathname } = useLocation();
-  const grant = user && pathname.startsWith('/masters') && canAccessPath(user, pathname);
+  const grant = user && !!leafFor(pathname) && canAccessPath(user, pathname);
   if (!user || !(roles.includes(user.role) || grant)) {
     return <Navigate to="/dashboard" replace />;
   }

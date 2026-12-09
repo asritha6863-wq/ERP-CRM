@@ -1,13 +1,16 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/auth.middleware.js';
-import { requireRole } from '../middleware/role.middleware.js';
+import { can, canModule } from '../utils/access.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as products from '../services/product.service.js';
 
 const router = Router();
 
-// Product Master is an Admin screen, like the other masters
-router.use(authenticate, requireRole('ADMIN'));
+// Product Master page edits products; Inventory pages also search them (reads only)
+router.use(authenticate, (req, res, next) => {
+  const ok = can(req.user, ['pm-products']) || (req.method === 'GET' && canModule(req.user, ['inv-']));
+  return ok ? next() : res.status(403).json({ error: 'You do not have access to Product Master' });
+});
 
 router.get('/',       asyncHandler(async (req, res) => res.json(await products.listProducts(req.query))));
 router.get('/:id',    asyncHandler(async (req, res) => res.json(await products.getProduct(req.params.id))));

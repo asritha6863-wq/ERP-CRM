@@ -824,7 +824,7 @@ export function StockVerificationHistoryPage() {
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  useEffect(() => { api.get('/users', { params: { limit: 200 } }).then((r) => setUsers(r.data.data || r.data.users || [])).catch(() => {}); }, []);
+  useEffect(() => { api.get('/users/staff').then((r) => setUsers(r.data.data || r.data.users || [])).catch(() => {}); }, []);
   useEffect(() => {
     const params = Object.fromEntries(Object.entries(applied).filter(([, v]) => v));
     api.get('/inventory/stock-audits/scans', { params: { ...params, page } }).then((r) => { setData(r.data); setError(''); }).catch((e) => setError(errText(e, 'Could not load records')));

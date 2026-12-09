@@ -2,15 +2,18 @@ import { Router } from 'express';
 import multer from 'multer';
 import xlsx from 'xlsx';
 import { authenticate } from '../middleware/auth.middleware.js';
-import { requireRole } from '../middleware/role.middleware.js';
+import { can, canModule } from '../utils/access.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as models from '../services/designModel.service.js';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
-// Model Master is an Admin screen, like the other masters
-router.use(authenticate, requireRole('ADMIN'));
+// Model Master and SKU Design Code pages edit models; Inventory pages also search them (reads only)
+router.use(authenticate, (req, res, next) => {
+  const ok = can(req.user, ['pm-models', 'pm-sku-design-code']) || (req.method === 'GET' && canModule(req.user, ['inv-']));
+  return ok ? next() : res.status(403).json({ error: 'You do not have access to Model Master' });
+});
 
 const sendCsv = (res, name, csv) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');

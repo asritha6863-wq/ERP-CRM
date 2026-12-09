@@ -1,6 +1,34 @@
-// Menu catalogue used for per-user access. Ids match Sidebar item ids.
-// Masters need an explicit grant (ADMIN has all). User Management stays ADMIN-only.
-export const ACCESS_MENU = [
+// Access catalogue for User Management: modules → sections → pages. Ids match the Sidebar item ids,
+// and the backend checks the same ids (backend/src/utils/access.js).
+//   ADMIN              → everything
+//   permissions = null → CRM (except its masters) and the Catalog; Finance, Inventory and Masters need a grant
+//   permissions = [..] → only the ticked pages
+// User Management and Data Backup stay ADMIN-only and are not listed.
+import { FINANCE_GROUPS, FINANCE_ITEMS } from '../components/layout/financeMenu.js';
+import { INVENTORY_GROUPS, INVENTORY_ITEMS } from '../components/layout/inventoryMenu.js';
+
+// Products & Items masters: [url kind, menu label]
+export const PRODUCT_ITEMS = [
+  ['products', 'Product Master'],
+  ['models', 'Model Master'],
+  ['design-names', 'Design Name Master'],
+  ['forms', 'Form Master'],
+  ['sub-collections', 'Sub Collection Master'],
+  ['categories', 'Category Master'],
+  ['product-categories', 'Product Category Master'],
+  ['sub-categories', 'Sub-Category Master'],
+  ['brands', 'Brand Master'],
+  ['labs', 'Lab Master'],
+  ['sizes', 'Sizes Master'],
+  ['genders', 'Gender Master'],
+  ['metal-colors', 'Metal Color Master'],
+  ['collections', 'Collection Master'],
+  ['workstyles', 'Workstyle Master'],
+  ['articles', 'Article Master'],
+  ['sku-design-code', 'SKU Design Code Alteration'],
+];
+
+const CRM_SECTIONS = [
   { id: 'customers', label: 'Customers', path: '/customers' },
   { id: 'sales-pipeline', label: 'Sales Pipeline', children: [
     { id: 'leads', label: 'Leads', path: '/leads' },
@@ -58,27 +86,66 @@ export const ACCESS_MENU = [
   ] },
 ];
 
-// Flat list of every grantable id (leaf ids + standalone items)
-export const ALL_ACCESS_IDS = ACCESS_MENU.flatMap((m) => (m.children ? m.children.map((c) => c.id) : [m.id]));
-const LEAVES = ACCESS_MENU.flatMap((m) => (m.children ? m.children : [m]));
+const grouped = (groups, items) => groups
+  .map((g) => ({ id: `grp-${g.id}`, label: g.label, children: items.filter((i) => g.match(i.id)).map(({ id, label, path }) => ({ id, label, path })) }))
+  .filter((g) => g.children.length);
 
-// ADMIN: everything. Others: permissions array if set, otherwise everything (role default).
+export const ACCESS_MODULES = [
+  { id: 'crm', label: 'CRM', sections: CRM_SECTIONS },
+  { id: 'catalog', label: 'Catalog', sections: [{ id: 'catalog', label: 'Catalog', path: '/catalog' }] },
+  { id: 'master', label: 'Master', sections: [
+    { id: 'grp-products-items', label: 'Products & Items', children: PRODUCT_ITEMS.map(([kind, label]) => ({ id: `pm-${kind}`, label, path: `/masters/items/${kind}` })) },
+    { id: 'grp-stones', label: 'Stones, Suppliers & Labels', children: [
+      { id: 'sm-purities', label: 'Purity Master', path: '/masters/items/purities' },
+      { id: 'suppliers', label: 'Supplier Master', path: '/masters/items/suppliers' },
+      { id: 'label-designs', label: 'Label Design Master', path: '/masters/items/label-designs' },
+    ] },
+    { id: 'grp-organisation', label: 'Organisation & Setup', children: [
+      { id: 'companies', label: 'Companies', path: '/masters/companies' },
+      { id: 'branches', label: 'Branches', path: '/masters/branches' },
+      { id: 'contact-types', label: 'Contact Types', path: '/masters/contact-types' },
+      { id: 'customer-categories', label: 'Customer Categories', path: '/masters/customer-categories' },
+      { id: 'pipeline-stages', label: 'Pipeline Stages', path: '/masters/pipeline-stages' },
+      { id: 'lost-reasons', label: 'Lost Reasons', path: '/masters/lost-reasons' },
+    ] },
+  ] },
+  { id: 'finance', label: 'Finance', sections: grouped(FINANCE_GROUPS, FINANCE_ITEMS) },
+  { id: 'inventory', label: 'Inventory', sections: grouped(INVENTORY_GROUPS, INVENTORY_ITEMS) },
+];
+// Kept for older imports: the CRM part of the catalogue
+export const ACCESS_MENU = CRM_SECTIONS;
+
+/** Page ids of a section (a section is either a page itself or a group of pages) */
+export const sectionIds = (s) => (s.children ? s.children.map((x) => x.id) : [s.id]);
+export const moduleIds = (m) => m.sections.flatMap(sectionIds);
+const LEAVES = ACCESS_MODULES.flatMap((m) => m.sections.flatMap((s) => (s.children ? s.children : [s])));
+export const ALL_ACCESS_IDS = LEAVES.map((l) => l.id);
+
+// CRM masters: need an explicit grant (as before)
 export const MASTER_IDS = ['stage-master', 'area-master', 'location-master', 'lead-source', 'channel', 'lead-status'];
+// Pages a user without a custom list cannot open: CRM masters and everything in Master, Finance and Inventory
+const GRANT_ONLY = new Set([...MASTER_IDS, ...['master', 'finance', 'inventory'].flatMap((id) => moduleIds(ACCESS_MODULES.find((m) => m.id === id)))]);
+/** The pages ticked when an admin first switches a user to a custom list (the role defaults) */
+export const DEFAULT_ACCESS_IDS = ALL_ACCESS_IDS.filter((id) => !GRANT_ONLY.has(id));
+const ADMIN_ONLY_PREFIXES = ['/masters', '/finance', '/inventory'];
 
 export function canAccessId(user, id) {
   if (!user) return false;
   if (user.role === 'ADMIN' || id === 'dashboard') return true;
-  if (!Array.isArray(user.permissions)) return !MASTER_IDS.includes(id);
+  if (!Array.isArray(user.permissions)) return !GRANT_ONLY.has(id) && !id.startsWith('fin-') && !id.startsWith('inv-') && !id.startsWith('pm-');
   return user.permissions.includes(id);
 }
-
-export function canAccessPath(user, pathname) {
-  const leaf = LEAVES.find((l) => pathname === l.path || pathname.startsWith(l.path + '/'));
-  if (leaf) return canAccessId(user, leaf.id);
-  return !(pathname.startsWith('/masters') && user?.role !== 'ADMIN');
+/** The catalogue page a path belongs to (longest matching path), if any */
+export function leafFor(pathname) {
+  return LEAVES.filter((l) => l.path && (pathname === l.path || pathname.startsWith(l.path + '/')))
+    .sort((a, b) => b.path.length - a.path.length)[0] || null;
 }
-
+export function canAccessPath(user, pathname) {
+  const leaf = leafFor(pathname);
+  if (leaf) return canAccessId(user, leaf.id);
+  return !(ADMIN_ONLY_PREFIXES.some((p) => pathname.startsWith(p)) && user?.role !== 'ADMIN');
+}
 export function firstAllowedPath(user) {
-  const leaf = LEAVES.find((l) => canAccessId(user, l.id));
+  const leaf = LEAVES.find((l) => l.path && canAccessId(user, l.id));
   return leaf ? leaf.path : '/dashboard';
 }

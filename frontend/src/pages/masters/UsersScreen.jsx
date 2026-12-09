@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Plus, Pencil, ToggleLeft, ToggleRight, Eye, EyeOff, ShieldCheck, Users, Settings2, User } from 'lucide-react';
+import { Plus, Pencil, ToggleLeft, ToggleRight, Eye, EyeOff, ShieldCheck, Users, Settings2, User, ChevronDown } from 'lucide-react';
 import useUsers from '../../hooks/useUsers.js';
 import Pagination from '../../components/ui/Pagination.jsx';
 import Button from '../../components/ui/Button.jsx';
 import api from '../../services/api.js';
-import { ACCESS_MENU, ALL_ACCESS_IDS, MASTER_IDS } from '../../utils/accessMenu.js';
+import { ACCESS_MODULES, ALL_ACCESS_IDS, DEFAULT_ACCESS_IDS, moduleIds, sectionIds } from '../../utils/accessMenu.js';
 
 const ROLE_META = {
   ADMIN:   { label: 'Admin',   desc: 'Full access to everything including Masters and User Management', color: 'bg-purple-100 text-purple-700 border-purple-200', icon: ShieldCheck },
@@ -36,64 +36,95 @@ function RolePicker({ value, onChange }) {
   );
 }
 
+const MODULE_HINT = {
+  crm: 'Leads, customers, engagement, reports and CRM masters',
+  catalog: 'Product catalogue and favourites',
+  master: 'Product, item, purity, supplier and organisation masters',
+  finance: 'Vouchers, reports, transactions and chart of accounts',
+  inventory: 'Purchases, stock movements, old gold, job work and melting',
+};
+
+/** Tick state of a set of page ids: 'all' | 'some' | 'none' */
+const stateOf = (ids, perms) => { const n = ids.filter((i) => perms.includes(i)).length; return n === 0 ? 'none' : n === ids.length ? 'all' : 'some'; };
+function Tick({ state, onChange, small }) {
+  return (
+    <input type="checkbox" className={`accent-brand-500 ${small ? 'w-3.5 h-3.5' : 'w-4 h-4'} shrink-0`} checked={state === 'all'}
+      ref={(el) => { if (el) el.indeterminate = state === 'some'; }} onChange={onChange} onClick={(e) => e.stopPropagation()} />
+  );
+}
+
+/** Module → section → page access. Ticking a module or section ticks every page in it. */
 function PermissionPicker({ permissions, onChange }) {
-  const togglePerm = (ids) => {
+  const [open, setOpen] = useState(() => ({ crm: true }));
+  const toggle = (ids) => {
     const all = ids.every((i) => permissions.includes(i));
     const rest = permissions.filter((p) => !ids.includes(p));
     onChange(all ? rest : [...rest, ...ids]);
   };
-  const count = permissions.length;
-  const total = ALL_ACCESS_IDS.length;
+  const known = permissions.filter((i) => ALL_ACCESS_IDS.includes(i));
 
   return (
     <div className="border border-gray-200 rounded-xl overflow-hidden">
-      {/* Header bar */}
       <div className="flex items-center justify-between bg-gray-50 border-b border-gray-200 px-3 py-2">
-        <span className="text-xs font-semibold text-gray-700">{count} / {total} sections selected</span>
+        <span className="text-xs font-semibold text-gray-700">
+          {ACCESS_MODULES.filter((m) => stateOf(moduleIds(m), permissions) !== 'none').length} / {ACCESS_MODULES.length} modules · {known.length} / {ALL_ACCESS_IDS.length} pages
+        </span>
         <div className="flex gap-3 text-xs">
-          <button type="button" className="text-brand-600 font-medium hover:underline"
-            onClick={() => onChange([...ALL_ACCESS_IDS])}>All</button>
-          <button type="button" className="text-gray-400 hover:underline"
-            onClick={() => onChange([])}>None</button>
+          <button type="button" className="text-brand-600 font-medium hover:underline" onClick={() => onChange([...ALL_ACCESS_IDS])}>All</button>
+          <button type="button" className="text-gray-400 hover:underline" onClick={() => onChange([])}>None</button>
         </div>
       </div>
 
-      {/* Sections */}
-      <div className="max-h-72 overflow-y-auto divide-y divide-gray-100">
-        {ACCESS_MENU.map((sec) => {
-          const ids = sec.children ? sec.children.map((c) => c.id) : [sec.id];
-          const n   = ids.filter((i) => permissions.includes(i)).length;
-          const isMasterSec = sec.id === 'masters';
-
+      <div className="divide-y divide-gray-100">
+        {ACCESS_MODULES.map((m) => {
+          const ids = moduleIds(m);
+          const st = stateOf(ids, permissions);
+          const n = ids.filter((i) => permissions.includes(i)).length;
+          const isOpen = !!open[m.id];
+          const single = m.sections.length === 1 && !m.sections[0].children;
           return (
-            <div key={sec.id} className="px-3 py-2.5">
-              {/* Section header */}
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox"
-                  className="accent-brand-500 w-4 h-4"
-                  checked={n === ids.length}
-                  ref={(el) => { if (el) el.indeterminate = n > 0 && n < ids.length; }}
-                  onChange={() => togglePerm(ids)} />
-                <span className="text-sm font-semibold text-gray-800">{sec.label}</span>
-                {isMasterSec && (
-                  <span className="ml-auto text-[10px] bg-amber-50 text-amber-600 border border-amber-200 rounded px-1.5 py-0.5 font-medium">
-                    Read-only masters data
+            <div key={m.id}>
+              {/* Module row */}
+              <div className={`flex items-center gap-2.5 px-3 py-2.5 ${st !== 'none' ? 'bg-brand-50/40' : ''}`}>
+                <Tick state={st} onChange={() => toggle(ids)} />
+                <button type="button" onClick={() => !single && setOpen((o) => ({ ...o, [m.id]: !o[m.id] }))} className="flex-1 flex items-center gap-2 text-left min-w-0" aria-expanded={single ? undefined : isOpen}>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-gray-900">{m.label}</span>
+                    <span className="block text-[11px] text-gray-400 truncate">{MODULE_HINT[m.id]}</span>
                   </span>
-                )}
-              </label>
+                  <span className={`ml-auto shrink-0 text-[10px] font-semibold rounded-full px-2 py-0.5 ${st === 'none' ? 'bg-gray-100 text-gray-400' : 'bg-brand-100 text-brand-700'}`}>
+                    {st === 'none' ? 'No access' : single ? 'Access' : `${n} / ${ids.length}`}
+                  </span>
+                  {!single && <ChevronDown className={`w-4 h-4 text-gray-400 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />}
+                </button>
+              </div>
 
-              {/* Sub-items */}
-              {sec.children && (
-                <div className="mt-2 ml-6 grid grid-cols-2 gap-x-4 gap-y-1.5">
-                  {sec.children.map((c) => (
-                    <label key={c.id} className="flex items-center gap-2 cursor-pointer select-none">
-                      <input type="checkbox"
-                        className="accent-brand-500 w-3.5 h-3.5"
-                        checked={permissions.includes(c.id)}
-                        onChange={() => togglePerm([c.id])} />
-                      <span className="text-xs text-gray-600">{c.label}</span>
-                    </label>
-                  ))}
+              {/* Sections and pages */}
+              {isOpen && !single && (
+                <div className="bg-gray-50/60 px-3 pb-3 pt-1 space-y-2">
+                  {m.sections.map((s) => {
+                    const sids = sectionIds(s);
+                    return (
+                      <div key={s.id} className="rounded-lg bg-white border border-gray-100 px-3 py-2">
+                        <label className="flex items-center gap-2 cursor-pointer select-none">
+                          <Tick state={stateOf(sids, permissions)} onChange={() => toggle(sids)} />
+                          <span className="text-xs font-semibold text-gray-800">{s.label}</span>
+                          {s.id === 'masters' && <span className="ml-auto text-[10px] bg-amber-50 text-amber-600 border border-amber-200 rounded px-1.5 py-0.5 font-medium">Can edit masters</span>}
+                          {s.children && <span className="ml-auto text-[10px] text-gray-400">{sids.filter((i) => permissions.includes(i)).length}/{sids.length}</span>}
+                        </label>
+                        {s.children && (
+                          <div className="mt-2 ml-6 grid grid-cols-2 gap-x-4 gap-y-1.5">
+                            {s.children.map((x) => (
+                              <label key={x.id} className="flex items-center gap-2 cursor-pointer select-none">
+                                <Tick small state={permissions.includes(x.id) ? 'all' : 'none'} onChange={() => toggle([x.id])} />
+                                <span className="text-xs text-gray-600">{x.label}</span>
+                              </label>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -103,6 +134,9 @@ function PermissionPicker({ permissions, onChange }) {
     </div>
   );
 }
+
+/** Short summary for a user card: modules they can open */
+const accessSummary = (perms) => ACCESS_MODULES.filter((m) => stateOf(moduleIds(m), perms) !== 'none').map((m) => m.label);
 
 // ── Main screen ────────────────────────────────────────────────────────────────
 export default function UsersScreen() {
@@ -202,12 +236,12 @@ export default function UsersScreen() {
                     </span>
                   )}
                   {permsCount !== null ? (
-                    <span className="flex items-center gap-1 bg-brand-50 border border-brand-200 text-brand-600 rounded-md px-2 py-0.5">
-                      {permsCount} sections
+                    <span className="flex items-center gap-1 bg-brand-50 border border-brand-200 text-brand-600 rounded-md px-2 py-0.5" title={`${permsCount} pages`}>
+                      {accessSummary(u.permissions).join(' · ') || 'No modules'}
                     </span>
                   ) : (
                     <span className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-md px-2 py-0.5">
-                      Full access
+                      {u.role === 'ADMIN' ? 'Full access' : 'CRM · Catalog (default)'}
                     </span>
                   )}
                   <span className={`flex items-center gap-1 rounded-md px-2 py-0.5 border ${u.isActive ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-gray-50 text-gray-400 border-gray-200'}`}>
@@ -309,20 +343,20 @@ export default function UsersScreen() {
                 <section>
                   <p className="text-xs font-bold tracking-widest text-gray-400 uppercase mb-1">3 · Module Access</p>
                   <p className="text-xs text-gray-500 mb-3">
-                    By default the user sees everything their role allows. Toggle below to choose specific modules.
+                    By default the user sees the CRM and the Catalog. Turn on custom access to choose modules (CRM, Catalog, Master, Finance, Inventory) and the sections inside each.
                   </p>
 
                   {/* Toggle */}
                   <label className="flex items-center justify-between gap-3 cursor-pointer p-3 rounded-xl border border-gray-200 hover:bg-gray-50 mb-3">
                     <div>
-                      <p className="text-sm font-semibold text-gray-800">Restrict to specific modules</p>
-                      <p className="text-xs text-gray-400">{form.customAccess ? 'Custom access — only the ticked modules below are visible.' : 'Full access — all role-allowed modules are visible.'}</p>
+                      <p className="text-sm font-semibold text-gray-800">Custom module &amp; section access</p>
+                      <p className="text-xs text-gray-400">{form.customAccess ? 'Only the ticked modules and sections below are visible.' : 'Role defaults: CRM (without its masters) and the Catalog.'}</p>
                     </div>
                     <div onClick={() => setForm((f) => ({
                       ...f,
                       customAccess: !f.customAccess,
                       permissions: !f.customAccess && !f.permissions.length
-                        ? ALL_ACCESS_IDS.filter((i) => !MASTER_IDS.includes(i))
+                        ? [...DEFAULT_ACCESS_IDS]
                         : f.permissions,
                     }))}
                       className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${form.customAccess ? 'bg-brand-500' : 'bg-gray-200'}`}>

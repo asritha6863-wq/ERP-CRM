@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useGlobalFilter } from '../../context/GlobalFilterContext.jsx';
 import { useTabs } from '../../context/TabContext.jsx';
 import { titleFor } from './Sidebar.jsx';
+import { canAccessId } from '../../utils/accessMenu.js';
 
 const SELECT_WRAP = 'hidden xl:flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg px-2.5 h-9 min-w-0';
 const SELECT      = 'bg-transparent text-xs text-gray-700 focus:outline-none cursor-pointer min-w-0 max-w-[8rem] truncate';
@@ -146,10 +147,10 @@ export default function Topbar({ onMenu }) {
           </div>
         )}
 
-        <button onClick={() => go('catalog', 'Catalog', '/catalog?fav=1')} title="Favourite products" aria-label="Favourite products"
+        {canAccessId(user, 'catalog') && <button onClick={() => go('catalog', 'Catalog', '/catalog?fav=1')} title="Favourite products" aria-label="Favourite products"
           className={`${ICON_BTN} !text-brand-600 !border-brand-200`}>
           <Heart className="w-[17px] h-[17px]" />
-        </button>
+        </button>}
         {user?.role === 'ADMIN' && (
           <button onClick={() => go('backup', 'Data Backup', '/masters/backup')} title="Data Backup" aria-label="Data Backup" className={`${ICON_BTN} hidden sm:flex`}>
             <DatabaseBackup className="w-[17px] h-[17px]" />

@@ -13,30 +13,10 @@ import { FINANCE_GROUPS, FINANCE_ITEMS } from './financeMenu.js';
 import { INVENTORY_GROUPS, INVENTORY_ITEMS } from './inventoryMenu.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTabs } from '../../context/TabContext.jsx';
-import { canAccessId } from '../../utils/accessMenu.js';
+import { canAccessId, PRODUCT_ITEMS } from '../../utils/accessMenu.js';
 
 const ALL = ['ADMIN', 'MANAGER', 'SALES'];
 
-// Products & Items masters: [url kind, menu label]
-const PRODUCT_ITEMS = [
-  ['products', 'Product Master'],
-  ['models', 'Model Master'],
-  ['design-names', 'Design Name Master'],
-  ['forms', 'Form Master'],
-  ['sub-collections', 'Sub Collection Master'],
-  ['categories', 'Category Master'],
-  ['product-categories', 'Product Category Master'],
-  ['sub-categories', 'Sub-Category Master'],
-  ['brands', 'Brand Master'],
-  ['labs', 'Lab Master'],
-  ['sizes', 'Sizes Master'],
-  ['genders', 'Gender Master'],
-  ['metal-colors', 'Metal Color Master'],
-  ['collections', 'Collection Master'],
-  ['workstyles', 'Workstyle Master'],
-  ['articles', 'Article Master'],
-  ['sku-design-code', 'SKU Design Code Alteration'],
-];
 // Icons as in the reference design; anything not listed uses Layers
 const PRODUCT_ICONS = {
   'products': Package, 'categories': LayoutGrid, 'product-categories': LayoutGrid,
@@ -264,7 +244,8 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
   const visible = NAV
     .filter((item) => item.id === 'masters' || item.roles?.includes(user?.role))
     .map((item) => (item.children
-      ? { ...item, children: item.children.filter((c) => (!c.roles || c.roles.includes(user?.role))) }
+      // Master pages can be granted per user (checked below); User Management and Data Backup stay Admin only
+      ? { ...item, children: item.children.filter((c) => (!c.roles || c.roles.includes(user?.role) || (item.id === 'masters' && !['users', 'backup'].includes(c.id)))) }
       : item))
     .map((item) => (item.children && !(item.id === 'masters' && user?.role === 'ADMIN')
       ? { ...item, children: item.children.filter((c) => canAccessId(user, c.id)) } : item))
@@ -272,9 +253,12 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
     .filter((item) => item.id === 'dashboard' || (item.children ? item.children.length > 0 : canAccessId(user, item.id)));
 
   const masterItems = visible.find((item) => item.id === 'masters')?.children || [];
-  const financeItems = FINANCE_ITEMS.filter((i) => i.roles.includes(user?.role));
-  const inventoryItems = INVENTORY_ITEMS.filter((i) => i.roles.includes(user?.role));
-  const rail = RAIL.filter((r) => (r.id === 'master' ? masterItems.length > 0 : r.id === 'finance' ? financeItems.length > 0 : r.id === 'inventory' ? inventoryItems.length > 0 : true));
+  const financeItems = FINANCE_ITEMS.filter((i) => canAccessId(user, i.id));
+  const inventoryItems = INVENTORY_ITEMS.filter((i) => canAccessId(user, i.id));
+  // A module shows on the icon bar only when the user can open at least one of its pages
+  const rail = RAIL.filter((r) => (r.id === 'master' ? masterItems.length > 0 : r.id === 'finance' ? financeItems.length > 0
+    : r.id === 'inventory' ? inventoryItems.length > 0 : r.id === 'catalog' ? canAccessId(user, 'catalog')
+    : r.id === 'crm' ? visible.some((item) => item.id !== 'dashboard' && item.id !== 'masters') : true));
 
   // On phones the drawer always shows a menu: the chosen one, else the current module's, else CRM
   const shown = panel || (drawerOpen ? (hasPanel(current) ? current : 'crm') : null);

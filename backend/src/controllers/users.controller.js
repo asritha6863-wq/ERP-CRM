@@ -6,6 +6,16 @@ import { hashPassword } from '../utils/hash.js';
 // permissions: array of menu ids; anything else = role defaults (null)
 const cleanPerms = (p) => (Array.isArray(p) ? p.filter((x) => typeof x === 'string').slice(0, 200) : Prisma.DbNull);
 
+// GET /api/users/staff — names for staff dropdowns (owner, assigned employee). Any signed-in user; no emails or access lists.
+export const listStaff = asyncHandler(async (req, res) => {
+  const data = await prisma.user.findMany({
+    select: { id: true, name: true, role: true, branchId: true, isActive: true },
+    orderBy: { name: 'asc' },
+    take: 1000,
+  });
+  res.json({ data, total: data.length });
+});
+
 // GET /api/users — paginated + search
 export const listUsers = asyncHandler(async (req, res) => {
   const page   = Math.max(1, parseInt(req.query.page)  || 1);
