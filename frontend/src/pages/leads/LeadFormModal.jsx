@@ -3,6 +3,7 @@ import { X, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import api from '../../services/api.js';
 import { rules } from '../../utils/validation.js';
 import PhoneInput from '../../components/ui/PhoneInput.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 
 const EMPTY = {
   // Step 1 — Basic Info
@@ -30,6 +31,7 @@ const EMPTY = {
   email:        '',
 
   // Step 3 — Assignment
+  ownerId:      '',          // Owner / employee: staff of the branch chosen in step 2
   assignedToId: '',
   referredBy:   '',
   priority:     'MEDIUM',
@@ -58,6 +60,9 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
   const [error, setError]   = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [contacts, setContacts] = useState([]);
+  const { user } = useAuth();
+  // The Instore page passes { channel: 'INSTORE' } for a new lead, so only a saved lead (with an id) is an edit
+  const isEdit = !!initial?.id;
 
   useEffect(() => {
     if (open) {
@@ -87,6 +92,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
           channel:       initial.channel       || '',
           marketingChannel: initial.marketingChannel || '',
           email:         initial.email         || '',
+          ownerId:       initial.ownerId       || '',
           assignedToId:  initial.assignedToId  || '',
           referredBy:    initial.referredBy    || '',
           priority:      initial.priority      || 'MEDIUM',
@@ -149,7 +155,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
       if (!e.altPhone && form.altPhone && form.altPhone === form.phone) {
         e.altPhone = 'Alternate phone must be different from the mobile number';
       }
-      if (!form.dnf && form.marriageDate && form.visitedDate && form.marriageDate < form.visitedDate && !initial) {
+      if (!form.dnf && form.marriageDate && form.visitedDate && form.marriageDate < form.visitedDate && !isEdit) {
         e.marriageDate = 'Marriage date cannot be before the visited date';
       }
     }
@@ -158,6 +164,8 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
       add('email',   rules.email(form.email));
     }
     if (n === 3) {
+      if (!form.branchId) e.ownerId = 'Select the branch in step 2 first';
+      else if (!form.ownerId) e.ownerId = 'Select the owner / employee';
       add('expectedWeight', rules.nonNegative(form.expectedWeight, 'Weight'));
       add('expectedAmount', rules.nonNegative(form.expectedAmount, 'Expected amount'));
       if (form.followUpDate && form.dueDate && form.followUpDate > form.dueDate) {
@@ -210,6 +218,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
         sourceId:     form.sourceId   || null,
         statusId:     form.statusId   || null,
         branchId:     form.branchId   || null,
+        ownerId:      form.ownerId || null,
         assignedToId: form.assignedToId || null,
         sentiment:    form.sentiment,
         dueDate:      form.dueDate    || null,
@@ -221,7 +230,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
         rating:       null,
         tagNames:     form.tagNames,
         // Gender, religion, etc. now have their own columns. Response has none, so on create it is kept in notes.
-        notes: initial ? (form.notes.trim() || null) : [
+        notes: isEdit ? (form.notes.trim() || null) : [
           form.response.trim() && `Response: ${form.response.trim()}`,
           form.notes.trim(),
         ].filter(Boolean).join(' | ') || null,
@@ -234,6 +243,20 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
 
   const { sources = [], statuses = [], branches = [], staff = [], areas = [], locations = [], channels = [] } = lookups;
   const active = (list) => list.filter((x) => x.isActive !== false);
+  // Owners: active staff of the chosen branch (a saved owner stays listed so editing doesn't drop it)
+  const owners = form.branchId
+    ? staff.filter((s) => (s.isActive !== false && s.branchId === form.branchId) || s.id === form.ownerId)
+    : [];
+
+  // Changing the branch clears an owner from another branch; the current user is suggested when they work there
+  const pickBranch = (branchId) => {
+    setForm((f) => {
+      const keep = staff.find((s) => s.id === f.ownerId && s.branchId === branchId);
+      const me = !f.ownerId || !keep ? staff.find((s) => s.id === user?.id && s.branchId === branchId && s.isActive !== false) : null;
+      return { ...f, branchId, ownerId: keep ? f.ownerId : me?.id || '' };
+    });
+    setFieldErrors((e) => (e.ownerId ? { ...e, ownerId: undefined } : e));
+  };
 
   // Picking a lead source pre-selects its default Outdoor/Instore source; the user can still change it
   const pickSource = (id) => {
@@ -253,7 +276,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 pt-5 pb-4">
-          <h2 className="text-xl font-bold text-gray-900">{initial ? 'Edit Lead' : 'New Lead'}</h2>
+          <h2 className="text-xl font-bold text-gray-900">{isEdit ? 'Edit Lead' : initial?.channel === 'INSTORE' ? 'New Instore Lead' : 'New Lead'}</h2>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500">
             <X className="w-5 h-5" />
           </button>
@@ -403,7 +426,7 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
           {step === 2 && (
             <div className="grid grid-cols-2 gap-4">
               <Field label="BRANCH">
-                <select value={form.branchId} onChange={setE('branchId')} className={INPUT}>
+                <select value={form.branchId} onChange={(e) => pickBranch(e.target.value)} className={INPUT}>
                   <option value="">Select Branch</option>
                   {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                 </select>
@@ -462,9 +485,16 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
           {/* ── Step 3: Assignment ───────────────────── */}
           {step === 3 && (
             <div className="grid grid-cols-2 gap-4">
-              <Field label="ASSIGNED TO">
+              <Field label="OWNER / EMPLOYEE *" error={err('ownerId')}>
+                <select value={form.ownerId} onChange={setE('ownerId')} className={INPUT} disabled={!form.branchId}>
+                  <option value="">{!form.branchId ? 'Select Branch First (Step 2)' : owners.length ? 'Select Owner / Employee' : 'No staff at this branch'}</option>
+                  {owners.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </Field>
+
+              <Field label="ASSIGNED EMPLOYEE">
                 <select value={form.assignedToId} onChange={setE('assignedToId')} className={INPUT}>
-                  <option value="">Select Employee</option>
+                  <option value="">Select Assigned Employee</option>
                   {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               </Field>

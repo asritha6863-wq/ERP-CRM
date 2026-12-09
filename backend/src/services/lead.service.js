@@ -9,6 +9,7 @@ const LEAD_INCLUDE = {
   status:     { select: { id: true, name: true, color: true } },
   branch:     { select: { id: true, name: true } },
   assignedTo: { select: { id: true, name: true } },
+  owner:      { select: { id: true, name: true } },
   tags:       { select: { id: true, name: true } },
   customer:   { select: { id: true } },
   stage:      { select: { id: true, name: true } },
@@ -228,9 +229,20 @@ function detailFields(data, { onlyPresent }) {
   return out;
 }
 
+/** The owner must be an active user of the lead's branch. Returns the id to save (null clears it). */
+async function checkOwner(ownerId, branchId) {
+  if (!ownerId) return null;
+  const owner = await prisma.user.findUnique({ where: { id: ownerId }, select: { name: true, isActive: true, branchId: true } });
+  if (!owner) bad('Owner / employee not found');
+  if (!owner.isActive) bad(`${owner.name} is inactive and cannot own leads`);
+  if (branchId && owner.branchId && owner.branchId !== branchId) bad(`${owner.name} does not belong to the selected branch`);
+  return ownerId;
+}
+
 export async function createLead(user, data) {
   data = { ...data };
   validateLeadInput(data, true);
+  const ownerId = await checkOwner(data.ownerId, data.branchId || null);
   const { firstName, lastName, email, phone, sourceId, statusId, branchId,
           assignedToId, tagNames = [], sentiment, rating, channel, companyId,
           dueDate, notes, priority, marriageDate, dnf, expectedWeight, expectedAmount,
@@ -273,6 +285,7 @@ export async function createLead(user, data) {
       statusId:  statusId || null,
       branchId:  branchId || null,
       assignedToId: assignedToId || null,
+      ownerId,
       sentiment: sentiment || 'NEUTRAL',
       rating:    rating ? +rating : null,
       dueDate:   dueDate ? new Date(dueDate) : null,
@@ -313,6 +326,10 @@ export async function updateLead(user, id, data) {
   data = { ...data };
   validateLeadInput(data, false);
   if (data.phone === null) bad('Mobile number cannot be empty');
+  // Re-check the owner when it or the branch changes
+  const ownerId = data.ownerId !== undefined || data.branchId !== undefined
+    ? await checkOwner(data.ownerId !== undefined ? data.ownerId : existing.ownerId, data.branchId !== undefined ? data.branchId : existing.branchId)
+    : undefined;
 
   const { firstName, lastName, email, phone, sourceId, statusId, branchId,
           assignedToId, tagNames, sentiment, rating, dueDate, notes,
@@ -336,6 +353,9 @@ export async function updateLead(user, id, data) {
     const newStage = await prisma.pipelineStage.findUnique({ where: { id: stageId }, select: { name: true } });
     activities.push({ type: 'STAGE_CHANGE', description: `Stage updated to ${newStage?.name || 'unknown'}` });
   }
+  if (data.ownerId !== undefined && (data.ownerId || null) !== existing.ownerId) {
+    activities.push({ type: 'ASSIGNMENT_CHANGE', description: 'Owner / employee changed' });
+  }
   if (assignedToId && assignedToId !== existing.assignedToId) {
     activities.push({ type: 'ASSIGNMENT_CHANGE', description: `Assigned staff changed` });
   }
@@ -353,6 +373,7 @@ export async function updateLead(user, id, data) {
       ...(statusId   !== undefined && { statusId }),
       ...(branchId   !== undefined && { branchId }),
       ...(assignedToId !== undefined && { assignedToId }),
+      ...(data.ownerId !== undefined && { ownerId }),
       ...(sentiment  && { sentiment }),
       ...(rating     !== undefined && { rating: rating ? +rating : null }),
       ...(dueDate    !== undefined && { dueDate: dueDate ? new Date(dueDate) : null }),

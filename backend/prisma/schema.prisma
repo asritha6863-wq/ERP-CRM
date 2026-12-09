@@ -93,6 +93,7 @@ model User {
 
   dateOfBirth      DateTime?
   createdLeads     Lead[]     @relation("LeadCreator")
+  ownedLeads       Lead[]     @relation("LeadOwner")
   feedbackServed   Feedback[] @relation("FeedbackSalesman")
   feedbackCalls    FeedbackRequest[] @relation("FeedbackRequestCompleter")
   advisedAppts     Appointment[]     @relation("AppointmentAdvisor")
@@ -290,6 +291,8 @@ model Lead {
   branch        Branch?     @relation(fields: [branchId], references: [id])
   assignedToId  String?
   assignedTo    User?       @relation("AssignedStaff", fields: [assignedToId], references: [id])
+  ownerId       String?     // Owner / employee responsible for the lead (staff of the lead's branch)
+  owner         User?       @relation("LeadOwner", fields: [ownerId], references: [id])
   tags          Tag[]
   sentiment     Sentiment   @default(NEUTRAL)
   rating        Int?
@@ -335,6 +338,7 @@ model Lead {
   @@index([channel])
   @@index([branchId])
   @@index([assignedToId])
+  @@index([ownerId])
   @@index([statusId])
   @@index([stageId])
   @@index([priority])

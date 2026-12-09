@@ -59,6 +59,18 @@ const NAV = [
   },
 
   {
+    // Lead masters, also listed under the Master module. Staff see the ones they have been granted.
+    id: 'crm-masters', label: 'Masters', icon: Database, roles: ALL,
+    children: [
+      { id: 'stage-master',    label: 'Stage Master',       path: '/masters/stage',        icon: Settings2 },
+      { id: 'area-master',     label: 'Area Master',        path: '/masters/areas',        icon: MapPin    },
+      { id: 'location-master', label: 'Location Master',    path: '/masters/locations',    icon: MapPin    },
+      { id: 'lead-source',     label: 'Lead Source Master', path: '/masters/lead-sources', icon: Settings2 },
+      { id: 'channel',         label: 'Channel Master',     path: '/masters/channels',     icon: Radio     },
+    ],
+  },
+
+  {
     // Shown as its own MASTER section in the sidebar, grouped with search (see MasterSection.jsx)
     id: 'masters', label: 'Masters', icon: Database, roles: ['ADMIN'],
     children: [
@@ -179,6 +191,9 @@ const moduleOf = (path) => (path.startsWith('/finance') ? 'finance'
   : path.startsWith('/catalog') ? 'catalog'
   : path === '/dashboard' ? 'home' : 'crm');
 const hasPanel = (id) => !!RAIL.find((r) => r.id === id)?.panel;
+// Master pages that also sit in the CRM menu: opened from there, the CRM menu stays open
+const CRM_MASTER_PATHS = ['/masters/stage', '/masters/areas', '/masters/locations', '/masters/lead-sources', '/masters/channels'];
+const isCrmMaster = (path) => CRM_MASTER_PATHS.some((p) => path === p || path.startsWith(p + '/'));
 const PANEL_CLOSED_KEY = 'navPanelClosed';
 
 /** Page title for the top bar, from the menu labels */
@@ -205,6 +220,7 @@ function getInitOpen(pathname) {
   return {
     'sales-pipeline':        SALES_PATHS.some((p) => pathname.startsWith(p)),
     'masters':               MASTER_PATHS.some((p) => pathname.startsWith(p)),
+    'crm-masters':           isCrmMaster(pathname),
     'customer-management':   CUSTOMER_PATHS.some((p) => pathname.startsWith(p)),
     'engagement':            ENGAGE_PATHS.some((p) => pathname.startsWith(p)),
     'performance-analytics': ANALYTICS_PATHS.some((p) => pathname.startsWith(p)),
@@ -224,9 +240,10 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
   const navigate    = useNavigate();
   const location    = useLocation();
   const [open, setOpen] = useState(() => getInitOpen(location.pathname));
-  const current = moduleOf(location.pathname);
+  const pathModule = moduleOf(location.pathname);
   // Which module's menu is shown next to the icon bar (null = hidden)
-  const [panel, setPanel] = useState(() => (hasPanel(current) && !panelClosedByUser() ? current : null));
+  const [panel, setPanel] = useState(() => (hasPanel(pathModule) && !panelClosedByUser() ? pathModule : null));
+  const current = pathModule === 'master' && panel === 'crm' && isCrmMaster(location.pathname) ? 'crm' : pathModule;
 
   // Moving to another module (e.g. from the top bar) shows its menu, unless the user hid the menu
   useEffect(() => {
