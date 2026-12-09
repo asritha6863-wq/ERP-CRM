@@ -21,6 +21,7 @@ import { WholesalePurchasePage, WholesaleReturnPage, RetailPurchasePage, RetailR
 import { ApprovalIssuePage, ApprovalReceiptPage, OnlineSalePage, OnlineSaleReceivePage, InterCompanyPage } from '../pages/inventory/MemoPages.jsx';
 import { OldGoldPurchasePage, OldGoldApprovalPage, OldGoldSalePage, JobWorkIssuePage, MeltingIssuePage, MeltingReceiptPage, MeltingBatchesPage } from '../pages/inventory/MetalPages.jsx';
 import { SuppliersPage, SupplierGroupsPage } from '../pages/inventory/SupplierPages.jsx';
+import { SkuEnquiryPage, SkuPriceCheckPage, SkuActivityPage, SkuGenerationPage, SkuReversePage, SkuAlterationPage, TagWeightPage } from '../pages/inventory/ToolPages.jsx';
 import CatalogPage from '../pages/catalog/CatalogPage.jsx';
 import CapitalJournalPage, { JournalVoucherPage } from '../pages/finance/CapitalJournalPage.jsx';
 import { ContraPage, PaymentPage, ReceiptPage, PettyCashPage } from '../pages/finance/TransferPages.jsx';
@@ -201,6 +202,13 @@ export default function AppRoutes() {
           <Route path="/inventory/melting-batches" element={<RoleGuard roles={['ADMIN']}><MeltingBatchesPage /></RoleGuard>} />
           <Route path="/inventory/suppliers" element={<RoleGuard roles={['ADMIN']}><SuppliersPage /></RoleGuard>} />
           <Route path="/inventory/supplier-groups" element={<RoleGuard roles={['ADMIN']}><SupplierGroupsPage /></RoleGuard>} />
+          <Route path="/inventory/sku-enquiry" element={<RoleGuard roles={['ADMIN']}><SkuEnquiryPage /></RoleGuard>} />
+          <Route path="/inventory/sku-price-check" element={<RoleGuard roles={['ADMIN']}><SkuPriceCheckPage /></RoleGuard>} />
+          <Route path="/inventory/sku-activity" element={<RoleGuard roles={['ADMIN']}><SkuActivityPage /></RoleGuard>} />
+          <Route path="/inventory/sku-generation" element={<RoleGuard roles={['ADMIN']}><SkuGenerationPage /></RoleGuard>} />
+          <Route path="/inventory/sku-reverse" element={<RoleGuard roles={['ADMIN']}><SkuReversePage /></RoleGuard>} />
+          <Route path="/inventory/sku-alteration" element={<RoleGuard roles={['ADMIN']}><SkuAlterationPage /></RoleGuard>} />
+          <Route path="/inventory/tag-weight-settings" element={<RoleGuard roles={['ADMIN']}><TagWeightPage /></RoleGuard>} />
           <Route path="/inventory/:page" element={<RoleGuard roles={['ADMIN']}><InventoryPlaceholderPage /></RoleGuard>} />
           <Route path="/finance/:page"                element={<RoleGuard roles={['ADMIN']}><FinancePlaceholderPage /></RoleGuard>} />
           <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><ComingSoon name="SKU Design Code Alteration" /></RoleGuard>} />

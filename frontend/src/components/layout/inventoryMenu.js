@@ -2,7 +2,7 @@ import {
   Activity, Database, Wrench, BadgeCheck, PackagePlus, Tags, ArrowLeftRight, PackageCheck, UserCog, Hammer, SlidersHorizontal,
   Flame, LayoutGrid, Box, Users, MapPin, ScanLine, Printer, Search, Send, Inbox, ClipboardList, Truck, Route, Store,
   ClipboardCheck, HandHelping, PackageOpen, ShoppingCart, ShoppingBag, RotateCcw, RefreshCw, Building2, FileOutput, FileInput,
-  ArrowDownLeft, IndianRupee, Boxes, History, Layers,
+  ArrowDownLeft, IndianRupee, Boxes, History, Layers, DollarSign, Activity as ActivityIcon, ScanBarcode, Undo2, PencilLine, Tag,
 } from 'lucide-react';
 
 // INVENTORY section of the sidebar. Screens are placeholders ("coming soon") until each one is built.
@@ -35,6 +35,13 @@ const ITEMS = [
   ['master',       'tray-master',         'Tray / Box Master',            Box],
   ['master',       'karigar-master',      'Karigar Master',               Users],
   ['master',       'stock-location',      'Stock Location Master',        MapPin],
+  ['tools',        'sku-enquiry',         'SKU Enquiry',                  Search],
+  ['tools',        'sku-price-check',     'SKU Price Check',              DollarSign],
+  ['tools',        'sku-activity',        'SKU Activity',                 ActivityIcon],
+  ['tools',        'sku-generation',      'SKU Generation',               ScanBarcode],
+  ['tools',        'sku-reverse',         'SKU Reverse',                  Undo2],
+  ['tools',        'sku-alteration',      'SKU Alteration',               PencilLine],
+  ['tools',        'tag-weight-settings', 'Tag Weight Settings',          Tag],
   ['tools',        'stock-verification',  'Stock Verification & Audit',   ScanLine],
   ['tools',        'stock-verification-history', 'Stock Verification History', History],
   ['tools',        'label-print',         'Barcode Label Print',          Printer],

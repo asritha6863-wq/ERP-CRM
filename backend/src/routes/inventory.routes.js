@@ -10,6 +10,7 @@ import * as ap from '../services/inventory/approval.service.js';
 import * as ic from '../services/inventory/interCompany.service.js';
 import * as mt from '../services/inventory/metal.service.js';
 import * as sp from '../services/inventory/supplier.service.js';
+import * as sku from '../services/inventory/sku.service.js';
 import { ATTACHMENT_MAX } from '../services/finance/finance.service.js';
 
 const router = Router();
@@ -127,4 +128,24 @@ router.get('/supplier-groups',        allow('inv-master-supplier-groups', 'inv-m
 router.post('/supplier-groups',       allow('inv-master-supplier-groups', 'inv-master-suppliers'), asyncHandler(async (req, res) => res.status(201).json(await sp.createGroup(req.body))));
 router.put('/supplier-groups/:id',    GROUPS, asyncHandler(async (req, res) => res.json(await sp.updateGroup(req.params.id, req.body))));
 router.delete('/supplier-groups/:id', GROUPS, asyncHandler(async (req, res) => res.json(await sp.deleteGroup(req.params.id))));
+
+// Tools
+const T = (page) => allow(I(page));
+router.get('/sku/enquiry',          T('sku-enquiry'), asyncHandler(async (req, res) => res.json(await sku.enquiry(req.query))));
+router.get('/sku/enquiry/filters',  allow(I('sku-enquiry'), I('sku-generation'), I('tag-weight-settings')), asyncHandler(async (req, res) => res.json(await sku.enquiryFilters())));
+router.get('/sku/rates',            T('sku-price-check'), asyncHandler(async (req, res) => res.json(await sku.listRates())));
+router.put('/sku/rates',            T('sku-price-check'), asyncHandler(async (req, res) => res.json(await sku.saveRates(req.user, req.body))));
+router.get('/sku/price/:barcode',   T('sku-price-check'), asyncHandler(async (req, res) => res.json(await sku.priceCheck(req.params.barcode))));
+router.get('/sku/activity',         T('sku-activity'), asyncHandler(async (req, res) => res.json(await sku.activity(req.query))));
+router.get('/sku/taggable-bills',   T('sku-generation'), asyncHandler(async (req, res) => res.json(await sku.taggableBills(req.query))));
+router.get('/sku/bills/:id/lines',  T('sku-generation'), asyncHandler(async (req, res) => res.json(await sku.billLines(req.params.id))));
+router.get('/sku/next-barcodes',    T('sku-generation'), asyncHandler(async (req, res) => res.json(await sku.nextBarcodes(req.query.prefix, req.query.count))));
+router.post('/sku/generate',        T('sku-generation'), asyncHandler(async (req, res) => res.status(201).json(await sku.generatePieces(req.user, req.body))));
+router.get('/sku/piece/:barcode',   allow(I('sku-reverse'), I('sku-alteration'), I('sku-enquiry')), asyncHandler(async (req, res) => res.json(await sku.getPiece(req.params.barcode))));
+router.get('/sku/bulk-products',    allow(I('sku-reverse'), I('sku-alteration')), asyncHandler(async (req, res) => res.json(await sku.bulkProducts(req.query))));
+router.get('/sku/reversals',        T('sku-reverse'), asyncHandler(async (req, res) => res.json(await sku.listReversals(req.query))));
+router.post('/sku/reversals',       T('sku-reverse'), asyncHandler(async (req, res) => res.status(201).json(await sku.reversePiece(req.user, req.body))));
+router.post('/sku/alterations',     T('sku-alteration'), asyncHandler(async (req, res) => res.status(201).json(await sku.alterPiece(req.user, req.body))));
+router.get('/sku/tag-weights',      T('tag-weight-settings'), asyncHandler(async (req, res) => res.json(await sku.tagWeights(req.query))));
+router.put('/sku/tag-weights/:id',  T('tag-weight-settings'), asyncHandler(async (req, res) => res.json(await sku.setTagWeight(req.user, req.params.id, req.body))));
 export default router;

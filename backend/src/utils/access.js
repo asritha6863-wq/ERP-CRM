@@ -35,4 +35,6 @@ export const allow = (...ids) => async (req, res, next) => {
 export const allowModule = (...prefixes) => (req, res, next) => (canModule(req.user, prefixes) ? next() : deny(res));
 
 export const FIN = (group, page) => `fin-${group}-${page}`;
-export const INV = (page) => `inv-transactions-${page}`;
+// Inventory page id: the menu group decides the prefix (see frontend inventoryMenu.js)
+const INV_TOOLS = new Set(['stock-verification', 'stock-verification-history', 'sku-enquiry', 'sku-price-check', 'sku-activity', 'sku-generation', 'sku-reverse', 'sku-alteration', 'tag-weight-settings']);
+export const INV = (page) => `inv-${INV_TOOLS.has(page) ? 'tools' : 'transactions'}-${page}`;
