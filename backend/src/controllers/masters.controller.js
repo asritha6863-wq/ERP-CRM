@@ -89,7 +89,7 @@ const ENTITY_MAP = {
 const PRODUCT_MASTERS = {
   'products':           { type: 'PRODUCT' },
   'models':             { type: 'MODEL' },
-  'design-names':       { type: 'DESIGN_NAME' },
+  'design-names':       { type: 'DESIGN_NAME', parentType: 'CATEGORY' },
   'forms':              { type: 'FORM' },
   'collections':        { type: 'COLLECTION' },
   'sub-collections':    { type: 'SUB_COLLECTION', parentType: 'COLLECTION' },
@@ -108,7 +108,7 @@ const PRODUCT_MASTERS = {
   'label-designs':      { type: 'LABEL_DESIGN' },
 };
 // Extra fields some product masters keep
-const EXTRA_FIELDS = { CATEGORY: ['unitType', 'labelDesignId', 'branchIds'] };
+const EXTRA_FIELDS = { CATEGORY: ['unitType', 'labelDesignId', 'branchIds'], DESIGN_NAME: ['productId'] };
 export const UNIT_TYPES = ['G', 'MG', 'KG', 'CT', 'CENT', 'PCS', 'PAIR'];
 for (const [entity, { type, parentType }] of Object.entries(PRODUCT_MASTERS)) {
   const fields = ['name', 'code', 'description', 'isActive', ...(parentType ? ['parentId'] : []), ...(EXTRA_FIELDS[type] || [])];
@@ -161,6 +161,13 @@ async function cleanProductFields(cfg, data, isCreate = false) {
     // Sub-categories need a category, sub collections need a collection
     throw { statusCode: 400, message: `${PARENT_LABEL[cfg.parentType] || 'Parent'} is required` };
   }
+  if ('productId' in data) {
+    // Design names map to a product of the chosen category
+    if (!data.productId) throw { statusCode: 400, message: 'Product name is required' };
+    const product = await prisma.product.findUnique({ where: { id: data.productId }, select: { categoryId: true } });
+    if (!product) throw { statusCode: 400, message: 'Selected product was not found' };
+    if (data.parentId && product.categoryId !== data.parentId) throw { statusCode: 400, message: 'That product is not in the selected category' };
+  }
   if ('parentId' in data) {
     if (!data.parentId) data.parentId = null;
     else {
@@ -194,8 +201,13 @@ export const listMaster = asyncHandler(async (req, res) => {
   const skip  = (page - 1) * limit;
   const search = req.query.search?.trim() || '';
 
+  // Search also matches the parent's name (e.g. the category) and, for design names, the product name
+  const productIds = search && cfg.scope?.type === 'DESIGN_NAME'
+    ? (await prisma.product.findMany({ where: { name: { contains: search, mode: 'insensitive' } }, select: { id: true }, take: 200 })).map((p) => p.id) : [];
   const where = scoped(cfg, search
-    ? { OR: cfg.searchFields.map((f) => ({ [f]: { contains: search, mode: 'insensitive' } })) }
+    ? { OR: [...cfg.searchFields.map((f) => ({ [f]: { contains: search, mode: 'insensitive' } })),
+      ...(cfg.parentType ? [{ parent: { name: { contains: search, mode: 'insensitive' } } }] : []),
+      ...(productIds.length ? [{ productId: { in: productIds } }] : [])] }
     : {});
 
   // Categories limited to some branches are hidden from staff of other branches (Admins see all)
@@ -218,11 +230,19 @@ export const listMaster = asyncHandler(async (req, res) => {
     const usage = await usageFor(cfg.scope.type, items.map((i) => i.id));
     for (const i of items) i.usage = usage.get(i.id);
   }
-  // Categories: label design names
+  // Categories: label design names; design names: product names
   if (cfg.scope?.type === 'CATEGORY') await attachLabelDesigns(items);
+  if (cfg.scope?.type === 'DESIGN_NAME') await attachProducts(items);
 
   res.json({ data: items, total, page, limit, pages: Math.ceil(total / limit) });
 });
+
+async function attachProducts(items) {
+  const ids = [...new Set(items.map((i) => i.productId).filter(Boolean))];
+  const products = ids.length ? await prisma.product.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } }) : [];
+  const byId = new Map(products.map((p) => [p.id, p]));
+  for (const i of items) i.product = i.productId ? byId.get(i.productId) || null : null;
+}
 
 async function attachLabelDesigns(items) {
   const ids = [...new Set(items.map((i) => i.labelDesignId).filter(Boolean))];

@@ -24,6 +24,7 @@ import { SuppliersPage, SupplierGroupsPage } from '../pages/inventory/SupplierPa
 import { SkuEnquiryPage, SkuPriceCheckPage, SkuActivityPage, SkuGenerationPage, SkuReversePage, SkuAlterationPage, TagWeightPage } from '../pages/inventory/ToolPages.jsx';
 import { HallmarkIssuePage, HallmarkReceiptPage, HallmarkRegisterPage } from '../pages/inventory/HallmarkPages.jsx';
 import { RepairInwardPage, RepairTrackingPage, RepairOutwardPage, RepairRegisterPage } from '../pages/inventory/RepairPages.jsx';
+import SkuDesignCodePage from '../pages/masters/SkuDesignCodePage.jsx';
 import CatalogPage from '../pages/catalog/CatalogPage.jsx';
 import CapitalJournalPage, { JournalVoucherPage } from '../pages/finance/CapitalJournalPage.jsx';
 import { ContraPage, PaymentPage, ReceiptPage, PettyCashPage } from '../pages/finance/TransferPages.jsx';
@@ -220,7 +221,7 @@ export default function AppRoutes() {
           <Route path="/inventory/repair-register" element={<RoleGuard roles={['ADMIN']}><RepairRegisterPage /></RoleGuard>} />
           <Route path="/inventory/:page" element={<RoleGuard roles={['ADMIN']}><InventoryPlaceholderPage /></RoleGuard>} />
           <Route path="/finance/:page"                element={<RoleGuard roles={['ADMIN']}><FinancePlaceholderPage /></RoleGuard>} />
-          <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><ComingSoon name="SKU Design Code Alteration" /></RoleGuard>} />
+          <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><SkuDesignCodePage /></RoleGuard>} />
           <Route path="/masters/items/models"       element={<RoleGuard roles={['ADMIN']}><ModelCatalogPage /></RoleGuard>} />
           <Route path="/masters/items/products"     element={<RoleGuard roles={['ADMIN']}><ProductCatalogPage /></RoleGuard>} />
           <Route path="/masters/items/:kind"          element={<RoleGuard roles={['ADMIN']}><ProductMasterPage /></RoleGuard>} />

@@ -152,3 +152,26 @@ describe('reverse, alteration and tag weight', () => {
     expect(h.data.map((a) => a.action)).toEqual(['TAG_WEIGHT_CLEARED', 'TAG_WEIGHT', 'CREATED']);
   });
 });
+
+describe('SKU design code alteration', () => {
+  beforeEach(async () => {
+    T.designModel.push({ id: 'm2', name: 'Fancy Ring', designCode: 'R002', isActive: true, purityId: 'p22', productIds: ['ring'], mcPercent: 12 }, { id: 'm3', name: 'Old', designCode: 'R003', isActive: false });
+    await gen([{ modelId: 'm1', barcode: 'R00001', grossWt: '3' }, { modelId: 'm1', barcode: 'R00002', grossWt: '4' }]);
+  });
+  it('finds SKUs by design and pricing filters', async () => {
+    expect((await sku.designSearch({ modelId: 'm1' })).total).toBe(2);
+    expect((await sku.designSearch({ mcPercent: '10', minWt: '3.5' })).data.map((p) => p.barcode)).toEqual(['R00002']);
+    await expect(sku.designSearch({})).rejects.toMatchObject({ message: 'Enter at least one filter' });
+  });
+  it('moves in-stock SKUs to the target design and logs each change', async () => {
+    const ids = T.stockPiece.map((p) => p.id);
+    await expect(sku.changeDesign(user, { pieceIds: ids, modelId: 'm3' })).rejects.toMatchObject({ message: 'Design R003 is inactive' });
+    T.stockPiece[1].status = 'SOLD';
+    await expect(sku.changeDesign(user, { pieceIds: ids, modelId: 'm2' })).rejects.toMatchObject({ message: expect.stringContaining('R00002 is sold') });
+    T.stockPiece[1].status = 'IN_STOCK';
+    expect(await sku.changeDesign(user, { pieceIds: ids, modelId: 'm2', reason: 'wrong code' })).toMatchObject({ updated: 2, target: { designCode: 'R002' } });
+    expect(T.stockPiece.every((p) => p.modelId === 'm2')).toBe(true);
+    expect(T.stockActivity.filter((a) => a.action === 'DESIGN_CHANGED')).toHaveLength(2);
+    await expect(sku.changeDesign(user, { pieceIds: ids, modelId: 'm2' })).rejects.toMatchObject({ message: 'The selected SKUs are already on R002' });
+  });
+});

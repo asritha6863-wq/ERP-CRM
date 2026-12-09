@@ -782,6 +782,8 @@ model ProductMaster {
   unitType      String?
   labelDesignId String?
   branchIds     String[]
+  // Design name only: the product it is mapped to (Product id; the parent is its category)
+  productId     String?
   children    ProductMaster[]   @relation("ProductMasterParent")
   supplierProfile  SupplierProfile?  // Inventory → Suppliers details (type SUPPLIER only)
   brandProducts    Product[]    @relation("ProductBrand")

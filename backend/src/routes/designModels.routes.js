@@ -5,6 +5,7 @@ import { authenticate } from '../middleware/auth.middleware.js';
 import { can, canModule } from '../utils/access.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as models from '../services/designModel.service.js';
+import * as sku from '../services/inventory/sku.service.js';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -28,6 +29,11 @@ router.get('/export.csv', asyncHandler(async (req, res) =>
   sendCsv(res, `models-${new Date().toISOString().slice(0, 10)}.csv`, await models.exportModelsCsv(req.query))));
 
 router.get('/import-template.csv', (req, res) => sendCsv(res, 'model-import-template.csv', models.importTemplateCsv()));
+// SKU Design Code Alteration (Master → Products & Items); before the /:id routes
+const skuAlter = (req, res, next) => (can(req.user, ['pm-sku-design-code']) ? next() : res.status(403).json({ error: 'You do not have access to SKU Design Code Alteration' }));
+router.get('/sku-alter/search',  skuAlter, asyncHandler(async (req, res) => res.json(await sku.designSearch(req.query))));
+router.post('/sku-alter',        skuAlter, asyncHandler(async (req, res) => res.json(await sku.changeDesign(req.user, req.body || {}))));
+router.get('/sku-alter/history', skuAlter, asyncHandler(async (req, res) => res.json(await sku.activity({ ...req.query, action: 'DESIGN_CHANGED' }))));
 router.get('/names',     asyncHandler(async (req, res) => res.json(await models.listModelNames())));
 router.get('/next-code', asyncHandler(async (req, res) => res.json(await models.suggestDesignCode(req.query))));
 

@@ -249,7 +249,7 @@ export async function activity(q = {}) {
       select: { pieceId: true, barcode: true, bill: { select: { billNo: true, createdAt: true, createdById: true } } }, take: CAP })
       .then((rows) => rows.map((l) => ({ at: l.bill.createdAt, pieceId: l.pieceId, barcode: l.barcode, action: 'PURCHASE_RETURN', userId: l.bill.createdById, toStatus: 'RETURNED', note: `Returned to supplier on ${l.bill.billNo}` }))));
   }
-  const TOOL_ACTIONS = ['ALTERED', 'TAG_WEIGHT', 'TAG_WEIGHT_CLEARED', 'REVERSED', 'HALLMARK_ISSUED', 'HALLMARK_RECEIVED'];
+  const TOOL_ACTIONS = ['ALTERED', 'TAG_WEIGHT', 'TAG_WEIGHT_CLEARED', 'REVERSED', 'HALLMARK_ISSUED', 'HALLMARK_RECEIVED', 'DESIGN_CHANGED'];
   if (!q.action || TOOL_ACTIONS.includes(q.action)) {
     jobs.push(prisma.stockActivity.findMany({ where: { ...dated('createdAt'), ...pieceFilter, ...byUser('userId'), ...(q.action && { action: q.action }) }, orderBy: { createdAt: 'desc' }, take: CAP })
       .then((rows) => rows.map((a) => ({ at: a.createdAt, pieceId: a.pieceId, barcode: a.barcode, action: a.action, userId: a.userId, fromStatus: a.fromStatus, toStatus: a.toStatus, note: a.details?.note || null, details: a.details }))));
@@ -554,4 +554,60 @@ export async function setTagWeight(user, id, b) {
   return getPiece(p.barcode);
 }
 
-export const ACTIONS = ['CREATED', 'TRANSFER_SENT', 'TRANSFER_RECEIVED', 'APPROVAL_ISSUED', 'PURCHASE_RETURN', 'ALTERED', 'TAG_WEIGHT', 'TAG_WEIGHT_CLEARED', 'REVERSED', 'HALLMARK_ISSUED', 'HALLMARK_RECEIVED'];
+// ── SKU Design Code Alteration (Master → Products & Items) ──
+
+/** Query: { barcode?, modelId?, categoryId?, productId?, pieceRate?, mcPerGram?, mcPercent?, mrp?, minWt?, maxWt?, page? }. Model pricing filters match exactly. */
+export async function designSearch(q = {}) {
+  const take = Math.min(200, Math.max(1, +q.limit || 100));
+  const page = Math.max(1, +q.page || 1);
+  const and = [];
+  const code = text(q.barcode, 40);
+  if (code) and.push({ barcode: { contains: code, mode: 'insensitive' } });
+  if (q.modelId) and.push({ modelId: q.modelId });
+  const model = {};
+  if (q.categoryId) model.categoryId = q.categoryId;
+  if (q.productId) model.productIds = { has: q.productId };
+  for (const [k, f] of [['pieceRate', 'pieceRate'], ['mcPerGram', 'mcPerGram'], ['mcPercent', 'mcPercent'], ['mrp', 'mrpRate']]) {
+    if (q[k] !== undefined && q[k] !== '') { const v = Number(q[k]); if (!Number.isFinite(v)) bad('Pricing filters must be numbers'); model[f] = v; }
+  }
+  if (Object.keys(model).length) and.push({ model });
+  if (q.minWt) and.push({ grossWeight: { gte: Number(q.minWt) } });
+  if (q.maxWt) and.push({ grossWeight: { lte: Number(q.maxWt) } });
+  if (!and.length) bad('Enter at least one filter');
+  const where = { AND: and };
+  const [total, rows] = await Promise.all([
+    prisma.stockPiece.count({ where }),
+    prisma.stockPiece.findMany({ where, select: PIECE, orderBy: { barcode: 'asc' }, skip: (page - 1) * take, take }),
+  ]);
+  const out = await piecesOut(rows);
+  return { data: out.map((p, i) => ({ ...p, mcPercent: rows[i].model?.mcPercent ?? null, mcPerGram: rows[i].model?.mcPerGram ?? null, pieceRate: rows[i].model?.pieceRate ?? null, mrp: rows[i].model?.mrpRate ?? null })),
+    total, page, pages: Math.max(1, Math.ceil(total / take)) };
+}
+
+/** Body: { pieceIds: [], modelId, reason? }. Moves in-stock pieces to another design; each change is logged. */
+export async function changeDesign(user, b) {
+  const ids = [...new Set(Array.isArray(b.pieceIds) ? b.pieceIds.filter(Boolean) : [])];
+  if (!ids.length) bad('Select at least one SKU');
+  if (ids.length > 500) bad('At most 500 SKUs at a time');
+  const target = await prisma.designModel.findUnique({ where: { id: b.modelId || '' }, select: { id: true, designCode: true, name: true, isActive: true } });
+  if (!target) bad('Choose the target design');
+  if (!target.isActive) bad(`Design ${target.designCode} is inactive`);
+  const pieces = await prisma.stockPiece.findMany({ where: { id: { in: ids } }, select: { id: true, barcode: true, status: true, modelId: true, model: { select: { designCode: true } } } });
+  if (pieces.length !== ids.length) bad('Some SKUs were not found');
+  const blocked = pieces.find((p) => p.status !== 'IN_STOCK');
+  if (blocked) bad(`${blocked.barcode} is ${blocked.status.replace('_', ' ').toLowerCase()}; only SKUs in stock can change design`);
+  const moving = pieces.filter((p) => p.modelId !== target.id);
+  if (!moving.length) bad(`The selected SKUs are already on ${target.designCode}`);
+  const reason = text(b.reason, 300);
+  await prisma.$transaction(async (tx) => {
+    const upd = await tx.stockPiece.updateMany({ where: { id: { in: moving.map((p) => p.id) }, status: 'IN_STOCK' }, data: { modelId: target.id } });
+    if (upd.count !== moving.length) bad('Some SKUs were just changed by someone else; search again');
+    for (const p of moving) {
+      await tx.stockActivity.create({ data: { pieceId: p.id, barcode: p.barcode, action: 'DESIGN_CHANGED', fromStatus: 'IN_STOCK', toStatus: 'IN_STOCK', userId: user.id,
+        details: { note: `Design ${p.model?.designCode || '—'} → ${target.designCode}${reason ? ` · ${reason}` : ''}`, from: p.model?.designCode || null, to: target.designCode } } });
+    }
+  });
+  return { updated: moving.length, skipped: pieces.length - moving.length, target: { designCode: target.designCode, name: target.name } };
+}
+
+export const ACTIONS = ['CREATED', 'TRANSFER_SENT', 'TRANSFER_RECEIVED', 'APPROVAL_ISSUED', 'PURCHASE_RETURN', 'ALTERED', 'TAG_WEIGHT', 'TAG_WEIGHT_CLEARED', 'REVERSED', 'HALLMARK_ISSUED', 'HALLMARK_RECEIVED', 'DESIGN_CHANGED'];

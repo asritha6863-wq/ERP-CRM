@@ -113,7 +113,7 @@ export default function CatalogMasterScreen({ config }) {
     } catch (err) { setError(err.response?.data?.error || 'Could not delete'); }
   };
 
-  const columns = 1 + (config.parent ? 1 : 0) + (config.withCode ? 1 : 0) + (config.unitType ? 1 : 0) + (config.labelDesign ? 1 : 0) + (config.showStatus ? 1 : 0) + (config.count ? 1 : 0) + 1;
+  const columns = 1 + (config.product ? 1 : 0) + (config.parent ? 1 : 0) + (config.withCode ? 1 : 0) + (config.unitType ? 1 : 0) + (config.labelDesign ? 1 : 0) + (config.showStatus ? 1 : 0) + (config.count ? 1 : 0) + 1;
 
   return (
     <div className="p-4 sm:p-6 space-y-4">
@@ -152,7 +152,7 @@ export default function CatalogMasterScreen({ config }) {
           </button>
           <button onClick={() => setEditing({})}
             className="flex items-center gap-2 h-9 px-5 rounded-full bg-gray-900 hover:bg-black text-white text-xs font-bold uppercase tracking-wider">
-            <Plus className="w-4 h-4" /> Add {config.singular}
+            <Plus className="w-4 h-4" /> {config.addLabel || `Add ${config.singular}`}
           </button>
         </div>
       </div>
@@ -175,9 +175,10 @@ export default function CatalogMasterScreen({ config }) {
           <table className="w-full text-sm">
             <thead>
               <tr>
-                <th className="text-left">{config.singular} Name</th>
+                <th className="text-left">{config.nameLabel || `${config.singular} Name`}</th>
                 {config.parent && <th className="text-left">{config.parent.label}</th>}
-                {config.withCode && <th className="text-left">Code</th>}
+                {config.product && <th className="text-left">Product Name</th>}
+                {config.withCode && <th className="text-left">{config.codeLabel || 'Code'}</th>}
                 {config.unitType && <th className="text-center">Unit Type</th>}
                 {config.labelDesign && <th className="text-center">Default Label</th>}
                 {config.showStatus && <th className="text-center">Status</th>}
@@ -198,6 +199,7 @@ export default function CatalogMasterScreen({ config }) {
                   {config.parent && (
                     <td>{r.parent ? <Chip className="bg-sky-50 text-sky-700">{r.parent.name}</Chip> : <span className="text-gray-300">—</span>}</td>
                   )}
+                  {config.product && <td>{r.product?.name || <span className="text-gray-300">—</span>}</td>}
                   {config.withCode && <td className="font-mono text-xs">{r.code || <span className="text-gray-300">—</span>}</td>}
                   {config.unitType && (
                     <td className="text-center">{r.unitType ? <Chip className="bg-gray-100 text-gray-700">{r.unitType}</Chip> : <span className="text-gray-300">—</span>}</td>
@@ -281,7 +283,14 @@ function EditDialog({ config, row, parents, labelDesigns = [], branches = [], on
     unitType: row.unitType || '',
     labelDesignId: row.labelDesignId || '',
     branchIds: row.branchIds || [],
+    productId: row.productId || '',
   });
+  // Design names: products of the chosen category
+  const [products, setProducts] = useState([]);
+  useEffect(() => {
+    if (config.product) api.get('/products', { params: { limit: 100 } }).then((r) => setProducts(r.data.data || [])).catch(() => setProducts([]));
+  }, [config.product]);
+  const catProducts = products.filter((p) => p.categoryId === form.parentId);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const set = (k, v) => { setForm((f) => ({ ...f, [k]: v })); setError(''); };
@@ -289,12 +298,14 @@ function EditDialog({ config, row, parents, labelDesigns = [], branches = [], on
   const save = async (e) => {
     e?.preventDefault();
     if (config.parent && !form.parentId) return setError(`${config.parent.label} is required`);
-    if (!form.name.trim()) return setError(`${config.singular} name is required`);
+    if (config.product && !form.productId) return setError('Product name is required');
+    if (!form.name.trim()) return setError(`${config.nameLabel || `${config.singular} name`} is required`);
     setSaving(true);
     try {
       const body = { name: form.name.trim() };
       if (config.parent) body.parentId = form.parentId;
       if (config.withCode) body.code = form.code.trim();
+      if (config.product) body.productId = form.productId;
       if (config.showStatus) body.isActive = form.isActive;
       if (config.unitType) body.unitType = form.unitType;
       if (config.labelDesign) body.labelDesignId = form.labelDesignId;
@@ -312,7 +323,7 @@ function EditDialog({ config, row, parents, labelDesigns = [], branches = [], on
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <form onSubmit={save} className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 bg-gray-50 border-b border-gray-100">
-          <h2 className="text-lg font-bold text-gray-900">{isNew ? `Add ${config.parent ? '' : 'New '}${config.singular}` : `Edit ${config.singular}`}</h2>
+          <h2 className="text-lg font-bold text-gray-900">{isNew ? `Add ${config.modalTitle || `${config.parent ? '' : 'New '}${config.singular}`}` : `Edit ${config.modalTitle || config.singular}`}</h2>
           <button type="button" onClick={onClose} className="p-1.5 rounded-full text-gray-400 hover:bg-gray-100" aria-label="Close"><X className="w-5 h-5" /></button>
         </div>
         <div className="px-6 py-5 space-y-4">
@@ -320,21 +331,30 @@ function EditDialog({ config, row, parents, labelDesigns = [], branches = [], on
           {config.parent && (
             <label className="block">
               <span className="block mb-1.5 text-sm font-medium text-gray-700">{config.parent.label} <span className="text-red-500">*</span></span>
-              <select value={form.parentId} onChange={(e) => set('parentId', e.target.value)} className={INPUT} autoFocus={isNew}>
+              <select value={form.parentId} onChange={(e) => { set('parentId', e.target.value); if (config.product) set('productId', ''); }} className={INPUT} autoFocus={isNew}>
                 <option value="">{activeParents.length ? `Select ${config.parent.label}` : `Add a ${config.parent.label.toLowerCase()} first`}</option>
                 {activeParents.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
           )}
+          {config.product && (
+            <label className="block">
+              <span className="block mb-1.5 text-sm font-medium text-gray-700">Product Name <span className="text-red-500">*</span></span>
+              <select value={form.productId} onChange={(e) => set('productId', e.target.value)} disabled={!form.parentId} className={INPUT}>
+                <option value="">{!form.parentId ? 'Please select a Category first' : catProducts.length ? 'Select Product' : 'No products in this category'}</option>
+                {catProducts.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </label>
+          )}
           <label className="block">
-            <span className="block mb-1.5 text-sm font-medium text-gray-700">{config.singular} Name <span className="text-red-500">*</span></span>
+            <span className="block mb-1.5 text-sm font-medium text-gray-700">{config.nameLabel || `${config.singular} Name`} <span className="text-red-500">*</span></span>
             <input value={form.name} onChange={(e) => set('name', e.target.value)} maxLength={100} className={INPUT}
               placeholder={config.placeholder || `Enter ${config.singular.toLowerCase()} name`} autoFocus={!config.parent} />
           </label>
           {config.withCode && (
             <label className="block">
-              <span className="block mb-1.5 text-sm font-medium text-gray-700">Code</span>
-              <input value={form.code} onChange={(e) => set('code', e.target.value.toUpperCase())} maxLength={20} className={INPUT} placeholder="Short code, e.g. KEX" />
+              <span className="block mb-1.5 text-sm font-medium text-gray-700">{config.codeLabel ? `${config.codeLabel} (Optional)` : 'Code'}</span>
+              <input value={form.code} onChange={(e) => set('code', e.target.value.toUpperCase())} maxLength={20} className={INPUT} placeholder={config.codePlaceholder || 'Short code, e.g. KEX'} />
             </label>
           )}
           {config.unitType && (
