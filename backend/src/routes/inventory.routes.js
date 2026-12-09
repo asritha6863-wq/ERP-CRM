@@ -5,6 +5,8 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import * as po from '../services/inventory/procurement.service.js';
 import * as st from '../services/inventory/stock.service.js';
 import * as pb from '../services/inventory/purchase.service.js';
+import * as ap from '../services/inventory/approval.service.js';
+import * as ic from '../services/inventory/interCompany.service.js';
 
 const router = Router();
 // Inventory is Admin only for now, like Finance
@@ -57,5 +59,21 @@ router.get('/purchase-bills',             asyncHandler(async (req, res) => res.j
 router.post('/purchase-bills',            asyncHandler(async (req, res) => res.status(201).json(await pb.createBill(req.user, req.body?.kind, req.body?.direction, req.body))));
 router.get('/purchase-bills/:id',         asyncHandler(async (req, res) => res.json(await pb.getBill(req.params.id))));
 router.post('/purchase-bills/:id/cancel', asyncHandler(async (req, res) => res.json(await pb.cancelBill(req.user, req.params.id, req.body?.reason))));
+
+// Approval memos
+router.get('/approval-memos',             asyncHandler(async (req, res) => res.json(await ap.listMemos(req.query))));
+router.post('/approval-memos',            asyncHandler(async (req, res) => res.status(201).json(await ap.createMemo(req.user, req.body))));
+router.get('/approval-memos/:id',         asyncHandler(async (req, res) => res.json(await ap.getMemo(req.params.id))));
+router.post('/approval-memos/:id/cancel', asyncHandler(async (req, res) => res.json(await ap.cancelMemo(req.user, req.params.id, req.body?.reason))));
+router.get('/approval-receipts',          asyncHandler(async (req, res) => res.json(await ap.listReceipts(req.query))));
+router.post('/approval-receipts',         asyncHandler(async (req, res) => res.status(201).json(await ap.createReceipt(req.user, req.body))));
+
+// Inter-company transactions
+router.get('/inter-company',                asyncHandler(async (req, res) => res.json(await ic.listTransfers(req.query))));
+router.post('/inter-company',               asyncHandler(async (req, res) => res.status(201).json(await ic.createTransfer(req.user, req.body))));
+router.get('/inter-company/:id',            asyncHandler(async (req, res) => res.json(await ic.getTransfer(req.params.id))));
+router.post('/inter-company/:id/dispatch',  asyncHandler(async (req, res) => res.json(await ic.dispatchTransfer(req.user, req.params.id))));
+router.post('/inter-company/:id/receive',   asyncHandler(async (req, res) => res.json(await ic.receiveTransfer(req.user, req.params.id))));
+router.post('/inter-company/:id/cancel',    asyncHandler(async (req, res) => res.json(await ic.cancelTransfer(req.user, req.params.id, req.body?.reason))));
 
 export default router;

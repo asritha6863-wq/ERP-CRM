@@ -430,7 +430,7 @@ function TransferHistory({ reload }) {
   const [closing, setClosing] = useState(null);
   useEffect(() => { const t = setTimeout(() => { setQ(search.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
   useEffect(() => {
-    api.get('/inventory/stock-transfers', { params: { direction, branchId: branchId || undefined, status: status || undefined, search: q || undefined, page } })
+    api.get('/inventory/stock-transfers', { params: { channel: 'BRANCH', direction, branchId: branchId || undefined, status: status || undefined, search: q || undefined, page } })
       .then((r) => { setData(r.data); setError(''); }).catch((e) => setError(errText(e, 'Could not load transfers')));
   }, [direction, branchId, status, q, page, reload, refresh]);
   const receive = async (t) => {

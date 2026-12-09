@@ -65,7 +65,7 @@ export const Chips = ({ value, onChange, options }) => (
 export const STATUS_TONE = {
   DRAFT: 'bg-gray-100 text-gray-600', ORDERED: 'bg-sky-50 text-sky-700', PARTIAL: 'bg-amber-50 text-amber-700', COMPLETED: 'bg-emerald-50 text-emerald-700',
   CANCELLED: 'bg-red-50 text-red-600', PENDING: 'bg-amber-50 text-amber-700', CONVERTED: 'bg-emerald-50 text-emerald-700',
-  FINALIZED: 'bg-emerald-50 text-emerald-700', IN_TRANSIT: 'bg-amber-50 text-amber-700', RECEIVED: 'bg-emerald-50 text-emerald-700', OPEN: 'bg-sky-50 text-sky-700', CLOSED: 'bg-gray-100 text-gray-600',
+  FINALIZED: 'bg-emerald-50 text-emerald-700', IN_TRANSIT: 'bg-amber-50 text-amber-700', RECEIVED: 'bg-emerald-50 text-emerald-700', OPEN: 'bg-sky-50 text-sky-700', CLOSED: 'bg-gray-100 text-gray-600', DISPATCHED: 'bg-amber-50 text-amber-700',
 };
 export const StatusChip = ({ s }) => <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${STATUS_TONE[s] || ''}`}>{s.replace('_', ' ')}</span>;
 

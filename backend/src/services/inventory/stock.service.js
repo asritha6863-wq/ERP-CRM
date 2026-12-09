@@ -28,7 +28,7 @@ const BARCODE_RE = /^[A-Z0-9][A-Z0-9_-]*$/;
 const page = (q, def = 25, max = 100) => ({ take: Math.min(max, Math.max(1, +q.limit || def)), page: Math.max(1, +q.page || 1) });
 
 /** Creates a record with the next number (PREFIX/FY/0001), retrying if two people save at the same moment */
-async function withNumber(model, field, prefix, fy, build) {
+export async function withNumber(model, field, prefix, fy, build) {
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       return await prisma.$transaction(async (tx) => {
@@ -44,14 +44,14 @@ async function withNumber(model, field, prefix, fy, build) {
   throw { statusCode: 409, message: 'Could not get a number; please try again' };
 }
 
-async function checkBranch(id, label = 'branch') {
+export async function checkBranch(id, label = 'branch') {
   if (!id) bad(`Choose the ${label}`);
   if (!(await prisma.branch.count({ where: { id } }))) bad(`${label[0].toUpperCase()}${label.slice(1)} not found`);
   return id;
 }
 
 /** id → name maps for branches, masters (category, purity, supplier), products, models and users */
-async function names({ branches = [], masters = [], products = [], models = [], users = [] }) {
+export async function names({ branches = [], masters = [], products = [], models = [], users = [] }) {
   const u = (a) => [...new Set(a.filter(Boolean))];
   const q = (model, ids, select = { id: true, name: true }) => (u(ids).length ? prisma[model].findMany({ where: { id: { in: u(ids) } }, select }) : []);
   const [b, m, p, d, us] = await Promise.all([
@@ -65,11 +65,11 @@ async function names({ branches = [], masters = [], products = [], models = [], 
 
 // ── Pieces and lookups ───────────────────────────────────
 
-const PIECE_SELECT = { id: true, barcode: true, modelId: true, branchId: true, status: true, grossWeight: true, netWeight: true, stoneWeight: true, cost: true,
+export const PIECE_SELECT = { id: true, barcode: true, modelId: true, branchId: true, status: true, grossWeight: true, netWeight: true, stoneWeight: true, cost: true,
   model: { select: { name: true, designCode: true, categoryId: true, purityId: true } } };
-const stoneOf = (p) => (p.stoneWeight ?? (p.grossWeight !== null && p.netWeight !== null ? g(mg(p.grossWeight) - mg(p.netWeight)) : null));
+export const stoneOf = (p) => (p.stoneWeight ?? (p.grossWeight !== null && p.netWeight !== null ? g(mg(p.grossWeight) - mg(p.netWeight)) : null));
 
-async function piecesOut(rows) {
+export async function piecesOut(rows) {
   const n = await names({ branches: rows.map((p) => p.branchId), masters: rows.flatMap((p) => [p.model?.categoryId, p.model?.purityId]) });
   return rows.map((p) => ({
     id: p.id, barcode: p.barcode, modelId: p.modelId, model: p.model?.name || '—', designCode: p.model?.designCode || null,
@@ -332,15 +332,18 @@ const transferOut = (t, n) => {
   const lines = (t.lines || []).map((l) => {
     const m = n.model.get(l.modelId);
     return { id: l.id, pieceId: l.pieceId, barcode: l.barcode, model: m?.name || '—', designCode: m?.designCode || null,
-      category: n.master.get(m?.categoryId) || null, purity: n.master.get(m?.purityId) || null, grossWt: l.grossWt, stoneWt: l.stoneWt, netWt: l.netWt, value: l.value };
+      category: n.master.get(m?.categoryId) || null, purity: n.master.get(m?.purityId) || null, grossWt: l.grossWt, stoneWt: l.stoneWt, netWt: l.netWt, value: l.value,
+      hsn: l.hsn, metalValue: l.metalValue, making: l.making, stoneCost: l.stoneCost, margin: l.margin, total: l.total };
   });
   const sum = (k) => lines.reduce((s, l) => s + mg(l[k]), 0);
   return {
-    id: t.id, transferNo: t.transferNo, date: iso(t.date), type: t.type, status: t.status, remarks: t.remarks, closeReason: t.closeReason,
+    id: t.id, transferNo: t.transferNo, date: iso(t.date), type: t.type, channel: t.channel, metalRate: t.metalRate === null || t.metalRate === undefined ? null : rupees(dbToPaise(t.metalRate)),
+    status: t.status, remarks: t.remarks, closeReason: t.closeReason,
     fromBranchId: t.fromBranchId, toBranchId: t.toBranchId, fromBranch: n.branch.get(t.fromBranchId) || '—', toBranch: n.branch.get(t.toBranchId) || '—',
     sentBy: n.user.get(t.sentById) || null, receivedBy: n.user.get(t.receivedById) || null, receivedAt: t.receivedAt, createdAt: t.createdAt,
     lines, items: lines.length, grossWt: g(sum('grossWt')), netWt: g(sum('netWt')), stoneWt: g(sum('stoneWt')),
     value: rupees(lines.reduce((s, l) => s + Math.round((l.value || 0) * 100), 0)),
+    invoiceTotal: rupees(lines.reduce((s, l) => s + Math.round((l.total || 0) * 100), 0)),
   };
 };
 async function transfersOut(rows) {
@@ -364,14 +367,31 @@ export async function createTransfer(user, b) {
   if (pieces.length !== ids.length) bad('One of the pieces was not found');
   const wrong = pieces.filter((p) => p.status !== 'IN_STOCK' || p.branchId !== b.fromBranchId);
   if (wrong.length) bad(`Not in stock at the sending branch: ${wrong.slice(0, 5).map((p) => p.barcode).join(', ')}${wrong.length > 5 ? ' …' : ''}`);
+  // Online sale / B2B transfer: valued at a metal rate per gram; per piece: making, stone cost and margin
+  const channel = b.channel === 'ONLINE' ? 'ONLINE' : 'BRANCH';
+  let metalRate = 0;
+  const values = new Map();
+  if (channel === 'ONLINE') {
+    metalRate = toPaise(b.metalRate, 'Metal rate');
+    if (metalRate <= 0) bad('Enter the metal rate per gram');
+    for (const p of pieces) {
+      const v = (b.values || {})[p.id] || {};
+      const hsn = text(v.hsn, 8);
+      if (hsn && !/^\d{4,8}$/.test(hsn)) bad(`: HSN must be 4 to 8 digits`);
+      const metal = Math.round((mg(p.netWeight ?? p.grossWeight) * metalRate) / 1000);
+      const making = toPaise(v.making ?? 0, ` making`), stone = toPaise(v.stoneCost ?? 0, ` stone cost`), margin = toPaise(v.margin ?? 0, ` margin`);
+      values.set(p.id, { hsn, metalValue: rupees(metal), making: rupees(making), stoneCost: rupees(stone), margin: rupees(margin), total: rupees(metal + making + stone + margin) });
+    }
+  }
   const fy = financialYear(date);
-  const t = await withNumber('stockTransfer', 'transferNo', 'ST', fy, async (tx, transferNo) => {
+  const t = await withNumber('stockTransfer', 'transferNo', channel === 'ONLINE' ? 'OS' : 'ST', fy, async (tx, transferNo) => {
     // Only pieces still in stock at the sending branch move; if anything changed in the meantime the whole transfer stops
     const moved = await tx.stockPiece.updateMany({ where: { id: { in: ids }, status: 'IN_STOCK', branchId: b.fromBranchId }, data: { status: 'IN_TRANSIT' } });
     if (moved.count !== ids.length) bad('Some pieces were just moved or sold by someone else; refresh and try again');
     return tx.stockTransfer.create({
       data: { transferNo, financialYear: fy, date, fromBranchId: b.fromBranchId, toBranchId: b.toBranchId, type, remarks: text(b.remarks, 300), sentById: user.id,
-        lines: { create: pieces.map((p) => ({ pieceId: p.id, barcode: p.barcode, modelId: p.modelId, grossWt: p.grossWeight, netWt: p.netWeight, stoneWt: stoneOf(p), value: p.cost })) } },
+        channel, metalRate: channel === 'ONLINE' ? paiseToString(metalRate) : null,
+        lines: { create: pieces.map((p) => ({ pieceId: p.id, barcode: p.barcode, modelId: p.modelId, grossWt: p.grossWeight, netWt: p.netWeight, stoneWt: stoneOf(p), value: p.cost, ...(values.get(p.id) || {}) })) } },
       include: { lines: true },
     });
   });
@@ -412,6 +432,7 @@ export async function listTransfers(q = {}) {
   const and = [];
   if (q.branchId) and.push(q.direction === 'incoming' ? { toBranchId: q.branchId } : q.direction === 'outgoing' ? { fromBranchId: q.branchId } : { OR: [{ fromBranchId: q.branchId }, { toBranchId: q.branchId }] });
   if (q.status) { if (!['IN_TRANSIT', 'RECEIVED', 'CANCELLED'].includes(q.status)) bad('Unknown status'); and.push({ status: q.status }); }
+  if (q.channel) and.push({ channel: q.channel === 'ONLINE' ? 'ONLINE' : 'BRANCH' });
   const s = String(q.search || '').trim();
   if (s) and.push({ OR: [{ transferNo: { contains: s, mode: 'insensitive' } }, { lines: { some: { barcode: { contains: s, mode: 'insensitive' } } } }] });
   const where = and.length ? { AND: and } : {};
