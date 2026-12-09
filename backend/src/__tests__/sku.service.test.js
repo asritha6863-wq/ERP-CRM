@@ -9,6 +9,7 @@ const { db, T } = vi.hoisted(() => {
     if (k === 'OR') return w.some((x) => match(row, x));
     if (k === 'model') return match(T.designModel.find((m) => m.id === row.modelId) || {}, w);
     if (k === 'bill') return match(T.purchaseBill.find((b) => b.id === row.billId) || {}, w);
+    if (k === 'issue') return match(T.hallmarkIssue.find((x) => x.id === row.issueId) || {}, w);
     const v = row[k];
     if (w === null) return v == null;
     if (typeof w !== 'object' || w instanceof Date) return eq(v, w);
@@ -45,7 +46,7 @@ const { db, T } = vi.hoisted(() => {
     },
   });
   const db = {};
-  for (const t of ['stockPiece', 'designModel', 'product', 'productMaster', 'purchaseBill', 'purchaseBillLine', 'looseStockMovement', 'metalMovement', 'stockActivity', 'stockReversal', 'metalRate', 'branch', 'user', 'stockTransferLine', 'approvalMemoLine']) db[t] = table(t);
+  for (const t of ['stockPiece', 'designModel', 'product', 'productMaster', 'purchaseBill', 'purchaseBillLine', 'looseStockMovement', 'metalMovement', 'stockActivity', 'stockReversal', 'metalRate', 'branch', 'user', 'stockTransferLine', 'approvalMemoLine', 'hallmarkIssue', 'hallmarkIssueLine']) db[t] = table(t);
   db.$queryRaw = async () => [{ locked: 1 }];
   db.$transaction = async (fn) => {
     if (Array.isArray(fn)) return Promise.all(fn);
@@ -85,6 +86,12 @@ describe('SKU generation', () => {
     T.purchaseBillLine[0].qty = 5;
     await expect(gen([{ modelId: 'm1', barcode: 'R1A', grossWt: '1' }])).rejects.toMatchObject({ message: 'Barcode R1A already exists' });
     await expect(gen([{ modelId: 'm1', barcode: 'R1D', grossWt: '1', tagWeight: '0.5' }])).rejects.toMatchObject({ message: expect.stringContaining('tag weight must be between') });
+  });
+  it('weight out at a hallmarking centre cannot be tagged', async () => {
+    T.hallmarkIssue.push({ id: 'hi1', status: 'ISSUED' });
+    T.hallmarkIssueLine.push({ id: 'hl1', issueId: 'hi1', billLineId: 'pl1', pieces: 1, receivedPieces: 0, grossWt: '7.000', receivedGross: '0' });
+    expect((await sku.billLines('pb1')).lines[0]).toMatchObject({ balGross: 3, atHallmarkGross: 7 });
+    await expect(gen([{ modelId: 'm1', barcode: 'R00009', grossWt: '4' }])).rejects.toMatchObject({ message: expect.stringContaining('3.000 g gross left to tag') });
   });
   it('suggests the next barcodes for a prefix', async () => {
     await gen([{ modelId: 'm1', barcode: 'G012600009', grossWt: '1' }]);

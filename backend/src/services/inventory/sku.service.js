@@ -2,6 +2,7 @@ import prisma from '../../utils/prisma.js';
 import { toPaise, toMilli, paiseToString, milliToString, mulDivRound } from '../finance/money.js';
 import { financialYear } from '../finance/finance.service.js';
 import { withNumber, todayIST } from './stock.service.js';
+import { hallmarkOutstanding } from './hallmark.service.js';
 
 /**
  * Inventory → Tools: SKU enquiry, price check, activity history, generation (tagging), reversal, alteration and tag weights.
@@ -248,7 +249,7 @@ export async function activity(q = {}) {
       select: { pieceId: true, barcode: true, bill: { select: { billNo: true, createdAt: true, createdById: true } } }, take: CAP })
       .then((rows) => rows.map((l) => ({ at: l.bill.createdAt, pieceId: l.pieceId, barcode: l.barcode, action: 'PURCHASE_RETURN', userId: l.bill.createdById, toStatus: 'RETURNED', note: `Returned to supplier on ${l.bill.billNo}` }))));
   }
-  const TOOL_ACTIONS = ['ALTERED', 'TAG_WEIGHT', 'TAG_WEIGHT_CLEARED', 'REVERSED'];
+  const TOOL_ACTIONS = ['ALTERED', 'TAG_WEIGHT', 'TAG_WEIGHT_CLEARED', 'REVERSED', 'HALLMARK_ISSUED', 'HALLMARK_RECEIVED'];
   if (!q.action || TOOL_ACTIONS.includes(q.action)) {
     jobs.push(prisma.stockActivity.findMany({ where: { ...dated('createdAt'), ...pieceFilter, ...byUser('userId'), ...(q.action && { action: q.action }) }, orderBy: { createdAt: 'desc' }, take: CAP })
       .then((rows) => rows.map((a) => ({ at: a.createdAt, pieceId: a.pieceId, barcode: a.barcode, action: a.action, userId: a.userId, fromStatus: a.fromStatus, toStatus: a.toStatus, note: a.details?.note || null, details: a.details }))));
@@ -293,6 +294,7 @@ export async function billLines(billId) {
   const lines = bill.lines.filter((l) => pm.get(l.productId) && !pm.get(l.productId).nonBarcode);
   const tagged = lines.length ? await prisma.stockPiece.groupBy({ by: ['sourceBillLineId'], where: { sourceBillLineId: { in: lines.map((l) => l.id) } }, _count: { _all: true }, _sum: { grossWeight: true, stoneWeight: true, netWeight: true } }) : [];
   const tm = new Map(tagged.map((t) => [t.sourceBillLineId, t]));
+  const atHallmark = await hallmarkOutstanding(prisma, lines.map((l) => l.id)); // untagged weight out at hallmarking centres
   const masters = await prisma.productMaster.findMany({ where: { id: { in: [...new Set(lines.flatMap((l) => [l.purityId, pm.get(l.productId)?.categoryId]).filter(Boolean))] } }, select: { id: true, name: true } });
   const mn = new Map(masters.map((m) => [m.id, m.name]));
   return {
@@ -303,7 +305,8 @@ export async function billLines(billId) {
       const usedGross = mg(t?._sum.grossWeight), usedNet = mg(t?._sum.netWeight);
       return { id: l.id, productId: l.productId, product: p.name, productCode: p.code, category: mn.get(p.categoryId) || null, categoryId: p.categoryId, purity: mn.get(l.purityId) || null, purityId: l.purityId,
         qty: l.qty, grossWt: W(l.grossWt), stoneWt: W(l.stoneWt), otherWt: W(l.otherWt), netWt: W(l.netWt), defaultTagWeight: p.defaultTagWeight ?? null,
-        taggedQty: t?._count._all || 0, balQty: l.qty - (t?._count._all || 0), balGross: g(mg(l.grossWt) - usedGross), balNet: g(mg(l.netWt) - usedNet) };
+        taggedQty: t?._count._all || 0, balQty: l.qty - (t?._count._all || 0), balGross: g(Math.max(0, mg(l.grossWt) - usedGross - (atHallmark.get(l.id) || 0))), balNet: g(mg(l.netWt) - usedNet),
+        atHallmarkGross: g(atHallmark.get(l.id) || 0) };
     }),
   };
 }
@@ -363,7 +366,7 @@ export async function generatePieces(user, b) {
   const created = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`tag:${line.id}`}))`;
     const used = await tx.stockPiece.aggregate({ where: { sourceBillLineId: line.id }, _count: { _all: true }, _sum: { grossWeight: true } });
-    const usedQty = used._count._all, usedGross = mg(used._sum.grossWeight);
+    const usedQty = used._count._all, usedGross = mg(used._sum.grossWeight) + ((await hallmarkOutstanding(tx, [line.id])).get(line.id) || 0);
     const addGross = pieces.reduce((s, x) => s + x.gross, 0);
     if (usedQty + pieces.length > line.qty) bad(`This line has ${line.qty - usedQty} piece(s) left to tag`);
     if (usedGross + addGross > lineGross) bad(`This line has ${g(lineGross - usedGross).toFixed(3)} g gross left to tag; these pieces weigh ${g(addGross).toFixed(3)} g`);
@@ -551,4 +554,4 @@ export async function setTagWeight(user, id, b) {
   return getPiece(p.barcode);
 }
 
-export const ACTIONS = ['CREATED', 'TRANSFER_SENT', 'TRANSFER_RECEIVED', 'APPROVAL_ISSUED', 'PURCHASE_RETURN', 'ALTERED', 'TAG_WEIGHT', 'TAG_WEIGHT_CLEARED', 'REVERSED'];
+export const ACTIONS = ['CREATED', 'TRANSFER_SENT', 'TRANSFER_RECEIVED', 'APPROVAL_ISSUED', 'PURCHASE_RETURN', 'ALTERED', 'TAG_WEIGHT', 'TAG_WEIGHT_CLEARED', 'REVERSED', 'HALLMARK_ISSUED', 'HALLMARK_RECEIVED'];

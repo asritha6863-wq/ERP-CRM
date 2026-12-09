@@ -459,6 +459,7 @@ export async function updateStockPiece(modelId, pieceId, body) {
   if (piece.status === 'IN_TRANSIT') bad('This piece is on a stock transfer. Receive or cancel the transfer first.');
   if (piece.status === 'ON_APPROVAL') bad('This piece is out on an approval memo. Receive it back first.');
   if (piece.status === 'REVERSED') bad('This barcode was reversed (SKU Reverse) and can no longer be changed.');
+  if (piece.status === 'ON_HALLMARK') bad('This piece is at a hallmarking centre. Receive it back first.');
   const data = {};
   if (body.status !== undefined) {
     if (!STOCK_STATUSES.includes(body.status)) bad('Status must be IN_STOCK, RESERVED or SOLD');
@@ -489,6 +490,7 @@ export async function deleteStockPiece(modelId, pieceId) {
   if (piece.status === 'IN_TRANSIT') bad('This piece is on a stock transfer. Receive or cancel the transfer first.');
   if (piece.status === 'ON_APPROVAL') bad('This piece is out on an approval memo. Receive it back first.');
   if (piece.status === 'REVERSED') bad('This barcode was reversed (SKU Reverse) and can no longer be changed.');
+  if (piece.status === 'ON_HALLMARK') bad('This piece is at a hallmarking centre. Receive it back first.');
   await prisma.stockPiece.delete({ where: { id: pieceId } });
   return { deleted: true };
 }

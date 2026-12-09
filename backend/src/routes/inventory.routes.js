@@ -11,6 +11,7 @@ import * as ic from '../services/inventory/interCompany.service.js';
 import * as mt from '../services/inventory/metal.service.js';
 import * as sp from '../services/inventory/supplier.service.js';
 import * as sku from '../services/inventory/sku.service.js';
+import * as hm from '../services/inventory/hallmark.service.js';
 import { ATTACHMENT_MAX } from '../services/finance/finance.service.js';
 
 const router = Router();
@@ -148,4 +149,14 @@ router.post('/sku/reversals',       T('sku-reverse'), asyncHandler(async (req, r
 router.post('/sku/alterations',     T('sku-alteration'), asyncHandler(async (req, res) => res.status(201).json(await sku.alterPiece(req.user, req.body))));
 router.get('/sku/tag-weights',      T('tag-weight-settings'), asyncHandler(async (req, res) => res.json(await sku.tagWeights(req.query))));
 router.put('/sku/tag-weights/:id',  T('tag-weight-settings'), asyncHandler(async (req, res) => res.json(await sku.setTagWeight(req.user, req.params.id, req.body))));
+
+// Hallmarking
+const HM_ANY = allow(I('hallmark-issue'), I('hallmark-receipt'), I('hallmark-register'));
+router.get('/hallmark/available-lines', T('hallmark-issue'), asyncHandler(async (req, res) => res.json(await hm.availableLines(req.query))));
+router.get('/hallmark/issues',          HM_ANY, asyncHandler(async (req, res) => res.json(await hm.listIssues(req.query))));
+router.post('/hallmark/issues',         T('hallmark-issue'), asyncHandler(async (req, res) => res.status(201).json(await hm.createIssue(req.user, req.body))));
+router.get('/hallmark/issues/:id',      HM_ANY, asyncHandler(async (req, res) => res.json(await hm.getIssue(req.params.id))));
+router.post('/hallmark/issues/:id/cancel', T('hallmark-issue'), asyncHandler(async (req, res) => res.json(await hm.cancelIssue(req.user, req.params.id, req.body?.reason))));
+router.get('/hallmark/receipts',        allow(I('hallmark-receipt'), I('hallmark-register')), asyncHandler(async (req, res) => res.json(await hm.listReceipts(req.query))));
+router.post('/hallmark/receipts',       T('hallmark-receipt'), asyncHandler(async (req, res) => res.status(201).json(await hm.createReceipt(req.user, req.body))));
 export default router;

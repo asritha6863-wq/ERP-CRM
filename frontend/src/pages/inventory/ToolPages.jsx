@@ -282,7 +282,7 @@ function RatesDialog({ onClose, onSaved }) {
 // ── SKU Activity History ─────────────────────────────────
 
 const ACTIONS = { CREATED: 'Created', TRANSFER_SENT: 'Transfer Sent', TRANSFER_RECEIVED: 'Transfer Received', APPROVAL_ISSUED: 'Approval Issued', PURCHASE_RETURN: 'Purchase Return',
-  ALTERED: 'Altered', TAG_WEIGHT: 'Tag Weight Set', TAG_WEIGHT_CLEARED: 'Tag Weight Cleared', REVERSED: 'Reversed' };
+  ALTERED: 'Altered', TAG_WEIGHT: 'Tag Weight Set', TAG_WEIGHT_CLEARED: 'Tag Weight Cleared', REVERSED: 'Reversed', HALLMARK_ISSUED: 'Sent for Hallmark', HALLMARK_RECEIVED: 'Hallmark Received' };
 const ACTION_TONE = { CREATED: 'bg-emerald-50 text-emerald-700 border-emerald-200', REVERSED: 'bg-orange-50 text-orange-700 border-orange-200', ALTERED: 'bg-violet-50 text-violet-700 border-violet-200', PURCHASE_RETURN: 'bg-red-50 text-red-600 border-red-200' };
 const ACT_EMPTY = { from: '', to: '', barcode: '', action: '', status: '', userId: '' };
 

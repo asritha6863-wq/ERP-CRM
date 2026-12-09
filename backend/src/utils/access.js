@@ -37,4 +37,5 @@ export const allowModule = (...prefixes) => (req, res, next) => (canModule(req.u
 export const FIN = (group, page) => `fin-${group}-${page}`;
 // Inventory page id: the menu group decides the prefix (see frontend inventoryMenu.js)
 const INV_TOOLS = new Set(['stock-verification', 'stock-verification-history', 'sku-enquiry', 'sku-price-check', 'sku-activity', 'sku-generation', 'sku-reverse', 'sku-alteration', 'tag-weight-settings']);
-export const INV = (page) => `inv-${INV_TOOLS.has(page) ? 'tools' : 'transactions'}-${page}`;
+const INV_HALLMARK = new Set(['hallmark-issue', 'hallmark-receipt', 'hallmark-register']);
+export const INV = (page) => `inv-${INV_TOOLS.has(page) ? 'tools' : INV_HALLMARK.has(page) ? 'hallmarking' : 'transactions'}-${page}`;
