@@ -6,7 +6,7 @@ import { inr, fmtDate } from './financeUi.jsx';
 const TYPE_LABEL = {
   CAPITAL_JOURNAL: 'Capital Journal Voucher', DEBIT_NOTE: 'Debit Note', CREDIT_NOTE: 'Credit Note',
   JOURNAL: 'Journal Voucher', CONTRA: 'Contra Entry', PAYMENT: 'Payment Voucher',
-  RECEIPT: 'Receipt Voucher', PETTY_CASH: 'Petty Cash Entry', VENDOR_INVOICE: 'Vendor Invoice', PURCHASE: 'Purchase Entry', PURCHASE_RETURN: 'Purchase Return',
+  RECEIPT: 'Receipt Voucher', PETTY_CASH: 'Petty Cash Entry', VENDOR_INVOICE: 'Vendor Invoice', PURCHASE: 'Purchase Entry', PURCHASE_RETURN: 'Purchase Return', SALES: 'Sales Invoice',
 };
 
 // Fetch with the login token, then hand the file to the browser

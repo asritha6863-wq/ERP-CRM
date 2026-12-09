@@ -31,6 +31,8 @@ const SYSTEM_ACCOUNTS = {
   SALES_RETURNS:     ['Sales Returns', 'SALES_ACCOUNTS'],
   PURCHASE:          ['Purchase', 'PURCHASE_ACCOUNTS'],
   PURCHASE_RETURNS:  ['Purchase Returns', 'PURCHASE_ACCOUNTS'],
+  OLD_GOLD_PURCHASE: ['Old Gold Purchase', 'PURCHASE_ACCOUNTS'],
+  OLD_GOLD_SALES:    ['Old Gold Sales', 'SALES_ACCOUNTS'],
   GST_INPUT_CGST:    ['Input CGST', 'DUTIES_TAXES'],
   GST_INPUT_SGST:    ['Input SGST', 'DUTIES_TAXES'],
   GST_INPUT_IGST:    ['Input IGST', 'DUTIES_TAXES'],
@@ -142,7 +144,7 @@ async function systemAccount(db, key) {
 
 // ── Voucher numbers ──────────────────────────────────────
 
-const PREFIX = { CAPITAL_JOURNAL: 'CJV', DEBIT_NOTE: 'DN', CREDIT_NOTE: 'CN', JOURNAL: 'JV', CONTRA: 'CTR', PAYMENT: 'PV', RECEIPT: 'RV', PETTY_CASH: 'PCE', VENDOR_INVOICE: 'VI', PURCHASE: 'PUR', PURCHASE_RETURN: 'PRT' };
+const PREFIX = { CAPITAL_JOURNAL: 'CJV', DEBIT_NOTE: 'DN', CREDIT_NOTE: 'CN', JOURNAL: 'JV', CONTRA: 'CTR', PAYMENT: 'PV', RECEIPT: 'RV', PETTY_CASH: 'PCE', VENDOR_INVOICE: 'VI', PURCHASE: 'PUR', PURCHASE_RETURN: 'PRT', SALES: 'SAL' };
 
 /** Indian financial year (April–March) of a date, e.g. 2026-12-08 → "2026-27" */
 export function financialYear(date) {
@@ -554,7 +556,7 @@ export async function createNote(user, b) {
 
 // ── History ──────────────────────────────────────────────
 
-const TYPES = ['CAPITAL_JOURNAL', 'DEBIT_NOTE', 'CREDIT_NOTE', 'JOURNAL', 'CONTRA', 'PAYMENT', 'RECEIPT', 'PETTY_CASH', 'VENDOR_INVOICE', 'PURCHASE', 'PURCHASE_RETURN'];
+const TYPES = ['CAPITAL_JOURNAL', 'DEBIT_NOTE', 'CREDIT_NOTE', 'JOURNAL', 'CONTRA', 'PAYMENT', 'RECEIPT', 'PETTY_CASH', 'VENDOR_INVOICE', 'PURCHASE', 'PURCHASE_RETURN', 'SALES'];
 
 export async function listVouchers(q = {}) {
   const types = String(q.types || '').split(',').filter((t) => TYPES.includes(t));
@@ -626,7 +628,7 @@ export async function getVoucher(id) {
 /** Posted vouchers are never deleted; cancelling keeps them in history and takes them out of totals. */
 export async function cancelVoucher(user, id, reason) {
   const v = await prisma.voucher.findUnique({ where: { id }, select: { id: true, status: true, type: true } });
-  if (['PURCHASE', 'PURCHASE_RETURN'].includes(v?.type)) bad('This voucher was posted by an Inventory purchase. Cancel the purchase entry in Inventory instead.');
+  if (['PURCHASE', 'PURCHASE_RETURN', 'SALES'].includes(v?.type)) bad('This voucher was posted by Inventory. Cancel the entry in Inventory instead.');
   if (!v) notFound('Voucher not found');
   if (v.status === 'CANCELLED') bad('This voucher is already cancelled');
   const why = text(reason, 300, 'Reason');

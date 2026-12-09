@@ -990,6 +990,7 @@ enum VoucherType {
   VENDOR_INVOICE
   PURCHASE
   PURCHASE_RETURN
+  SALES
 }
 
 enum VoucherStatus {
@@ -1576,4 +1577,167 @@ model InterCompanyLine {
   total      Decimal              @db.Decimal(14, 2)
   @@index([transferId])
   @@index([pieceId])
+}
+
+// ── Old gold, job work and melting ───────────────────────
+// Metal held by a branch outside finished stock: OLD_GOLD bought from customers, FINE_GOLD bars from melting.
+// The balance of a branch + metal is the sum of its movements.
+model MetalMovement {
+  id         String   @id @default(cuid())
+  branchId   String
+  metal      String   // OLD_GOLD | FINE_GOLD
+  grossWt    Decimal  @db.Decimal(12, 3)
+  netWt      Decimal  @db.Decimal(12, 3)
+  pureWt     Decimal  @db.Decimal(12, 3)
+  sourceType String   // OG_PURCHASE | OG_SALE | JOB_ISSUE | MELT_ISSUE | MELT_RECEIPT (+ _CANCEL)
+  sourceId   String
+  createdAt  DateTime @default(now())
+  @@index([branchId, metal])
+  @@index([sourceType, sourceId])
+}
+
+model OldGoldPurchase {
+  id               String                @id @default(cuid())
+  purchaseNo       String                @unique   // OGP/2026-27/0001
+  financialYear    String
+  branchId         String
+  date             DateTime              @db.Date
+  customerId       String?
+  customerName     String
+  customerPhone    String?
+  idProof          String?
+  status           String                @default("PENDING") // PENDING | APPROVED | REJECTED | CANCELLED
+  paymentMethod    String                // CASH | BANK
+  paymentAccountId String
+  grossWt          Decimal               @db.Decimal(12, 3)
+  netWt            Decimal               @db.Decimal(12, 3)
+  pureWt           Decimal               @db.Decimal(12, 3)
+  value            Decimal               @db.Decimal(14, 2)
+  deduction        Decimal               @db.Decimal(14, 2)
+  total            Decimal               @db.Decimal(14, 2)
+  remarks          String?
+  createdById      String?
+  decidedById      String?
+  decidedAt        DateTime?
+  decisionNote     String?               // approval note, rejection or cancel reason
+  voucherId        String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  lines            OldGoldPurchaseLine[]
+  @@index([status, branchId])
+}
+
+model OldGoldPurchaseLine {
+  id          String          @id @default(cuid())
+  purchaseId  String
+  purchase    OldGoldPurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  description String
+  purityId    String?
+  qty         Int
+  grossWt     Decimal         @db.Decimal(12, 3)
+  stoneWt     Decimal         @db.Decimal(12, 3)
+  netWt       Decimal         @db.Decimal(12, 3)
+  touch       Decimal         @db.Decimal(7, 3)   // %
+  pureWt      Decimal         @db.Decimal(12, 3)
+  rate        Decimal         @db.Decimal(14, 2)  // per gram of pure (24K)
+  amount      Decimal         @db.Decimal(14, 2)
+  sortOrder   Int             @default(0)
+  @@index([purchaseId])
+}
+
+model OldGoldSale {
+  id               String            @id @default(cuid())
+  saleNo           String            @unique   // OGS/2026-27/0001
+  financialYear    String
+  branchId         String
+  refinerId        String            // ProductMaster id, type SUPPLIER
+  date             DateTime          @db.Date
+  status           String            @default("POSTED") // POSTED | CANCELLED
+  cancelReason     String?
+  paymentMethod    String            @default("CREDIT") // CREDIT | CASH | BANK
+  paymentAccountId String?
+  grossWt          Decimal           @db.Decimal(12, 3)
+  netWt            Decimal           @db.Decimal(12, 3)
+  pureWt           Decimal           @db.Decimal(12, 3)
+  taxable          Decimal           @db.Decimal(14, 2)
+  cgst             Decimal           @db.Decimal(14, 2)
+  sgst             Decimal           @db.Decimal(14, 2)
+  total            Decimal           @db.Decimal(14, 2)
+  voucherId        String?
+  remarks          String?
+  createdById      String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  lines            OldGoldSaleLine[]
+  @@index([status, branchId])
+}
+
+model OldGoldSaleLine {
+  id       String      @id @default(cuid())
+  saleId   String
+  sale     OldGoldSale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  metal    String      // OLD_GOLD | FINE_GOLD
+  grossWt  Decimal     @db.Decimal(12, 3)
+  netWt    Decimal     @db.Decimal(12, 3)
+  touch    Decimal     @db.Decimal(7, 3)
+  pureWt   Decimal     @db.Decimal(12, 3)
+  rate     Decimal     @db.Decimal(14, 2)  // per gram of pure
+  amount   Decimal     @db.Decimal(14, 2)
+  sortOrder Int        @default(0)
+  @@index([saleId])
+}
+
+model JobWorkIssue {
+  id            String    @id @default(cuid())
+  issueNo       String    @unique   // JW/2026-27/0001
+  financialYear String
+  branchId      String
+  karigarId     String    // ProductMaster id, type SUPPLIER
+  date          DateTime  @db.Date
+  dueDate       DateTime? @db.Date
+  processType   String    // MAKING | REPAIR | POLISHING | STONE_SETTING | PLATING | OTHER
+  metal         String    // OLD_GOLD | FINE_GOLD
+  grossWt       Decimal   @db.Decimal(12, 3)
+  netWt         Decimal   @db.Decimal(12, 3)
+  touch         Decimal   @db.Decimal(7, 3)
+  pureWt        Decimal   @db.Decimal(12, 3)
+  rateFixing    String    @default("UNFIX") // FIX | UNFIX
+  rate          Decimal   @db.Decimal(14, 2) // per gram of pure, when fixed
+  metalValue    Decimal   @db.Decimal(14, 2)
+  wastagePct    Decimal   @db.Decimal(7, 3)
+  labourPerG    Decimal   @db.Decimal(14, 2)
+  status        String    @default("ISSUED") // ISSUED | CANCELLED
+  cancelReason  String?
+  remarks       String?
+  createdById   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  @@index([status, karigarId])
+}
+
+model MeltingBatch {
+  id            String    @id @default(cuid())
+  batchNo       String    @unique   // MB/2026-27/0001
+  financialYear String
+  branchId      String
+  melterName    String
+  issueDate     DateTime  @db.Date
+  status        String    @default("ISSUED") // ISSUED | RECEIVED | CANCELLED
+  issuedGross   Decimal   @db.Decimal(12, 3)
+  issuedNet     Decimal   @db.Decimal(12, 3)
+  issuedTouch   Decimal   @db.Decimal(7, 3)
+  issuedPure    Decimal   @db.Decimal(12, 3)
+  receiptDate   DateTime? @db.Date
+  receivedWt    Decimal?  @db.Decimal(12, 3)  // bar weight
+  receivedTouch Decimal?  @db.Decimal(7, 3)
+  receivedPure  Decimal?  @db.Decimal(12, 3)
+  recoveryPct   Decimal?  @db.Decimal(7, 3)   // received pure ÷ issued pure × 100
+  lossPure      Decimal?  @db.Decimal(12, 3)  // issued pure − received pure
+  cancelReason  String?
+  remarks       String?
+  createdById   String?
+  receivedById  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  @@index([status, branchId])
 }

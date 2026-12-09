@@ -19,6 +19,7 @@ import { PurchaseOrdersPage, PurchaseReceiptPage } from '../pages/inventory/Proc
 import { StockReceiptPage, StockTransferPage, InternalTransferPage, StockVerificationPage, StockVerificationHistoryPage } from '../pages/inventory/StockPages.jsx';
 import { WholesalePurchasePage, WholesaleReturnPage, RetailPurchasePage, RetailReturnPage } from '../pages/inventory/PurchasePages.jsx';
 import { ApprovalIssuePage, ApprovalReceiptPage, OnlineSalePage, OnlineSaleReceivePage, InterCompanyPage } from '../pages/inventory/MemoPages.jsx';
+import { OldGoldPurchasePage, OldGoldApprovalPage, OldGoldSalePage, JobWorkIssuePage, MeltingIssuePage, MeltingReceiptPage, MeltingBatchesPage } from '../pages/inventory/MetalPages.jsx';
 import CatalogPage from '../pages/catalog/CatalogPage.jsx';
 import CapitalJournalPage, { JournalVoucherPage } from '../pages/finance/CapitalJournalPage.jsx';
 import { ContraPage, PaymentPage, ReceiptPage, PettyCashPage } from '../pages/finance/TransferPages.jsx';
@@ -190,6 +191,13 @@ export default function AppRoutes() {
           <Route path="/inventory/online-sale" element={<RoleGuard roles={['ADMIN']}><OnlineSalePage /></RoleGuard>} />
           <Route path="/inventory/online-sale-receive" element={<RoleGuard roles={['ADMIN']}><OnlineSaleReceivePage /></RoleGuard>} />
           <Route path="/inventory/inter-company" element={<RoleGuard roles={['ADMIN']}><InterCompanyPage /></RoleGuard>} />
+          <Route path="/inventory/old-gold-purchase" element={<RoleGuard roles={['ADMIN']}><OldGoldPurchasePage /></RoleGuard>} />
+          <Route path="/inventory/old-gold-approval" element={<RoleGuard roles={['ADMIN']}><OldGoldApprovalPage /></RoleGuard>} />
+          <Route path="/inventory/old-gold-sale" element={<RoleGuard roles={['ADMIN']}><OldGoldSalePage /></RoleGuard>} />
+          <Route path="/inventory/job-work-issue" element={<RoleGuard roles={['ADMIN']}><JobWorkIssuePage /></RoleGuard>} />
+          <Route path="/inventory/melting-issue" element={<RoleGuard roles={['ADMIN']}><MeltingIssuePage /></RoleGuard>} />
+          <Route path="/inventory/melting-receipt" element={<RoleGuard roles={['ADMIN']}><MeltingReceiptPage /></RoleGuard>} />
+          <Route path="/inventory/melting-batches" element={<RoleGuard roles={['ADMIN']}><MeltingBatchesPage /></RoleGuard>} />
           <Route path="/inventory/:page" element={<RoleGuard roles={['ADMIN']}><InventoryPlaceholderPage /></RoleGuard>} />
           <Route path="/finance/:page"                element={<RoleGuard roles={['ADMIN']}><FinancePlaceholderPage /></RoleGuard>} />
           <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><ComingSoon name="SKU Design Code Alteration" /></RoleGuard>} />

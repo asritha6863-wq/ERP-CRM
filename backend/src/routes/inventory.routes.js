@@ -7,6 +7,7 @@ import * as st from '../services/inventory/stock.service.js';
 import * as pb from '../services/inventory/purchase.service.js';
 import * as ap from '../services/inventory/approval.service.js';
 import * as ic from '../services/inventory/interCompany.service.js';
+import * as mt from '../services/inventory/metal.service.js';
 
 const router = Router();
 // Inventory is Admin only for now, like Finance
@@ -75,5 +76,21 @@ router.get('/inter-company/:id',            asyncHandler(async (req, res) => res
 router.post('/inter-company/:id/dispatch',  asyncHandler(async (req, res) => res.json(await ic.dispatchTransfer(req.user, req.params.id))));
 router.post('/inter-company/:id/receive',   asyncHandler(async (req, res) => res.json(await ic.receiveTransfer(req.user, req.params.id))));
 router.post('/inter-company/:id/cancel',    asyncHandler(async (req, res) => res.json(await ic.cancelTransfer(req.user, req.params.id, req.body?.reason))));
-
+// Old gold, job work and melting
+router.get('/metal-pool',                     asyncHandler(async (req, res) => res.json(await mt.poolBalances(req.query))));
+router.get('/old-gold-purchases',             asyncHandler(async (req, res) => res.json(await mt.listOldGoldPurchases(req.query))));
+router.post('/old-gold-purchases',            asyncHandler(async (req, res) => res.status(201).json(await mt.createOldGoldPurchase(req.user, req.body))));
+router.get('/old-gold-purchases/:id',         asyncHandler(async (req, res) => res.json(await mt.getOldGoldPurchase(req.params.id))));
+router.post('/old-gold-purchases/:id/decide', asyncHandler(async (req, res) => res.json(await mt.decideOldGoldPurchase(req.user, req.params.id, req.body || {}))));
+router.post('/old-gold-purchases/:id/cancel', asyncHandler(async (req, res) => res.json(await mt.cancelOldGoldPurchase(req.user, req.params.id, req.body?.reason))));
+router.get('/old-gold-sales',                 asyncHandler(async (req, res) => res.json(await mt.listOldGoldSales(req.query))));
+router.post('/old-gold-sales',                asyncHandler(async (req, res) => res.status(201).json(await mt.createOldGoldSale(req.user, req.body))));
+router.post('/old-gold-sales/:id/cancel',     asyncHandler(async (req, res) => res.json(await mt.cancelOldGoldSale(req.user, req.params.id, req.body?.reason))));
+router.get('/job-work',                       asyncHandler(async (req, res) => res.json(await mt.listJobWork(req.query))));
+router.post('/job-work',                      asyncHandler(async (req, res) => res.status(201).json(await mt.createJobWork(req.user, req.body))));
+router.post('/job-work/:id/cancel',           asyncHandler(async (req, res) => res.json(await mt.cancelJobWork(req.user, req.params.id, req.body?.reason))));
+router.get('/melting',                        asyncHandler(async (req, res) => res.json(await mt.listMeltingBatches(req.query))));
+router.post('/melting',                       asyncHandler(async (req, res) => res.status(201).json(await mt.createMeltingIssue(req.user, req.body))));
+router.post('/melting/:id/receive',           asyncHandler(async (req, res) => res.json(await mt.receiveMelting(req.user, req.params.id, req.body || {}))));
+router.post('/melting/:id/cancel',            asyncHandler(async (req, res) => res.json(await mt.cancelMelting(req.user, req.params.id, req.body?.reason))));
 export default router;
