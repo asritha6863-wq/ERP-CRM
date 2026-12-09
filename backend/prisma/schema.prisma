@@ -1132,3 +1132,85 @@ model CashTransfer {
   @@index([toBranchId, status])
   @@index([date])
 }
+// ── Inventory: procurement ──────────────────────────────
+enum PurchaseOrderStatus {
+  DRAFT      // saved, not sent to the supplier; can still be edited
+  ORDERED    // placed with the supplier
+  PARTIAL    // some quantity received through PRNs
+  COMPLETED  // everything received
+  CANCELLED
+}
+// Order placed with a supplier (Supplier Master entry). Receipts come in through PRNs.
+model PurchaseOrder {
+  id            String              @id @default(cuid())
+  orderNo       String              @unique   // e.g. PO/2026-27/0001
+  financialYear String
+  branchId      String
+  supplierId    String                        // ProductMaster id, type SUPPLIER
+  orderDate     DateTime            @db.Date
+  expectedDate  DateTime?           @db.Date
+  remarks       String?
+  status        PurchaseOrderStatus @default(DRAFT)
+  cancelReason  String?
+  createdById   String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  lines         PurchaseOrderLine[]
+  receipts      PurchaseReceipt[]
+  @@index([status])
+  @@index([supplierId])
+  @@index([branchId])
+}
+model PurchaseOrderLine {
+  id          String        @id @default(cuid())
+  orderId     String
+  order       PurchaseOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String                     // Product id
+  purityId    String?                    // ProductMaster id, type PURITY
+  qty         Int
+  avgGross    Decimal       @db.Decimal(12, 3)   // grams per piece
+  avgNet      Decimal       @db.Decimal(12, 3)
+  unitCost    Decimal       @db.Decimal(14, 2)   // estimated cost per piece
+  receivedQty Int           @default(0)
+  sortOrder   Int           @default(0)
+  receiptLines PurchaseReceiptLine[]
+  @@index([orderId])
+}
+enum PurchaseReceiptStatus {
+  PENDING    // goods received, not yet turned into a purchase entry
+  CONVERTED  // linked to a purchase entry
+  CANCELLED
+}
+// Purchase Receipt Note: goods received against an open purchase order
+model PurchaseReceipt {
+  id            String                @id @default(cuid())
+  receiptNo     String                @unique   // e.g. PRN/2026-27/0001
+  financialYear String
+  orderId       String
+  order         PurchaseOrder         @relation(fields: [orderId], references: [id])
+  branchId      String
+  supplierId    String
+  receiptDate   DateTime              @db.Date
+  remarks       String?
+  status        PurchaseReceiptStatus @default(PENDING)
+  cancelReason  String?
+  createdById   String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  lines         PurchaseReceiptLine[]
+  @@index([orderId])
+  @@index([status])
+}
+model PurchaseReceiptLine {
+  id          String            @id @default(cuid())
+  receiptId   String
+  receipt     PurchaseReceipt   @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  orderLineId String
+  orderLine   PurchaseOrderLine @relation(fields: [orderLineId], references: [id])
+  qty         Int
+  grossWt     Decimal           @db.Decimal(12, 3)  // total grams received on this line
+  netWt       Decimal           @db.Decimal(12, 3)
+  value       Decimal           @db.Decimal(14, 2)
+  @@index([receiptId])
+  @@index([orderLineId])
+}

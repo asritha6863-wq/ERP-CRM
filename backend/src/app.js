@@ -30,6 +30,7 @@ import productsRoutes from './routes/products.routes.js';
 import designModelsRoutes from './routes/designModels.routes.js';
 import financeRoutes from './routes/finance.routes.js';
 import catalogRoutes from './routes/catalog.routes.js';
+import inventoryRoutes from './routes/inventory.routes.js';
 import { errorHandler } from './middleware/error.middleware.js';
 
 dotenv.config();
@@ -79,6 +80,7 @@ app.use('/api/products', productsRoutes);
 app.use('/api/design-models', designModelsRoutes);
 app.use('/api/finance', financeRoutes);
 app.use('/api/catalog', catalogRoutes);
+app.use('/api/inventory', inventoryRoutes);
 
 // 404 handler
 app.use((req, res) => {

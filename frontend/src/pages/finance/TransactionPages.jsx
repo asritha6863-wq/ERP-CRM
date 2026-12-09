@@ -366,7 +366,7 @@ function DenomGrid({ qty, onChange, expected }) {
   );
 }
 
-function ReasonDialog({ title, label, confirm, onClose, onSubmit }) {
+export function ReasonDialog({ title, label, confirm, onClose, onSubmit }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

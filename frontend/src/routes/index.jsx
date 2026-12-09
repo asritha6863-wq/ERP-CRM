@@ -15,6 +15,7 @@ import ProductCatalogPage from '../pages/masters/ProductCatalogPage.jsx';
 import ModelCatalogPage from '../pages/masters/ModelCatalogPage.jsx';
 import FinancePlaceholderPage from '../pages/finance/FinancePlaceholderPage.jsx';
 import InventoryPlaceholderPage from '../pages/inventory/InventoryPlaceholderPage.jsx';
+import { PurchaseOrdersPage, PurchaseReceiptPage } from '../pages/inventory/ProcurementPages.jsx';
 import CatalogPage from '../pages/catalog/CatalogPage.jsx';
 import CapitalJournalPage, { JournalVoucherPage } from '../pages/finance/CapitalJournalPage.jsx';
 import { ContraPage, PaymentPage, ReceiptPage, PettyCashPage } from '../pages/finance/TransferPages.jsx';
@@ -170,6 +171,8 @@ export default function AppRoutes() {
           <Route path="/finance/posted-entries" element={<RoleGuard roles={['ADMIN']}><PostedEntriesPage /></RoleGuard>} />
           <Route path="/finance/cash-transactions" element={<RoleGuard roles={['ADMIN']}><CashTransactionsPage /></RoleGuard>} />
           <Route path="/finance/chart-of-accounts"       element={<RoleGuard roles={['ADMIN']}><ChartOfAccountsPage /></RoleGuard>} />
+          <Route path="/inventory/purchase-orders" element={<RoleGuard roles={['ADMIN']}><PurchaseOrdersPage /></RoleGuard>} />
+          <Route path="/inventory/purchase-receipt-note" element={<RoleGuard roles={['ADMIN']}><PurchaseReceiptPage /></RoleGuard>} />
           <Route path="/inventory/:page" element={<RoleGuard roles={['ADMIN']}><InventoryPlaceholderPage /></RoleGuard>} />
           <Route path="/finance/:page"                element={<RoleGuard roles={['ADMIN']}><FinancePlaceholderPage /></RoleGuard>} />
           <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><ComingSoon name="SKU Design Code Alteration" /></RoleGuard>} />
