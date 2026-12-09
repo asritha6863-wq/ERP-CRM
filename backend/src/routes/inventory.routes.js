@@ -12,6 +12,7 @@ import * as mt from '../services/inventory/metal.service.js';
 import * as sp from '../services/inventory/supplier.service.js';
 import * as sku from '../services/inventory/sku.service.js';
 import * as hm from '../services/inventory/hallmark.service.js';
+import * as rp from '../services/inventory/repair.service.js';
 import { ATTACHMENT_MAX } from '../services/finance/finance.service.js';
 
 const router = Router();
@@ -159,4 +160,15 @@ router.get('/hallmark/issues/:id',      HM_ANY, asyncHandler(async (req, res) =>
 router.post('/hallmark/issues/:id/cancel', T('hallmark-issue'), asyncHandler(async (req, res) => res.json(await hm.cancelIssue(req.user, req.params.id, req.body?.reason))));
 router.get('/hallmark/receipts',        allow(I('hallmark-receipt'), I('hallmark-register')), asyncHandler(async (req, res) => res.json(await hm.listReceipts(req.query))));
 router.post('/hallmark/receipts',       T('hallmark-receipt'), asyncHandler(async (req, res) => res.status(201).json(await hm.createReceipt(req.user, req.body))));
+
+// Customer repairs
+const RP_ANY = allow(I('repair-inward'), I('repair-tracking'), I('repair-outward'));
+router.get('/repairs',              RP_ANY, asyncHandler(async (req, res) => res.json(await rp.listJobs(req.query))));
+router.post('/repairs',             T('repair-inward'), asyncHandler(async (req, res) => res.status(201).json(await rp.createJob(req.user, req.body))));
+router.get('/repairs/find',         allow(I('repair-outward'), I('repair-tracking')), asyncHandler(async (req, res) => res.json(await rp.findJob(req.query.no))));
+router.get('/repairs/register',     T('repair-register'), asyncHandler(async (req, res) => res.json(await rp.register(req.query))));
+router.get('/repairs/:id',          RP_ANY, asyncHandler(async (req, res) => res.json(await rp.getJob(req.params.id))));
+router.post('/repairs/:id/advance', T('repair-tracking'), asyncHandler(async (req, res) => res.json(await rp.advanceJob(req.user, req.params.id, req.body || {}))));
+router.post('/repairs/:id/deliver', T('repair-outward'), asyncHandler(async (req, res) => res.json(await rp.deliverJob(req.user, req.params.id, req.body || {}))));
+router.post('/repairs/:id/cancel',  allow(I('repair-tracking'), I('repair-inward')), asyncHandler(async (req, res) => res.json(await rp.cancelJob(req.user, req.params.id, req.body?.reason))));
 export default router;

@@ -38,4 +38,5 @@ export const FIN = (group, page) => `fin-${group}-${page}`;
 // Inventory page id: the menu group decides the prefix (see frontend inventoryMenu.js)
 const INV_TOOLS = new Set(['stock-verification', 'stock-verification-history', 'sku-enquiry', 'sku-price-check', 'sku-activity', 'sku-generation', 'sku-reverse', 'sku-alteration', 'tag-weight-settings']);
 const INV_HALLMARK = new Set(['hallmark-issue', 'hallmark-receipt', 'hallmark-register']);
-export const INV = (page) => `inv-${INV_TOOLS.has(page) ? 'tools' : INV_HALLMARK.has(page) ? 'hallmarking' : 'transactions'}-${page}`;
+const INV_REPAIRS = new Set(['repair-inward', 'repair-tracking', 'repair-outward', 'repair-register']);
+export const INV = (page) => `inv-${INV_TOOLS.has(page) ? 'tools' : INV_HALLMARK.has(page) ? 'hallmarking' : INV_REPAIRS.has(page) ? 'customer-repairs' : 'transactions'}-${page}`;

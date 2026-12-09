@@ -1951,3 +1951,71 @@ model HallmarkReceiptLine {
   @@index([receiptId])
   @@index([issueLineId])
 }
+
+// ── Inventory → Customer repairs ─────────────────────────
+// The customer's own jewellery: no stock movement. Received → in progress (worker assigned) → ready → delivered.
+model RepairJob {
+  id            String          @id @default(cuid())
+  jobNo         String          @unique   // REP/2026-27/0001
+  financialYear String
+  branchId      String
+  customerId    String?
+  customerName  String
+  customerPhone String?
+  date          DateTime        @db.Date
+  expectedDate  DateTime?       @db.Date
+  remarks       String?
+  status        String          @default("RECEIVED") // RECEIVED | IN_PROGRESS | READY | DELIVERED | CANCELLED
+  cancelReason  String?
+  workerId      String?         // karigar (ProductMaster SUPPLIER) doing the work
+  workerName    String?         // or an in-house worker's name
+  advance       Decimal         @db.Decimal(14, 2)
+  baseCost      Decimal         @db.Decimal(14, 2)
+  gst           Decimal         @db.Decimal(14, 2)
+  total         Decimal         @db.Decimal(14, 2)
+  qty           Int
+  grossWt       Decimal         @db.Decimal(12, 3)
+  netWt         Decimal         @db.Decimal(12, 3)
+  events        Json            // [{ at, status, note, userId }]
+  // Delivery
+  deliveredAt     DateTime?
+  extraCharges    Decimal?      @db.Decimal(14, 2)
+  discount        Decimal?      @db.Decimal(14, 2)
+  finalTotal      Decimal?      @db.Decimal(14, 2)
+  paymentMethod   String?       // CASH | BANK
+  paymentAccountId String?
+  collected       Decimal?      @db.Decimal(14, 2) // paid at delivery (final total − advance)
+  outGrossWt      Decimal?      @db.Decimal(12, 3)
+  outNetWt        Decimal?      @db.Decimal(12, 3)
+  voucherId       String?
+  createdById   String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  lines         RepairJobLine[]
+  @@index([status, branchId])
+  @@index([date])
+  @@index([deliveredAt])
+}
+
+model RepairJobLine {
+  id          String    @id @default(cuid())
+  jobId       String
+  job         RepairJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  productId   String?
+  type        String    // POLISH | REPAIR | RESIZE | STONE_SETTING | RHODIUM | SOLDERING | CLEANING | OTHER
+  purityId    String?
+  qty         Int
+  grossWt     Decimal   @db.Decimal(12, 3)
+  netWt       Decimal   @db.Decimal(12, 3)
+  condition   String?
+  issue       String?
+  baseCost    Decimal   @db.Decimal(14, 2)
+  gstRate     Decimal   @db.Decimal(5, 2)
+  gst         Decimal   @db.Decimal(14, 2)
+  total       Decimal   @db.Decimal(14, 2)
+  outGrossWt  Decimal?  @db.Decimal(12, 3)  // weight handed back
+  outNetWt    Decimal?  @db.Decimal(12, 3)
+  sortOrder   Int       @default(0)
+  @@index([jobId])
+}

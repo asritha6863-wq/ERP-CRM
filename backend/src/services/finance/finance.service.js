@@ -33,6 +33,7 @@ const SYSTEM_ACCOUNTS = {
   PURCHASE_RETURNS:  ['Purchase Returns', 'PURCHASE_ACCOUNTS'],
   OLD_GOLD_PURCHASE: ['Old Gold Purchase', 'PURCHASE_ACCOUNTS'],
   OLD_GOLD_SALES:    ['Old Gold Sales', 'SALES_ACCOUNTS'],
+  REPAIR_INCOME:     ['Repair Income', 'SALES_ACCOUNTS'],
   GST_INPUT_CGST:    ['Input CGST', 'DUTIES_TAXES'],
   GST_INPUT_SGST:    ['Input SGST', 'DUTIES_TAXES'],
   GST_INPUT_IGST:    ['Input IGST', 'DUTIES_TAXES'],

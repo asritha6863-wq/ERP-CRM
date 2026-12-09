@@ -23,6 +23,7 @@ import { OldGoldPurchasePage, OldGoldApprovalPage, OldGoldSalePage, JobWorkIssue
 import { SuppliersPage, SupplierGroupsPage } from '../pages/inventory/SupplierPages.jsx';
 import { SkuEnquiryPage, SkuPriceCheckPage, SkuActivityPage, SkuGenerationPage, SkuReversePage, SkuAlterationPage, TagWeightPage } from '../pages/inventory/ToolPages.jsx';
 import { HallmarkIssuePage, HallmarkReceiptPage, HallmarkRegisterPage } from '../pages/inventory/HallmarkPages.jsx';
+import { RepairInwardPage, RepairTrackingPage, RepairOutwardPage, RepairRegisterPage } from '../pages/inventory/RepairPages.jsx';
 import CatalogPage from '../pages/catalog/CatalogPage.jsx';
 import CapitalJournalPage, { JournalVoucherPage } from '../pages/finance/CapitalJournalPage.jsx';
 import { ContraPage, PaymentPage, ReceiptPage, PettyCashPage } from '../pages/finance/TransferPages.jsx';
@@ -213,6 +214,10 @@ export default function AppRoutes() {
           <Route path="/inventory/hallmark-issue" element={<RoleGuard roles={['ADMIN']}><HallmarkIssuePage /></RoleGuard>} />
           <Route path="/inventory/hallmark-receipt" element={<RoleGuard roles={['ADMIN']}><HallmarkReceiptPage /></RoleGuard>} />
           <Route path="/inventory/hallmark-register" element={<RoleGuard roles={['ADMIN']}><HallmarkRegisterPage /></RoleGuard>} />
+          <Route path="/inventory/repair-inward" element={<RoleGuard roles={['ADMIN']}><RepairInwardPage /></RoleGuard>} />
+          <Route path="/inventory/repair-tracking" element={<RoleGuard roles={['ADMIN']}><RepairTrackingPage /></RoleGuard>} />
+          <Route path="/inventory/repair-outward" element={<RoleGuard roles={['ADMIN']}><RepairOutwardPage /></RoleGuard>} />
+          <Route path="/inventory/repair-register" element={<RoleGuard roles={['ADMIN']}><RepairRegisterPage /></RoleGuard>} />
           <Route path="/inventory/:page" element={<RoleGuard roles={['ADMIN']}><InventoryPlaceholderPage /></RoleGuard>} />
           <Route path="/finance/:page"                element={<RoleGuard roles={['ADMIN']}><FinancePlaceholderPage /></RoleGuard>} />
           <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><ComingSoon name="SKU Design Code Alteration" /></RoleGuard>} />

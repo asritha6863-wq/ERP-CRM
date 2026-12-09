@@ -401,7 +401,7 @@ export function HallmarkRegisterPage() {
       </div>
       <form onSubmit={(e) => { e.preventDefault(); setApplied({ q: q.trim(), status }); }} className="bg-white rounded-2xl shadow-soft p-3 flex flex-wrap items-center gap-3">
         <div className="relative w-full sm:w-72"><span className="absolute left-3 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-emerald-500" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search voucher no or barcode…" className={`${IN} pl-7`} aria-label="Search voucher" /></div>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} className={`${IN} w-44`} aria-label="Status"><option value="">All Statuses</option>{['ISSUED', 'PARTIAL', 'COMPLETED', 'CANCELLED'].map((x) => <option key={x} value={x}>{x[0] + x.slice(1).toLowerCase()}</option>)}</select>
+        <select value={status} onChange={(e) => setStatus(e.target.value)} className={`${IN.replace('w-full ', '')} w-44`} aria-label="Status"><option value="">All Statuses</option>{['ISSUED', 'PARTIAL', 'COMPLETED', 'CANCELLED'].map((x) => <option key={x} value={x}>{x[0] + x.slice(1).toLowerCase()}</option>)}</select>
         <button className="flex items-center gap-1.5 h-10 px-5 rounded-full bg-gray-900 hover:bg-brand-600 text-white text-xs font-bold uppercase"><Search className="w-4 h-4" /> Filter</button>
         {s?.pending > 0 && <span className="ml-auto flex items-center gap-1 text-xs text-amber-700"><AlertTriangle className="w-4 h-4" /> {s.pending} voucher(s) awaiting return</span>}
       </form>

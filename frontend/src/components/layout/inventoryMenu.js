@@ -2,7 +2,7 @@ import {
   Activity, Database, Wrench, BadgeCheck, PackagePlus, Tags, ArrowLeftRight, PackageCheck, UserCog, Hammer, SlidersHorizontal,
   Flame, LayoutGrid, Box, Users, MapPin, ScanLine, Printer, Search, Send, Inbox, ClipboardList, Truck, Route, Store,
   ClipboardCheck, HandHelping, PackageOpen, ShoppingCart, ShoppingBag, RotateCcw, RefreshCw, Building2, FileOutput, FileInput,
-  ArrowDownLeft, IndianRupee, Boxes, History, Layers, DollarSign, Activity as ActivityIcon, ScanBarcode, Undo2, PencilLine, Tag,
+  ArrowDownLeft, ArrowUpRight, IndianRupee, Boxes, History, Layers, DollarSign, Activity as ActivityIcon, ScanBarcode, Undo2, PencilLine, Tag,
 } from 'lucide-react';
 
 // INVENTORY section of the sidebar. Screens are placeholders ("coming soon") until each one is built.
@@ -52,10 +52,9 @@ const ITEMS = [
   ['branch-repair','repair-transfer-out', 'Repair Transfer Out',          Truck],
   ['branch-repair','repair-transfer-in',  'Repair Transfer In',           PackageCheck],
   ['branch-repair','repair-tracking',     'Repair Tracking',              Route],
-  ['customer-repairs', 'repair-intake',   'Repair Order Intake',          Store],
-  ['customer-repairs', 'repair-to-karigar','Send to Karigar',             UserCog],
-  ['customer-repairs', 'repair-from-karigar','Receive from Karigar',      Hammer],
-  ['customer-repairs', 'repair-delivery', 'Customer Delivery',            HandHelping],
+  ['customer-repairs', 'repair-inward',   'Customer Repair Inward',       ArrowDownLeft],
+  ['customer-repairs', 'repair-tracking', 'Customer Repair Tracking',     ActivityIcon],
+  ['customer-repairs', 'repair-outward',  'Customer Repair Outward',      ArrowUpRight],
   ['customer-repairs', 'repair-register', 'Customer Repair Register',     ClipboardCheck],
   ['own-repairs',  'own-repair-issue',    'Own Stock Repair Issue',       PackageOpen],
   ['own-repairs',  'own-repair-receipt',  'Own Stock Repair Receipt',     PackageCheck],
