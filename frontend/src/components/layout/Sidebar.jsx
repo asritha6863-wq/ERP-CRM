@@ -5,11 +5,12 @@ import {
   ChevronDown, ChevronRight, Store, BookUser, MessageSquare,
   CheckSquare, Heart, CircleDot, Bell, Megaphone, Gift,
   BarChart2, Clock, Brain, PieChart, Briefcase, Navigation, Radio, List, PhoneCall, X, DatabaseBackup, Database,
-  Package, Layers, LayoutGrid, PencilLine, Gem, Truck, Tag, Home, Landmark, ChevronsLeft, PanelLeftClose, PanelLeftOpen,
+  Package, Layers, LayoutGrid, PencilLine, Gem, Truck, Tag, Home, Landmark, Archive, ChevronsLeft, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import MasterSection from './MasterSection.jsx';
 import { FINANCE_GROUPS, FINANCE_ITEMS } from './financeMenu.js';
+import { INVENTORY_GROUPS, INVENTORY_ITEMS } from './inventoryMenu.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTabs } from '../../context/TabContext.jsx';
 import { canAccessId } from '../../utils/accessMenu.js';
@@ -170,8 +171,10 @@ const RAIL = [
   { id: 'catalog', label: 'Catalog', icon: Gem,       path: '/catalog' },
   { id: 'master',  label: 'Master',  icon: Database,  panel: true, title: 'Master' },
   { id: 'finance', label: 'Finance', icon: Landmark,  panel: true, title: 'Finance' },
+  { id: 'inventory', label: 'Inventory', icon: Archive, panel: true, title: 'Inventory' },
 ];
 const moduleOf = (path) => (path.startsWith('/finance') ? 'finance'
+  : path.startsWith('/inventory') ? 'inventory'
   : path.startsWith('/masters') ? 'master'
   : path.startsWith('/catalog') ? 'catalog'
   : path === '/dashboard' ? 'home' : 'crm');
@@ -181,7 +184,7 @@ const PANEL_CLOSED_KEY = 'navPanelClosed';
 /** Page title for the top bar, from the menu labels */
 export function titleFor(pathname) {
   if (pathname.startsWith('/catalog')) return 'Catalog';
-  const all = [...NAV.flatMap((n) => (n.children ? n.children : [n])), ...FINANCE_ITEMS];
+  const all = [...NAV.flatMap((n) => (n.children ? n.children : [n])), ...FINANCE_ITEMS, ...INVENTORY_ITEMS];
   const hit = all.filter((i) => i.path && (pathname === i.path || pathname.startsWith(i.path + '/')))
     .sort((a, b) => b.path.length - a.path.length)[0];
   return hit?.label || '';
@@ -253,7 +256,8 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
 
   const masterItems = visible.find((item) => item.id === 'masters')?.children || [];
   const financeItems = FINANCE_ITEMS.filter((i) => i.roles.includes(user?.role));
-  const rail = RAIL.filter((r) => (r.id === 'master' ? masterItems.length > 0 : r.id === 'finance' ? financeItems.length > 0 : true));
+  const inventoryItems = INVENTORY_ITEMS.filter((i) => i.roles.includes(user?.role));
+  const rail = RAIL.filter((r) => (r.id === 'master' ? masterItems.length > 0 : r.id === 'finance' ? financeItems.length > 0 : r.id === 'inventory' ? inventoryItems.length > 0 : true));
 
   // On phones the drawer always shows a menu: the chosen one, else the current module's, else CRM
   const shown = panel || (drawerOpen ? (hasPanel(current) ? current : 'crm') : null);
@@ -356,7 +360,7 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
 
       {/* Menu panel for the chosen module */}
       {shown && (
-        <div className="w-64 lg:w-60 h-full lg:h-[calc(100dvh-1.5rem)] lg:my-3 lg:ml-3 flex flex-col bg-white lg:rounded-2xl lg:shadow-soft overflow-hidden">
+        <div className="w-[17rem] h-full lg:h-[calc(100dvh-1.5rem)] lg:my-3 lg:ml-3 flex flex-col bg-white lg:rounded-2xl lg:shadow-soft overflow-hidden">
           <div className="h-14 px-4 flex items-center justify-between shrink-0 border-b border-gray-100">
             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{panelTitle}</span>
             <button onClick={drawerOpen ? onClose : hidePanel} className="p-1.5 -mr-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700"
@@ -371,6 +375,10 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
             )}
             {shown === 'finance' && (
               <MasterSection items={financeItems} groupList={FINANCE_GROUPS} searchLabel="finance"
+                rowClass={ROW} idleClass={IDLE} activeClass={ACTIVE} isActive={isActive} onNavigate={handleNav} />
+            )}
+            {shown === 'inventory' && (
+              <MasterSection items={inventoryItems} groupList={INVENTORY_GROUPS} searchLabel="inventory"
                 rowClass={ROW} idleClass={IDLE} activeClass={ACTIVE} isActive={isActive} onNavigate={handleNav} />
             )}
           </nav>
