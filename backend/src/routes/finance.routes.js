@@ -50,4 +50,11 @@ router.post('/notes',            asyncHandler(async (req, res) => res.status(201
 router.get('/reports/balance-sheet', asyncHandler(async (req, res) => res.json(await reports.balanceSheet(req.query))));
 router.get('/reports/cash-book',     asyncHandler(async (req, res) => res.json(await reports.cashBook(req.query))));
 router.get('/reports/day-book',      asyncHandler(async (req, res) => res.json(await reports.dayBook(req.query))));
+router.get('/reports/trial-balance',  asyncHandler(async (req, res) => res.json(await reports.trialBalance(req.query))));
+router.get('/reports/payables',       asyncHandler(async (req, res) => res.json(await reports.partyBalances('PAYABLES', req.query))));
+router.get('/reports/receivables',    asyncHandler(async (req, res) => res.json(await reports.partyBalances('RECEIVABLES', req.query))));
+router.get('/reports/profit-loss',    asyncHandler(async (req, res) => res.json(await reports.profitLoss(req.query))));
+router.get('/reports/date-wise-cash', asyncHandler(async (req, res) => res.json(await reports.dateWiseCash(req.query))));
+router.get('/cash-counts',            asyncHandler(async (req, res) => res.json(await reports.getCashCount(req.query))));
+router.put('/cash-counts',            asyncHandler(async (req, res) => res.json(await reports.saveCashCount(req.user, req.body))));
 export default router;

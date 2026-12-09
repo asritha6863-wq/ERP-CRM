@@ -1084,3 +1084,17 @@ model VoucherItem {
 
   @@index([voucherId])
 }
+
+// Physical cash counted in the drawer for a day (one per date and branch); compared with the cash book balance
+model CashCount {
+  id          String   @id @default(cuid())
+  date        DateTime @db.Date
+  branchId    String?
+  counts      Json     // { "500": 12, "100": 30, ... }
+  total       Decimal  @db.Decimal(14, 2)
+  note        String?
+  countedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([date, branchId])
+}

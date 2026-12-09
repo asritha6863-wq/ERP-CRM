@@ -27,7 +27,7 @@ const db = {
     findMany: async ({ where }) => allLines(where).map((l) => ({ ...l, voucher: { ...l.voucher, partyAccount: null, lines: l.voucher.lines.map((x) => ({ ...x, account: { name: acc(x.accountId).name } })) } })),
   },
   financeAccount: {
-    findMany: async ({ where }) => accounts.filter((a) => (where.id ? where.id.in.includes(a.id) : a.group === where.group)),
+    findMany: async ({ where = {} }) => accounts.filter((a) => (where.id ? where.id.in.includes(a.id) : where.group?.in ? where.group.in.includes(a.group) : where.group ? a.group === where.group : true)).map((a) => ({ isActive: true, systemKey: null, ...a })),
     findUnique: async ({ where }) => acc(where.id) || null,
   },
 };
@@ -37,7 +37,7 @@ const reports = await import('../services/finance/reports.service.js');
 const d = (s) => new Date(`${s}T00:00:00.000Z`);
 let n = 0;
 const voucher = (date, type, lines, o = {}) => vouchers.push({ id: `v${++n}`, voucherNo: `${type}/${n}`, date: d(date), createdAt: new Date(n), type, status: 'POSTED', branchId: 'b1', narration: null, payee: null, ...o,
-  lines: lines.map(([accountId, debit, credit]) => ({ accountId, debit: String(debit), credit: String(credit) })) });
+  lines: lines.map(([accountId, debit, credit, weight]) => ({ accountId, debit: String(debit), credit: String(credit), weight: weight ?? null })) });
 
 beforeEach(() => {
   n = 0; vouchers = [];
@@ -93,5 +93,69 @@ describe('cash book', () => {
   it('rejects a reversed date range and non-cash accounts', async () => {
     await expect(reports.cashBook({ from: '2026-12-09', to: '2026-12-01' })).rejects.toMatchObject({ message: expect.stringContaining('on or before') });
     await expect(reports.cashBook({ accountId: 'rent' })).rejects.toMatchObject({ message: expect.stringContaining('cash or bank') });
+  });
+});
+describe('trial balance', () => {
+  it('debits equal credits and closing Dr equals closing Cr', async () => {
+    const r = await reports.trialBalance({ from: '2026-12-01', to: '2026-12-31' });
+    expect(r.totals.debit).toBe(r.totals.credit);
+    expect(r.totals.debit).toBe(536691.25); // 500000 + 20000 + 15000.50 + 1200.25 + 490.50
+    expect(r.totals.closingDebit).toBe(r.totals.closingCredit);
+    expect(r.totals.balanced).toBe(true);
+    expect(r.natures.map((n) => n.id)).toEqual(['ASSETS', 'LIABILITIES', 'EQUITY', 'INCOME', 'EXPENSES']);
+    const bank = r.natures[0].groups.find((g) => g.group === 'BANK_ACCOUNTS');
+    expect(bank).toMatchObject({ debit: 500000, credit: 20000, closing: 480000 });
+  });
+  it('moves earlier entries into the opening balance', async () => {
+    const r = await reports.trialBalance({ from: '2026-12-05', to: '2026-12-31' });
+    const cash = r.natures[0].groups.find((g) => g.group === 'CASH_IN_HAND').accounts[0];
+    expect(cash).toMatchObject({ opening: 20000, debit: 1200.25, credit: 15000.5, closing: 6199.75 });
+    expect(r.totals.opening).toBe(0);
+  });
+});
+
+describe('payables and receivables', () => {
+  it('payables show the creditor balance as a positive amount, with metal weight', async () => {
+    voucher('2026-12-07', 'JOURNAL', [['rent', 1000, 0], ['sup', 0, 1000, 12.5]]);
+    const r = await reports.partyBalances('PAYABLES', { from: '2026-12-01', to: '2026-12-31' });
+    expect(r.label).toBe('Sundry Creditors');
+    expect(r.accounts[0]).toMatchObject({ name: 'Ariha Diamonds', credit: 1490.5, closing: 1490.5 });
+    expect(r.accounts[0].weight).toMatchObject({ out: 12.5, closing: 12.5 });
+    expect(r.totals.closing).toBe(1490.5);
+  });
+  it('receivables show debtor balances', async () => {
+    accounts.push({ id: 'cust', name: 'Anjali Menon', group: 'SUNDRY_DEBTORS' });
+    voucher('2026-12-03', 'JOURNAL', [['cust', 5000, 0], ['sales', 0, 5000]]);
+    const r = await reports.partyBalances('RECEIVABLES', { from: '2026-12-01', to: '2026-12-31' });
+    expect(r.accounts).toEqual([expect.objectContaining({ name: 'Anjali Menon', debit: 5000, closing: 5000 })]);
+  });
+});
+
+describe('profit and loss', () => {
+  it('works out gross and net profit for the period', async () => {
+    const r = await reports.profitLoss({ from: '2026-12-01', to: '2026-12-31' });
+    expect(r.totals.sales).toBe(1200.25);
+    expect(r.totals.purchases).toBe(0);
+    expect(r.totals.grossProfit).toBe(1200.25);
+    expect(r.totals.netProfit).toBe(-14250.25); // same as the balance sheet's net profit
+    expect(r.profitLoss.debit[0]).toMatchObject({ label: 'Indirect Expenses', amount: 15450.5 });
+  });
+});
+
+describe('date-wise cash balance', () => {
+  it('one row per day with money in and out by voucher type', async () => {
+    const r = await reports.dateWiseCash({ from: '2026-12-01', to: '2026-12-06' });
+    expect(r.days).toHaveLength(6);
+    expect(r.days[1]).toMatchObject({ date: '2026-12-02', opening: 0, in: { CONTRA: 20000 }, closing: 20000 });
+    expect(r.days[4]).toMatchObject({ out: { PAYMENT: 15000.5 }, closing: 4999.5 });
+    expect(r).toMatchObject({ opening: 0, closing: 6199.75, totalIn: 21200.25, totalOut: 15000.5, inTypes: ['CONTRA', 'RECEIPT'], outTypes: ['PAYMENT'] });
+  });
+});
+
+describe('cash count', () => {
+  it('totals notes and coins and rejects bad counts', () => {
+    expect(reports.cleanCounts({ 500: 3, 100: '2', 10: '', 1: 0 })).toEqual({ counts: { 500: 3, 100: 2 }, total: 170000 });
+    expect(() => reports.cleanCounts({ 200: 1.5 })).toThrow();
+    expect(() => reports.cleanCounts({ 50: -1 })).toThrow();
   });
 });

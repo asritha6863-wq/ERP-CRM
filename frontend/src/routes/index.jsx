@@ -19,6 +19,7 @@ import CapitalJournalPage, { JournalVoucherPage } from '../pages/finance/Capital
 import { ContraPage, PaymentPage, ReceiptPage, PettyCashPage } from '../pages/finance/TransferPages.jsx';
 import VendorInvoicePage from '../pages/finance/VendorInvoicePage.jsx';
 import { BalanceSheetPage, CashBookPage, DayBookPage } from '../pages/finance/ReportPages.jsx';
+import { TrialBalancePage, PayablesPage, ReceivablesPage, ProfitLossPage, CashDenominationsPage, DateWiseCashPage, CashTallyPage } from '../pages/finance/ReportPages2.jsx';
 import NoteConsolePage from '../pages/finance/NoteConsolePage.jsx';
 import ChartOfAccountsPage from '../pages/finance/ChartOfAccountsPage.jsx';
 import {
@@ -155,6 +156,13 @@ export default function AppRoutes() {
           <Route path="/finance/balance-sheet"           element={<RoleGuard roles={['ADMIN']}><BalanceSheetPage /></RoleGuard>} />
           <Route path="/finance/cash-book"               element={<RoleGuard roles={['ADMIN']}><CashBookPage /></RoleGuard>} />
           <Route path="/finance/day-book"                element={<RoleGuard roles={['ADMIN']}><DayBookPage /></RoleGuard>} />
+          <Route path="/finance/trial-balance" element={<RoleGuard roles={['ADMIN']}><TrialBalancePage /></RoleGuard>} />
+          <Route path="/finance/payables" element={<RoleGuard roles={['ADMIN']}><PayablesPage /></RoleGuard>} />
+          <Route path="/finance/receivables" element={<RoleGuard roles={['ADMIN']}><ReceivablesPage /></RoleGuard>} />
+          <Route path="/finance/profit-loss" element={<RoleGuard roles={['ADMIN']}><ProfitLossPage /></RoleGuard>} />
+          <Route path="/finance/cash-balance-report" element={<RoleGuard roles={['ADMIN']}><CashDenominationsPage /></RoleGuard>} />
+          <Route path="/finance/date-wise-cash-balance" element={<RoleGuard roles={['ADMIN']}><DateWiseCashPage /></RoleGuard>} />
+          <Route path="/finance/cash-tally-report" element={<RoleGuard roles={['ADMIN']}><CashTallyPage /></RoleGuard>} />
           <Route path="/finance/chart-of-accounts"       element={<RoleGuard roles={['ADMIN']}><ChartOfAccountsPage /></RoleGuard>} />
           <Route path="/finance/:page"                element={<RoleGuard roles={['ADMIN']}><FinancePlaceholderPage /></RoleGuard>} />
           <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><ComingSoon name="SKU Design Code Alteration" /></RoleGuard>} />

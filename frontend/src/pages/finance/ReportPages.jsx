@@ -11,21 +11,21 @@ import VoucherView from './VoucherView.jsx';
 
 // ── Shared bits ──────────────────────────────────────────
 
-const money = (n) => `${n < 0 ? '-' : ''}₹${Math.abs(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const plain = (n) => `${n < 0 ? '-' : ''}${Math.abs(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const drCr = (n) => `${money(Math.abs(n))} ${n < 0 ? 'Cr' : 'Dr'}`;
-const grams = (g) => (g ? `${Number(g).toFixed(3)}g` : '-');
-const TYPE = {
+export const money = (n) => `${n < 0 ? '-' : ''}₹${Math.abs(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const plain = (n) => `${n < 0 ? '-' : ''}${Math.abs(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const drCr = (n) => `${money(Math.abs(n))} ${n < 0 ? 'Cr' : 'Dr'}`;
+export const grams = (g) => (g ? `${Number(g).toFixed(3)}g` : '-');
+export const TYPE = {
   CAPITAL_JOURNAL: ['Capital', 'bg-violet-50 text-violet-700'], JOURNAL: ['Journal', 'bg-indigo-50 text-indigo-700'],
   CONTRA: ['Contra', 'bg-sky-50 text-sky-700'], PAYMENT: ['Payment', 'bg-red-50 text-red-700'], RECEIPT: ['Receipt', 'bg-emerald-50 text-emerald-700'],
   PETTY_CASH: ['Petty Cash', 'bg-amber-50 text-amber-700'], VENDOR_INVOICE: ['Vendor Bill', 'bg-orange-50 text-orange-700'],
   DEBIT_NOTE: ['Debit Note', 'bg-brand-50 text-brand-700'], CREDIT_NOTE: ['Credit Note', 'bg-teal-50 text-teal-700'],
 };
-const TypeBadge = ({ type }) => (type ? <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase ${TYPE[type]?.[1] || 'bg-gray-100 text-gray-600'}`}>{TYPE[type]?.[0] || type}</span> : null);
-const BTN = 'no-print flex items-center gap-1.5 h-10 px-3 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-600 hover:text-gray-900 hover:border-gray-300';
-const SELECT = 'h-10 rounded-xl border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-700 focus:outline-none';
+export const TypeBadge = ({ type }) => (type ? <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase ${TYPE[type]?.[1] || 'bg-gray-100 text-gray-600'}`}>{TYPE[type]?.[0] || type}</span> : null);
+export const BTN = 'no-print flex items-center gap-1.5 h-10 px-3 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-600 hover:text-gray-900 hover:border-gray-300';
+export const SELECT = 'h-10 rounded-xl border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-700 focus:outline-none';
 
-function ReportHeader({ icon: Icon, title, badge, subtitle, counterLabel, counter, branches, branchId, onBranch, onExport, children }) {
+export function ReportHeader({ icon: Icon, title, badge, subtitle, counterLabel, counter, counterExtra, branches, branchId, onBranch, onExport, children, actions }) {
   const [full, toggleFull] = useFullscreen();
   return (
     <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -51,8 +51,10 @@ function ReportHeader({ icon: Icon, title, badge, subtitle, counterLabel, counte
           <option value="">All Branches</option>
           {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
+        {counterExtra}
         {children}
-        <button onClick={onExport} className={BTN}><Download className="w-4 h-4" /> Export</button>
+        {onExport && <button onClick={onExport} className={BTN}><Download className="w-4 h-4" /> Export</button>}
+        {actions}
         <button onClick={() => window.print()} className={BTN}><Printer className="w-4 h-4" /> Print</button>
         <button onClick={toggleFull} title={full ? 'Exit full screen' : 'Full screen'}
           className="no-print w-10 h-10 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-900">
@@ -63,7 +65,7 @@ function ReportHeader({ icon: Icon, title, badge, subtitle, counterLabel, counte
   );
 }
 
-function DateBox({ label, value, onChange, min, max }) {
+export function DateBox({ label, value, onChange, min, max }) {
   return (
     <label className="no-print flex items-center gap-2 h-10 rounded-xl border border-gray-200 bg-white px-3">
       <Calendar className="w-4 h-4 text-gray-400" />
@@ -72,7 +74,7 @@ function DateBox({ label, value, onChange, min, max }) {
     </label>
   );
 }
-function Range({ from, to, onChange }) {
+export function Range({ from, to, onChange }) {
   return (
     <div className="no-print flex items-center gap-2 h-10 rounded-xl border border-gray-200 bg-white px-3">
       <Calendar className="w-4 h-4 text-gray-400" />
@@ -82,7 +84,7 @@ function Range({ from, to, onChange }) {
     </div>
   );
 }
-function Card({ label, value, tone = 'gray', icon: Icon, suffix }) {
+export function Card({ label, value, tone = 'gray', icon: Icon, suffix }) {
   const color = { gray: 'text-gray-900', green: 'text-emerald-600', red: 'text-red-600', pink: 'text-brand-600' }[tone];
   const bg = { gray: 'bg-gray-50 text-gray-500', green: 'bg-emerald-50 text-emerald-600', red: 'bg-red-50 text-red-600', pink: 'bg-brand-50 text-brand-600' }[tone];
   return (
@@ -95,7 +97,7 @@ function Card({ label, value, tone = 'gray', icon: Icon, suffix }) {
     </div>
   );
 }
-const useLoad = (fn, deps) => {
+export const useLoad = (fn, deps) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
