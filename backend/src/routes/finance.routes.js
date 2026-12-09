@@ -5,6 +5,7 @@ import { requireRole } from '../middleware/role.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as fin from '../services/finance/finance.service.js';
 import * as reports from '../services/finance/reports.service.js';
+import * as tx from '../services/finance/transactions.service.js';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: fin.ATTACHMENT_MAX, files: 1 } });
@@ -57,4 +58,14 @@ router.get('/reports/profit-loss',    asyncHandler(async (req, res) => res.json(
 router.get('/reports/date-wise-cash', asyncHandler(async (req, res) => res.json(await reports.dateWiseCash(req.query))));
 router.get('/cash-counts',            asyncHandler(async (req, res) => res.json(await reports.getCashCount(req.query))));
 router.put('/cash-counts',            asyncHandler(async (req, res) => res.json(await reports.saveCashCount(req.user, req.body))));
+// Transactions
+router.get('/bank-reconciliation',       asyncHandler(async (req, res) => res.json(await tx.bankReconciliation(req.query))));
+router.put('/bank-reconciliation',       asyncHandler(async (req, res) => res.json(await tx.setBankDates(req.body?.items))));
+router.post('/posting-check',            asyncHandler(async (req, res) => res.json(await tx.postingCheck(req.body))));
+router.get('/posted-entries',            asyncHandler(async (req, res) => res.json(await tx.postedEntries(req.query))));
+router.get('/cash-transfers',            asyncHandler(async (req, res) => res.json(await tx.listCashTransfers(req.query))));
+router.post('/cash-transfers',           asyncHandler(async (req, res) => res.status(201).json(await tx.createCashTransfer(req.user, req.body))));
+router.post('/cash-transfers/:id/receive', asyncHandler(async (req, res) => res.json(await tx.receiveCashTransfer(req.user, req.params.id, req.body))));
+router.post('/cash-transfers/:id/reject',  asyncHandler(async (req, res) => res.json(await tx.closeCashTransfer(req.user, req.params.id, 'REJECTED', req.body?.reason))));
+router.post('/cash-transfers/:id/cancel',  asyncHandler(async (req, res) => res.json(await tx.closeCashTransfer(req.user, req.params.id, 'CANCELLED', req.body?.reason))));
 export default router;

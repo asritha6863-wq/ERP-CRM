@@ -20,6 +20,7 @@ import { ContraPage, PaymentPage, ReceiptPage, PettyCashPage } from '../pages/fi
 import VendorInvoicePage from '../pages/finance/VendorInvoicePage.jsx';
 import { BalanceSheetPage, CashBookPage, DayBookPage } from '../pages/finance/ReportPages.jsx';
 import { TrialBalancePage, PayablesPage, ReceivablesPage, ProfitLossPage, CashDenominationsPage, DateWiseCashPage, CashTallyPage } from '../pages/finance/ReportPages2.jsx';
+import { BankReconciliationPage, BulkPostingPage, PostedEntriesPage, CashTransactionsPage } from '../pages/finance/TransactionPages.jsx';
 import NoteConsolePage from '../pages/finance/NoteConsolePage.jsx';
 import ChartOfAccountsPage from '../pages/finance/ChartOfAccountsPage.jsx';
 import {
@@ -163,6 +164,10 @@ export default function AppRoutes() {
           <Route path="/finance/cash-balance-report" element={<RoleGuard roles={['ADMIN']}><CashDenominationsPage /></RoleGuard>} />
           <Route path="/finance/date-wise-cash-balance" element={<RoleGuard roles={['ADMIN']}><DateWiseCashPage /></RoleGuard>} />
           <Route path="/finance/cash-tally-report" element={<RoleGuard roles={['ADMIN']}><CashTallyPage /></RoleGuard>} />
+          <Route path="/finance/bank-reconciliation" element={<RoleGuard roles={['ADMIN']}><BankReconciliationPage /></RoleGuard>} />
+          <Route path="/finance/bulk-posting-utility" element={<RoleGuard roles={['ADMIN']}><BulkPostingPage /></RoleGuard>} />
+          <Route path="/finance/posted-entries" element={<RoleGuard roles={['ADMIN']}><PostedEntriesPage /></RoleGuard>} />
+          <Route path="/finance/cash-transactions" element={<RoleGuard roles={['ADMIN']}><CashTransactionsPage /></RoleGuard>} />
           <Route path="/finance/chart-of-accounts"       element={<RoleGuard roles={['ADMIN']}><ChartOfAccountsPage /></RoleGuard>} />
           <Route path="/finance/:page"                element={<RoleGuard roles={['ADMIN']}><FinancePlaceholderPage /></RoleGuard>} />
           <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><ComingSoon name="SKU Design Code Alteration" /></RoleGuard>} />
