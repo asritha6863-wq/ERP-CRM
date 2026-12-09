@@ -783,6 +783,7 @@ model ProductMaster {
   labelDesignId String?
   branchIds     String[]
   children    ProductMaster[]   @relation("ProductMasterParent")
+  supplierProfile  SupplierProfile?  // Inventory → Suppliers details (type SUPPLIER only)
   brandProducts    Product[]    @relation("ProductBrand")
   categoryProducts Product[]    @relation("ProductCategory")
   purityProducts   Product[]    @relation("ProductPurity")
@@ -1744,4 +1745,72 @@ model MeltingBatch {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   @@index([status, branchId])
+}
+
+// ── Inventory → Suppliers ────────────────────────────────
+// The supplier itself stays a ProductMaster (type SUPPLIER), which purchases, POs and memos already point at.
+// SupplierProfile adds the onboarding details: contact, address, tax and bank, KYC and approval.
+model SupplierGroup {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  description String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  suppliers   SupplierProfile[]
+}
+
+model SupplierProfile {
+  id               String             @id @default(cuid())
+  supplierId       String             @unique   // ProductMaster id, type SUPPLIER
+  supplier         ProductMaster      @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  parentSupplierId String?            // set for a location office / branch of an existing (head office) supplier
+  groupId          String?
+  group            SupplierGroup?     @relation(fields: [groupId], references: [id])
+  ledgerCode       String?            @unique
+  contactPerson    String?
+  phone            String?
+  email            String?
+  address          String?
+  city             String?
+  state            String?
+  pincode          String?
+  country          String             @default("India")
+  gstin            String?
+  pan              String?
+  gstType          String             @default("REGULAR") // REGULAR | COMPOSITION | UNREGISTERED
+  msmeRegistered   Boolean            @default(false)
+  msmeNo           String?            // Udyam registration number
+  creditDays       Int?
+  bankName         String?
+  bankAccountName  String?
+  bankAccountNo    String?
+  bankIfsc         String?
+  bankBranch       String?
+  kycStatus        String             @default("PENDING") // PENDING | VERIFIED | REJECTED
+  approvalStatus   String             @default("PENDING") // PENDING | APPROVED | REJECTED
+  approvalNote     String?
+  approvedById     String?
+  approvedAt       DateTime?
+  assignedToId     String?            // staff member who looks after this supplier
+  createdById      String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  documents        SupplierDocument[]
+  @@index([parentSupplierId])
+  @@index([groupId])
+  @@index([gstin])
+  @@index([pan])
+}
+
+model SupplierDocument {
+  id        String          @id @default(cuid())
+  profileId String
+  profile   SupplierProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  kind      String          // GST_CERTIFICATE | PAN_CARD | CANCELLED_CHEQUE | MSME_CERTIFICATE | OTHER
+  fileName  String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime        @default(now())
+  @@index([profileId])
 }

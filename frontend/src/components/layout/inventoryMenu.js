@@ -2,7 +2,7 @@ import {
   Activity, Database, Wrench, BadgeCheck, PackagePlus, Tags, ArrowLeftRight, PackageCheck, UserCog, Hammer, SlidersHorizontal,
   Flame, LayoutGrid, Box, Users, MapPin, ScanLine, Printer, Search, Send, Inbox, ClipboardList, Truck, Route, Store,
   ClipboardCheck, HandHelping, PackageOpen, ShoppingCart, ShoppingBag, RotateCcw, RefreshCw, Building2, FileOutput, FileInput,
-  ArrowDownLeft, IndianRupee, Boxes, History,
+  ArrowDownLeft, IndianRupee, Boxes, History, Layers,
 } from 'lucide-react';
 
 // INVENTORY section of the sidebar. Screens are placeholders ("coming soon") until each one is built.
@@ -29,6 +29,8 @@ const ITEMS = [
   ['transactions', 'melting-issue',            'Melting Issue',                Flame],
   ['transactions', 'melting-receipt',          'Melting Receipt',              ArrowDownLeft],
   ['transactions', 'melting-batches',          'Melting Batches',              Boxes],
+  ['master',       'suppliers',           'Suppliers',                    Truck],
+  ['master',       'supplier-groups',     'Supplier Group Master',        Layers],
   ['master',       'counter-master',      'Counter Master',               LayoutGrid],
   ['master',       'tray-master',         'Tray / Box Master',            Box],
   ['master',       'karigar-master',      'Karigar Master',               Users],

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { allow, allowModule, INV as I } from '../utils/access.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -8,6 +9,8 @@ import * as pb from '../services/inventory/purchase.service.js';
 import * as ap from '../services/inventory/approval.service.js';
 import * as ic from '../services/inventory/interCompany.service.js';
 import * as mt from '../services/inventory/metal.service.js';
+import * as sp from '../services/inventory/supplier.service.js';
+import { ATTACHMENT_MAX } from '../services/finance/finance.service.js';
 
 const router = Router();
 // Access: Admin, or users granted the Inventory page that uses each endpoint (see utils/access.js).
@@ -97,4 +100,31 @@ router.get('/melting',                        allow(I('melting-issue'), I('melti
 router.post('/melting',                       allow(I('melting-issue')), asyncHandler(async (req, res) => res.status(201).json(await mt.createMeltingIssue(req.user, req.body))));
 router.post('/melting/:id/receive',           allow(I('melting-receipt')), asyncHandler(async (req, res) => res.json(await mt.receiveMelting(req.user, req.params.id, req.body || {}))));
 router.post('/melting/:id/cancel',            allow(I('melting-issue')), asyncHandler(async (req, res) => res.json(await mt.cancelMelting(req.user, req.params.id, req.body?.reason))));
+
+// Masters: suppliers and supplier groups
+const SUPPLIERS = allow('inv-master-suppliers');
+const GROUPS = allow('inv-master-supplier-groups');
+const docUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: ATTACHMENT_MAX, files: 1 } });
+const doc = (req, res, next) => docUpload.single('file')(req, res, (err) => (err ? res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'The document must be 5 MB or smaller' : 'Could not read the file' }) : next()));
+router.get('/suppliers',                      SUPPLIERS, asyncHandler(async (req, res) => res.json(await sp.listSuppliers(req.query))));
+router.get('/suppliers/gstin/:gstin',         SUPPLIERS, asyncHandler(async (req, res) => res.json(await sp.lookupGstin(req.params.gstin))));
+router.get('/suppliers/next-ledger-code',     SUPPLIERS, asyncHandler(async (req, res) => res.json(await sp.nextLedgerCode())));
+router.post('/suppliers',                     SUPPLIERS, asyncHandler(async (req, res) => res.status(201).json(await sp.createSupplier(req.user, req.body))));
+router.get('/suppliers/:id',                  SUPPLIERS, asyncHandler(async (req, res) => res.json(await sp.getSupplier(req.params.id))));
+router.put('/suppliers/:id',                  SUPPLIERS, asyncHandler(async (req, res) => res.json(await sp.updateSupplier(req.user, req.params.id, req.body))));
+router.patch('/suppliers/:id/assign',         SUPPLIERS, asyncHandler(async (req, res) => res.json(await sp.assignSupplier(req.params.id, req.body?.assignedToId))));
+router.delete('/suppliers/:id',               SUPPLIERS, asyncHandler(async (req, res) => res.json(await sp.deleteSupplier(req.params.id))));
+router.post('/suppliers/:id/documents',       SUPPLIERS, doc, asyncHandler(async (req, res) => res.status(201).json(await sp.addDocument(req.params.id, req.body?.kind, req.file))));
+router.get('/suppliers/:id/documents/:docId', SUPPLIERS, asyncHandler(async (req, res) => {
+  const d = await sp.getDocument(req.params.id, req.params.docId);
+  res.setHeader('Content-Type', d.mimeType);
+  res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(d.fileName)}"`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.send(Buffer.from(d.data));
+}));
+router.delete('/suppliers/:id/documents/:docId', SUPPLIERS, asyncHandler(async (req, res) => res.json(await sp.removeDocument(req.params.id, req.params.docId))));
+router.get('/supplier-groups',        allow('inv-master-supplier-groups', 'inv-master-suppliers'), asyncHandler(async (req, res) => res.json(await sp.listGroups(req.query))));
+router.post('/supplier-groups',       allow('inv-master-supplier-groups', 'inv-master-suppliers'), asyncHandler(async (req, res) => res.status(201).json(await sp.createGroup(req.body))));
+router.put('/supplier-groups/:id',    GROUPS, asyncHandler(async (req, res) => res.json(await sp.updateGroup(req.params.id, req.body))));
+router.delete('/supplier-groups/:id', GROUPS, asyncHandler(async (req, res) => res.json(await sp.deleteGroup(req.params.id))));
 export default router;
