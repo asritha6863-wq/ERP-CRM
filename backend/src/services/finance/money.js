@@ -37,7 +37,11 @@ export function paiseToString(p) {
   const a = Math.abs(p);
   return `${neg ? '-' : ''}${Math.floor(a / 100)}.${String(a % 100).padStart(2, '0')}`;
 }
-export const milliToString = (m) => `${Math.floor(m / 1000)}.${String(m % 1000).padStart(3, '0')}`;
+/** 1250 → "1.250", -1500 → "-1.500" (exact; for Decimal columns) */
+export const milliToString = (m) => {
+  const a = Math.abs(m);
+  return `${m < 0 ? '-' : ''}${Math.floor(a / 1000)}.${String(a % 1000).padStart(3, '0')}`;
+};
 
 /** Decimal / string from the database → paise */
 export const dbToPaise = (d) => (d === null || d === undefined ? 0 : toPaiseSigned(String(d)));

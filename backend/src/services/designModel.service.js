@@ -454,8 +454,9 @@ export async function addStock(user, modelId, pieces) {
 }
 
 export async function updateStockPiece(modelId, pieceId, body) {
-  const piece = await prisma.stockPiece.findFirst({ where: { id: pieceId, modelId }, select: { id: true, grossWeight: true, netWeight: true } });
+  const piece = await prisma.stockPiece.findFirst({ where: { id: pieceId, modelId }, select: { id: true, grossWeight: true, netWeight: true, status: true } });
   if (!piece) throw { statusCode: 404, message: 'Stock piece not found' };
+  if (piece.status === 'IN_TRANSIT') bad('This piece is on a stock transfer. Receive or cancel the transfer first.');
   const data = {};
   if (body.status !== undefined) {
     if (!STOCK_STATUSES.includes(body.status)) bad('Status must be IN_STOCK, RESERVED or SOLD');
@@ -483,6 +484,7 @@ export async function deleteStockPiece(modelId, pieceId) {
   const piece = await prisma.stockPiece.findFirst({ where: { id: pieceId, modelId }, select: { id: true, status: true } });
   if (!piece) throw { statusCode: 404, message: 'Stock piece not found' };
   if (piece.status === 'SOLD') bad('Sold pieces cannot be deleted');
+  if (piece.status === 'IN_TRANSIT') bad('This piece is on a stock transfer. Receive or cancel the transfer first.');
   await prisma.stockPiece.delete({ where: { id: pieceId } });
   return { deleted: true };
 }

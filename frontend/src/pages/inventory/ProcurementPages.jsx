@@ -8,15 +8,15 @@ import Pagination from '../../components/ui/Pagination.jsx';
 import { Alert, useFinanceMeta, useFullscreen, today, fmtDate, INPUT, LABEL } from '../finance/financeUi.jsx';
 import { ReasonDialog } from '../finance/TransactionPages.jsx';
 
-const money = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const g3 = (n) => (Number(n) || 0).toFixed(3);
-const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+export const money = (n) => `₹${(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const g3 = (n) => (Number(n) || 0).toFixed(3);
+export const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const r2 = (n) => Math.round(n * 100) / 100;
 const r3 = (n) => Math.round(n * 1000) / 1000;
 
 // ── Shared ───────────────────────────────────────────────
 
-function Header({ icon: Icon, title, badge, subtitle, newLabel, onNew, onRefresh }) {
+export function Header({ icon: Icon, title, badge, subtitle, newLabel, onNew, onRefresh }) {
   const [full, toggleFull] = useFullscreen();
   return (
     <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -40,7 +40,7 @@ function Header({ icon: Icon, title, badge, subtitle, newLabel, onNew, onRefresh
     </div>
   );
 }
-const Tabs = ({ value, onChange, options }) => (
+export const Tabs = ({ value, onChange, options }) => (
   <div className="inline-flex rounded-full border border-gray-200 bg-white p-1">
     {options.map(([v, l, I]) => (
       <button key={v} onClick={() => onChange(v)} aria-pressed={value === v}
@@ -48,13 +48,13 @@ const Tabs = ({ value, onChange, options }) => (
     ))}
   </div>
 );
-const Stat = ({ label, value, icon: Icon, tone }) => (
+export const Stat = ({ label, value, icon: Icon, tone }) => (
   <div className="bg-white rounded-2xl shadow-soft p-5 flex items-center gap-4">
     <span className={`w-11 h-11 rounded-xl flex items-center justify-center ${tone}`}><Icon className="w-5 h-5" /></span>
     <div><p className="text-xs text-gray-500">{label}</p><p className="text-xl font-bold font-mono text-gray-900">{value}</p></div>
   </div>
 );
-const Chips = ({ value, onChange, options }) => (
+export const Chips = ({ value, onChange, options }) => (
   <div className="flex gap-2 flex-wrap">
     {options.map(([v, l]) => (
       <button key={l} onClick={() => onChange(v)} aria-pressed={value === v}
@@ -62,14 +62,15 @@ const Chips = ({ value, onChange, options }) => (
     ))}
   </div>
 );
-const STATUS_TONE = {
+export const STATUS_TONE = {
   DRAFT: 'bg-gray-100 text-gray-600', ORDERED: 'bg-sky-50 text-sky-700', PARTIAL: 'bg-amber-50 text-amber-700', COMPLETED: 'bg-emerald-50 text-emerald-700',
   CANCELLED: 'bg-red-50 text-red-600', PENDING: 'bg-amber-50 text-amber-700', CONVERTED: 'bg-emerald-50 text-emerald-700',
+  FINALIZED: 'bg-emerald-50 text-emerald-700', IN_TRANSIT: 'bg-amber-50 text-amber-700', RECEIVED: 'bg-emerald-50 text-emerald-700', OPEN: 'bg-sky-50 text-sky-700', CLOSED: 'bg-gray-100 text-gray-600',
 };
-const StatusChip = ({ s }) => <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${STATUS_TONE[s] || ''}`}>{s}</span>;
+export const StatusChip = ({ s }) => <span className={`rounded-md px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${STATUS_TONE[s] || ''}`}>{s.replace('_', ' ')}</span>;
 
 /** Suppliers and purities from the masters */
-function useLookups() {
+export function useLookups() {
   const [l, setL] = useState({ suppliers: [], purities: [] });
   useEffect(() => {
     Promise.all([
