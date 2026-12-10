@@ -132,6 +132,12 @@
 .app-main .sticky-end { position: sticky; right: 0; z-index: 1; background: #fff; box-shadow: -8px 0 8px -8px rgba(17, 24, 39, 0.12); }
 .app-main thead .sticky-end { background: #f9fafb; }
 
+/* Dark panels (e.g. the GST credit note register) */
+.app-main .theme-dark h1 { color: #fff; }
+.app-main .theme-dark thead th { background: transparent; color: #9ca3af; border-bottom-color: #374151; }
+.app-main .theme-dark tbody td { color: #e5e7eb; border-bottom-color: rgba(55, 65, 81, 0.6); }
+.app-main .theme-dark tbody tr:hover td { background: rgba(255, 255, 255, 0.03); }
+
 /* Form fields: one height, border, radius and focus style everywhere */
 .app-main input:where(:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color'])),
 .app-main select:not(.bg-transparent),

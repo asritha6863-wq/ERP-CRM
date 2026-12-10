@@ -8,7 +8,8 @@ const router = Router();
 
 // Product Master page edits products; Inventory pages also search them (reads only)
 router.use(authenticate, (req, res, next) => {
-  const ok = can(req.user, ['pm-products']) || (req.method === 'GET' && canModule(req.user, ['inv-']));
+  // Inventory screens and the Sales delivery challan pick products, so they may read them
+  const ok = can(req.user, ['pm-products']) || (req.method === 'GET' && (canModule(req.user, ['inv-']) || can(req.user, ['sal-transactions-delivery-challan'])));
   return ok ? next() : res.status(403).json({ error: 'You do not have access to Product Master' });
 });
 

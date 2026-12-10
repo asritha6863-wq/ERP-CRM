@@ -5,6 +5,8 @@ import prisma from '../utils/prisma.js';
 import { can, canModule } from '../utils/access.js';
 import * as sale from '../services/sales/sale.service.js';
 import * as customers from '../services/sales/customer.service.js';
+import * as returns from '../services/sales/return.service.js';
+import * as challans from '../services/sales/challan.service.js';
 
 // Sales module. Page ids: sal-dashboard, sal-transactions-<page>, sal-reports-<page>, sal-master-<page>.
 const router = Router();
@@ -40,8 +42,24 @@ router.post('/bills/:id/cancel',     need(T('estimates'), T('cash-counter')), as
 router.post('/invoices',             (req, res, next) => need(req.body?.kind === 'WHOLESALE' ? T('wholesale-billing') : T('b2b-pos'))(req, res, next), asyncHandler(async (req, res) => res.status(201).json(await sale.invoice(req.user, req.body || {}))));
 router.post('/bills/:id/settle',     need(T('cash-counter')), asyncHandler(async (req, res) => res.json(await sale.settle(req.user, req.params.id, req.body || {}))));
 
-// Payment methods for the cash counter (names and types only)
-router.get('/payment-methods',       need(T('cash-counter')), asyncHandler(async (req, res) => {
+// Sales returns (managers approve), GST credit notes and delivery challans
+const RET = T('return-approval'), CN = T('credit-notes'), DC = T('delivery-challan');
+router.get('/invoices/:invoiceNo/credit', need(RET, CN), asyncHandler(async (req, res) => res.json(await returns.validateInvoice(req.params.invoiceNo))));
+router.get('/returns',               need(RET), asyncHandler(async (req, res) => res.json(await returns.listReturns(req.query))));
+router.get('/returns/:id',           need(RET), asyncHandler(async (req, res) => res.json(await returns.getReturn(req.params.id))));
+router.post('/returns',              need(RET), asyncHandler(async (req, res) => res.status(201).json(await returns.requestReturn(req.user, req.body || {}))));
+router.post('/returns/:id/approve',  need(RET), asyncHandler(async (req, res) => res.json(await returns.approveReturn(req.user, req.params.id, req.body || {}))));
+router.post('/returns/:id/reject',   need(RET), asyncHandler(async (req, res) => res.json(await returns.rejectReturn(req.user, req.params.id, req.body?.reason))));
+router.get('/credit-notes',          need(CN), asyncHandler(async (req, res) => res.json(await returns.listNotes(req.query))));
+router.get('/credit-notes/:id',      need(CN, RET), asyncHandler(async (req, res) => res.json(await returns.getNote(req.params.id))));
+router.post('/credit-notes',         need(CN), asyncHandler(async (req, res) => res.status(201).json(await returns.createCreditNote(req.user, req.body || {}))));
+router.get('/challans',              need(DC), asyncHandler(async (req, res) => res.json(await challans.list(req.query))));
+router.get('/challans/:id',          need(DC), asyncHandler(async (req, res) => res.json(await challans.get(req.params.id))));
+router.post('/challans',             need(DC), asyncHandler(async (req, res) => res.status(201).json(await challans.create(req.user, req.body || {}))));
+router.post('/challans/:id/cancel',  need(DC), asyncHandler(async (req, res) => res.json(await challans.cancel(req.user, req.params.id, req.body?.reason))));
+
+// Payment methods for the cash counter and refunds (names and types only)
+router.get('/payment-methods',       need(T('cash-counter'), RET, CN), asyncHandler(async (req, res) => {
   const rows = await prisma.paymentMethod.findMany({ where: { isActive: true }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, code: true, type: true, ledgerAccountId: true } });
   res.json(rows.map(({ ledgerAccountId, ...m }) => ({ ...m, ready: m.type === 'CREDIT' || !!ledgerAccountId })));
 }));

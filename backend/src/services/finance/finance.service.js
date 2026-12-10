@@ -630,7 +630,8 @@ export async function getVoucher(id) {
 /** Posted vouchers are never deleted; cancelling keeps them in history and takes them out of totals. */
 export async function cancelVoucher(user, id, reason) {
   const v = await prisma.voucher.findUnique({ where: { id }, select: { id: true, status: true, type: true } });
-  if (['PURCHASE', 'PURCHASE_RETURN', 'SALES'].includes(v?.type)) bad('This voucher was posted by Inventory. Cancel the entry in Inventory instead.');
+  if (['PURCHASE', 'PURCHASE_RETURN', 'SALES'].includes(v?.type)) bad('This voucher was posted by Inventory or Sales. Cancel the entry there instead.');
+  if (v?.type === 'CREDIT_NOTE' && await prisma.salesCreditNote.count({ where: { voucherId: v.id } })) bad('This credit note was issued from Sales and cannot be cancelled here.');
   if (!v) notFound('Voucher not found');
   if (v.status === 'CANCELLED') bad('This voucher is already cancelled');
   const why = text(reason, 300, 'Reason');

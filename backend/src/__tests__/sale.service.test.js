@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // In-memory Prisma stand-in for the sales service and Finance posting
 let T, seq;
-const CHILD = { sale: [['saleLine', 'saleId', 'lines'], ['salePayment', 'saleId', 'payments']], voucher: [['voucherLine', 'voucherId', 'lines']] };
+const CHILD = { sale: [['saleLine', 'saleId', 'lines'], ['salePayment', 'saleId', 'payments']], voucher: [['voucherLine', 'voucherId', 'lines']], salesReturn: [['salesReturnLine', 'returnId', 'lines']] };
 const eq = (v, w) => v === w || (v instanceof Date && w instanceof Date && +v === +w) || (v != null && w != null && typeof w !== 'object' && String(v) === String(w));
 function match(row, where = {}) {
   return Object.entries(where).every(([k, w]) => {
@@ -30,7 +30,8 @@ function table(name) {
     findUnique: async ({ where }) => kids(T[name].find((r) => Object.entries(where).every(([k, v]) => r[k] === v)) || null),
     count: async ({ where } = {}) => T[name].filter((r) => match(r, where)).length,
     create: async ({ data }) => {
-      const { lines, ...rest } = data;
+      const { lines, ...rest } = data?.lines?.create ? data : { ...data, lines: undefined };
+      if (!data?.lines?.create && data?.lines !== undefined) rest.lines = data.lines; // JSON column, not a relation
       const r = { id: `${name}${++seq}`, createdAt: new Date(Date.now() + seq), ...DEFAULTS[name], ...rest };
       T[name].push(r);
       if (lines?.create) { const [t, fk] = CHILD[name][0]; lines.create.forEach((l) => T[t].push({ id: `l${++seq}`, [fk]: r.id, ...l })); }
@@ -47,6 +48,8 @@ const db = {};
 vi.mock('../utils/prisma.js', () => ({ default: db }));
 const sale = await import('../services/sales/sale.service.js');
 const customers = await import('../services/sales/customer.service.js');
+const returns = await import('../services/sales/return.service.js');
+const challans = await import('../services/sales/challan.service.js');
 const { financialYear } = await import('../services/finance/finance.service.js');
 const { todayIST } = await import('../services/inventory/stock.service.js');
 const admin = { id: 'u1', role: 'ADMIN' };
@@ -62,7 +65,8 @@ beforeEach(() => {
     branch: [{ id: 'b1', name: 'Calicut', code: 'CLT', gstRegistrationId: 'g1', companyId: 'c1' }, { id: 'b2', name: 'No GST', code: 'NG', gstRegistrationId: null }],
     gstRegistration: [{ id: 'g1', gstin: '32AAACA1234B1Z5', stateCode: '32', state: 'Kerala', legalName: 'Alpha Jewels', isActive: true }],
     company: [{ id: 'c1', name: 'Alpha Jewels Pvt Ltd' }],
-    invoiceSeries: [{ id: 's1', gstRegistrationId: 'g1', docType: 'TAX_INVOICE', scope: 'UNIFIED', financialYear: FY, prefix: '20KLSI', padding: 6, startSeq: 1942, current: 1941, branchId: null, isDefault: true, isActive: true }],
+    invoiceSeries: [{ id: 's1', gstRegistrationId: 'g1', docType: 'TAX_INVOICE', scope: 'UNIFIED', financialYear: FY, prefix: '20KLSI', padding: 6, startSeq: 1942, current: 1941, branchId: null, isDefault: true, isActive: true },
+      { id: 's2', gstRegistrationId: 'g1', docType: 'CREDIT_NOTE', scope: 'UNIFIED', financialYear: FY, prefix: '20KLCN', padding: 6, startSeq: 66, current: 65, branchId: null, isDefault: true, isActive: true }],
     user: [{ id: 'u1', name: 'Admin', isActive: true }, { id: 'u2', name: 'Riya', isActive: true }],
     customer: [{ id: 'cu1', firstName: 'Anupama', lastName: '', phone: '9847000001', gstin: null, ledgerAccountId: null }],
     designModel: [], product: [{ id: 'p1', name: 'Necklace', hsnCode: '711319' }], productMaster: [{ id: 'k22', name: '22K', type: 'PURITY' }, { id: 'gold', name: 'Gold', type: 'CATEGORY' }],
@@ -72,6 +76,7 @@ beforeEach(() => {
     paymentMethod: [{ id: 'cash', name: 'Cash', code: 'CASH', type: 'CASH', ledgerAccountId: 'acCash', isActive: true }, { id: 'upi', name: 'UPI', code: 'UPI', type: 'UPI', ledgerAccountId: null, isActive: true },
       { id: 'cr', name: 'Credit', code: 'CREDIT', type: 'CREDIT', ledgerAccountId: null, isActive: true }],
     financeAccount: [{ id: 'acCash', name: 'Cash', group: 'CASH_IN_HAND', isActive: true }], voucher: [], voucherLine: [],
+    salesReturn: [], salesReturnLine: [], salesCreditNote: [], deliveryChallan: [],
   };
   const model = { id: 'm1', name: 'Lakshmi Necklace', designCode: 'NK01', categoryId: 'gold', purityId: 'k22', productIds: ['p1'], mcMode: 'MANUAL', mcPercent: 10, mcPerGram: null, pieceRate: null, mrpRate: null, mcTouchRates: [], stones: [] };
   for (const p of T.stockPiece) p.model = model;
@@ -196,5 +201,58 @@ describe('customer directory', () => {
     await expect(customers.create(admin, { name: 'X', phone: '9847000009', partyType: 'B2B' })).rejects.toMatchObject({ message: 'A B2B customer needs a GSTIN' });
     const c = await customers.create(admin, { title: 'Mrs', name: 'Haseena  Beevi', phone: '09847000009', pincode: '673001' });
     expect(c).toMatchObject({ firstName: 'Haseena', lastName: 'Beevi', phone: '9847000009', partyType: 'B2C', gstVerified: false });
+  });
+});
+
+describe('sales returns and credit notes', () => {
+  // A ₹1,18,965 bill for two pieces: ₹30,000 cash, the rest on the customer's account
+  const billed = async () => {
+    const s = await est({ customerId: 'cu1', lines: [{ barcode: 'AJ0001' }, { barcode: 'AJ0002' }] });
+    await sale.push(admin, s.id);
+    return sale.settle(admin, s.id, { payments: [{ methodId: 'cash', amount: 30000 }, { methodId: 'cr', amount: s.total - 30000 }] });
+  };
+  it('a manager approves a return: items back in stock, credit note numbered from its series, balance reduced', async () => {
+    const inv = await billed();
+    const st = await returns.validateInvoice(inv.invoiceNo.toLowerCase());
+    expect(st.lines.map((l) => l.creditable)).toEqual([77000, 38500]);
+    const line = st.lines.find((l) => l.barcode === 'AJ0002');
+    await expect(returns.requestReturn(staff, { invoiceNo: inv.invoiceNo, lines: [line.id] })).rejects.toMatchObject({ message: 'Enter the reason for the return' });
+    const r = await returns.requestReturn(staff, { invoiceNo: inv.invoiceNo, lines: [line.id], reason: 'Size issue' });
+    expect(r).toMatchObject({ status: 'PENDING', returnNo: `SR/CLT/${FY}/0001`, taxable: 38500, gst: 1155, total: 39655, invoiceNo: inv.invoiceNo });
+    await expect(returns.requestReturn(staff, { invoiceNo: inv.invoiceNo, lines: [line.id], reason: 'again' })).rejects.toMatchObject({ message: expect.stringContaining('already on return') });
+    await expect(returns.approveReturn(staff, r.id, { settlement: 'ACCOUNT' })).rejects.toMatchObject({ statusCode: 403 });
+    const done = await returns.approveReturn(admin, r.id, { settlement: 'ACCOUNT' });
+    expect(done).toMatchObject({ status: 'APPROVED', creditNoteNo: expect.stringMatching(/^20KLCN\d{4}000066$/) });
+    expect(T.stockPiece.find((p) => p.id === 'pc2').status).toBe('IN_STOCK');
+    const note = T.salesCreditNote[0];
+    expect(note).toMatchObject({ kind: 'RETURN', settlement: 'ACCOUNT', originalInvoiceNo: inv.invoiceNo, total: '39655.00' });
+    expect(bal(vlines(note.voucherId))).toBe(0);
+    // ₹88,965 was due; the ₹39,655 credit pays part of it
+    expect(Number(T.sale[0].balance)).toBe(88965 - 39655);
+    expect((await returns.validateInvoice(inv.invoiceNo)).lines.find((l) => l.barcode === 'AJ0002').creditable).toBe(0);
+  });
+  it('a value credit note is capped by what is left on the line; refunds need the invoice paid up', async () => {
+    const inv = await billed();
+    const [l1] = (await returns.validateInvoice(inv.invoiceNo)).lines;
+    const base = { saleId: inv.id, kind: 'DISCOUNT', reason: 'Loyalty discount', settlement: 'ACCOUNT' };
+    await expect(returns.createCreditNote(admin, { ...base, lines: [{ saleLineId: l1.id, taxable: 77001 }] })).rejects.toMatchObject({ message: expect.stringContaining('at most ₹77000.00') });
+    await expect(returns.createCreditNote(admin, { ...base, settlement: 'REFUND', refundMethodId: 'cash', lines: [{ saleLineId: l1.id, taxable: 1000 }] })).rejects.toMatchObject({ message: expect.stringContaining('still has ₹88965.00 due') });
+    const n = await returns.createCreditNote(admin, { ...base, lines: [{ saleLineId: l1.id, taxable: 1000 }] });
+    expect(n).toMatchObject({ kind: 'DISCOUNT', taxable: 1000, cgst: 15, sgst: 15, total: 1030 });
+    expect((await returns.validateInvoice(inv.invoiceNo)).lines[0]).toMatchObject({ credited: 1000, creditable: 76000 });
+    expect((await returns.listNotes({})).summary).toMatchObject({ count: 1, value: 1030, taxReversed: 30 });
+  });
+});
+
+describe('delivery challans', () => {
+  it('needs a reason and items; numbered per branch; cancel needs a reason', async () => {
+    await expect(challans.create(admin, { branchId: 'b1', items: [{ productId: 'p1', qty: 1 }] })).rejects.toMatchObject({ message: 'Choose the reason for movement' });
+    await expect(challans.create(admin, { branchId: 'b1', reason: 'EXHIBITION', items: [] })).rejects.toMatchObject({ message: 'Add at least one item' });
+    await expect(challans.create(admin, { branchId: 'b1', reason: 'EXHIBITION', items: [{ productId: 'p1', qty: 0 }] })).rejects.toMatchObject({ message: expect.stringContaining('quantity') });
+    const c = await challans.create(admin, { branchId: 'b1', reason: 'EXHIBITION', vehicleNo: 'kl11ab1234', items: [{ productId: 'p1', qty: 3, description: 'Bridal set' }] });
+    expect(c).toMatchObject({ challanNo: expect.stringMatching(/^DC\/CLT\/\d{4}-\d{2}\/0001$/), vehicleNo: 'KL11AB1234', itemCount: 3, status: 'ISSUED' });
+    expect(c.items[0]).toMatchObject({ name: 'Necklace', hsn: '711319' });
+    await expect(challans.cancel(admin, c.id, '')).rejects.toMatchObject({ message: 'Enter the reason for cancelling' });
+    expect((await challans.cancel(admin, c.id, 'Exhibition postponed')).status).toBe('CANCELLED');
   });
 });

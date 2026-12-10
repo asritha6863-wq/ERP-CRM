@@ -41,7 +41,7 @@ const PIECE = {
 };
 
 /** Branch with its GST registration: the state decides CGST + SGST or IGST */
-async function branchFor(db, id) {
+export async function branchFor(db, id) {
   if (!id) bad('Choose the branch');
   const b = await db.branch.findUnique({ where: { id }, select: { id: true, name: true, code: true, gstRegistrationId: true, companyId: true, address: true, phone: true } });
   if (!b) bad('Branch not found');

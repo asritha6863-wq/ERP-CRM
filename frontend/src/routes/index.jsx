@@ -19,6 +19,7 @@ import SalesPlaceholderPage from '../pages/sales/SalesPlaceholderPage.jsx';
 import { SalesDashboardPage, CashCounterPage, RetailPosPage, EstimatesPage } from '../pages/sales/SalesPages.jsx';
 import CustomerDirectoryPage from '../pages/sales/CustomerDirectoryPage.jsx';
 import { B2bPosPage, WholesaleBillingPage, SalesHistoryPage, EstimateHistoryPage } from '../pages/sales/SalesBillingPages.jsx';
+import { SalesReturnApprovalPage, CreditNotesPage, DeliveryChallanPage } from '../pages/sales/SalesReturnPages.jsx';
 import { PurchaseOrdersPage, PurchaseReceiptPage } from '../pages/inventory/ProcurementPages.jsx';
 import { StockReceiptPage, StockTransferPage, InternalTransferPage, StockVerificationPage, StockVerificationHistoryPage } from '../pages/inventory/StockPages.jsx';
 import { WholesalePurchasePage, WholesaleReturnPage, RetailPurchasePage, RetailReturnPage } from '../pages/inventory/PurchasePages.jsx';
@@ -244,6 +245,9 @@ export default function AppRoutes() {
           <Route path="/sales/estimates" element={<RoleGuard roles={['ADMIN']}><EstimatesPage /></RoleGuard>} />
           <Route path="/sales/customers" element={<RoleGuard roles={['ADMIN']}><CustomerDirectoryPage /></RoleGuard>} />
           <Route path="/sales/b2b-pos" element={<RoleGuard roles={['ADMIN']}><B2bPosPage /></RoleGuard>} />
+          <Route path="/sales/return-approval" element={<RoleGuard roles={['ADMIN']}><SalesReturnApprovalPage /></RoleGuard>} />
+          <Route path="/sales/credit-notes" element={<RoleGuard roles={['ADMIN']}><CreditNotesPage /></RoleGuard>} />
+          <Route path="/sales/delivery-challan" element={<RoleGuard roles={['ADMIN']}><DeliveryChallanPage /></RoleGuard>} />
           <Route path="/sales/wholesale-billing" element={<RoleGuard roles={['ADMIN']}><WholesaleBillingPage /></RoleGuard>} />
           <Route path="/sales/sales-history" element={<RoleGuard roles={['ADMIN']}><SalesHistoryPage /></RoleGuard>} />
           <Route path="/sales/estimate-history" element={<RoleGuard roles={['ADMIN']}><EstimateHistoryPage /></RoleGuard>} />
