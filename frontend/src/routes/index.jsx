@@ -44,7 +44,7 @@ import { BalanceSheetPage, CashBookPage, DayBookPage } from '../pages/finance/Re
 import { TrialBalancePage, PayablesPage, ReceivablesPage, ProfitLossPage, CashDenominationsPage, DateWiseCashPage, CashTallyPage } from '../pages/finance/ReportPages2.jsx';
 import { BankReconciliationPage, BulkPostingPage, PostedEntriesPage, CashTransactionsPage } from '../pages/finance/TransactionPages.jsx';
 import NoteConsolePage from '../pages/finance/NoteConsolePage.jsx';
-import ChartOfAccountsPage from '../pages/finance/ChartOfAccountsPage.jsx';
+import { FinanceGroupsPage, ChartOfAccountsPage, LedgerPostingSetupPage, FinancialYearSettingsPage } from '../pages/finance/FinanceMasterPages.jsx';
 import {
   PIPELINE_STAGES_CONFIG,
   LOST_REASONS_CONFIG,
@@ -206,6 +206,9 @@ export default function AppRoutes() {
           <Route path="/finance/posted-entries" element={<RoleGuard roles={['ADMIN']}><PostedEntriesPage /></RoleGuard>} />
           <Route path="/finance/cash-transactions" element={<RoleGuard roles={['ADMIN']}><CashTransactionsPage /></RoleGuard>} />
           <Route path="/finance/chart-of-accounts"       element={<RoleGuard roles={['ADMIN']}><ChartOfAccountsPage /></RoleGuard>} />
+          <Route path="/finance/finance-groups" element={<RoleGuard roles={['ADMIN']}><FinanceGroupsPage /></RoleGuard>} />
+          <Route path="/finance/ledger-posting-setup" element={<RoleGuard roles={['ADMIN']}><LedgerPostingSetupPage /></RoleGuard>} />
+          <Route path="/finance/financial-year-settings" element={<RoleGuard roles={['ADMIN']}><FinancialYearSettingsPage /></RoleGuard>} />
           <Route path="/inventory/purchase-orders" element={<RoleGuard roles={['ADMIN']}><PurchaseOrdersPage /></RoleGuard>} />
           <Route path="/inventory/purchase-receipt-note" element={<RoleGuard roles={['ADMIN']}><PurchaseReceiptPage /></RoleGuard>} />
           <Route path="/inventory/stock-receipt" element={<RoleGuard roles={['ADMIN']}><StockReceiptPage /></RoleGuard>} />

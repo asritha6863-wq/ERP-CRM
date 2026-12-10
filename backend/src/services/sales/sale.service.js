@@ -1,6 +1,6 @@
 import prisma from '../../utils/prisma.js';
 import { toPaise, paiseToString, milliToString, dbToPaise, mulDivRound } from '../finance/money.js';
-import { financialYear, postVoucherInTx, systemAccountInTx, customerLedgerInTx } from '../finance/finance.service.js';
+import { financialYear, postVoucherInTx, customerLedgerInTx, ledgerFor } from '../finance/finance.service.js';
 import { withNumber, todayIST } from '../inventory/stock.service.js';
 import { priceOf } from '../inventory/sku.service.js';
 import { agreementFor } from '../financeMasters.service.js';
@@ -365,12 +365,21 @@ export async function settle(user, id, b = {}) {
  * pays: [{ methodId, type, label, accountId, amount (paise), reference }]
  */
 async function postSale(tx, user, s, pays, ledger) {
-  const [sales, cgstAc, sgstAc, igstAc] = await Promise.all(['SALES', 'GST_OUTPUT_CGST', 'GST_OUTPUT_SGST', 'GST_OUTPUT_IGST'].map((k) => systemAccountInTx(tx, k)));
+  const [cgstAc, sgstAc, igstAc] = await Promise.all(['GST_OUTPUT_CGST', 'GST_OUTPUT_SGST', 'GST_OUTPUT_IGST'].map((k) => ledgerFor(tx, 'SALES', k)));
   const round = P(s.roundOff);
-  const roundAc = round ? await systemAccountInTx(tx, 'ROUND_OFF') : null;
+  const roundAc = round ? await ledgerFor(tx, 'SALES', 'ROUND_OFF') : null;
+  // Sales value per ledger: Ledger Posting Setup may send a product category to its own sales ledger
+  const saleLines = await tx.saleLine.findMany({ where: { saleId: s.id }, select: { categoryId: true, taxable: true, netWt: true } });
+  const bySales = new Map();
+  for (const l of saleLines) {
+    const acc = await ledgerFor(tx, 'SALES', 'SALES', l.categoryId);
+    const x = bySales.get(acc.id) || { amount: 0, weight: 0 };
+    x.amount += P(l.taxable); x.weight += mg(l.netWt);
+    bySales.set(acc.id, x);
+  }
   const lines = [
     ...pays.map((p) => ({ accountId: p.accountId, debit: p.amount, credit: 0, narration: `${p.label}${p.reference ? ` · ${p.reference}` : ''}` })),
-    { accountId: sales.id, debit: 0, credit: P(s.taxable), weight: mg(s.netWt), narration: `Sales ${s.invoiceNo}` },
+    ...[...bySales].map(([accountId, x]) => ({ accountId, debit: 0, credit: x.amount, weight: x.weight, narration: `Sales ${s.invoiceNo}` })),
     { accountId: cgstAc.id, debit: 0, credit: P(s.cgst) }, { accountId: sgstAc.id, debit: 0, credit: P(s.sgst) }, { accountId: igstAc.id, debit: 0, credit: P(s.igst) },
     ...(round ? [{ accountId: roundAc.id, debit: round < 0 ? -round : 0, credit: round > 0 ? round : 0, narration: 'Round off' }] : []),
   ];

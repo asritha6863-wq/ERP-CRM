@@ -78,7 +78,7 @@ beforeEach(() => {
     makingChargeAgreement: [], discountLimit: [], stoneDiscountLimit: [], stockActivity: [], sale: [], saleLine: [], salePayment: [],
     paymentMethod: [{ id: 'cash', name: 'Cash', code: 'CASH', type: 'CASH', ledgerAccountId: 'acCash', isActive: true }, { id: 'upi', name: 'UPI', code: 'UPI', type: 'UPI', ledgerAccountId: null, isActive: true },
       { id: 'cr', name: 'Credit', code: 'CREDIT', type: 'CREDIT', ledgerAccountId: null, isActive: true }],
-    financeAccount: [{ id: 'acCash', name: 'Cash', group: 'CASH_IN_HAND', isActive: true }], voucher: [], voucherLine: [],
+    financeAccount: [{ id: 'acCash', name: 'Cash', group: 'CASH_IN_HAND', isActive: true }], voucher: [], voucherLine: [], financialYear: [], postingRule: [],
     salesReturn: [], salesReturnLine: [], salesCreditNote: [], deliveryChallan: [], customerAdvance: [], creditSettlement: [],
     advancePlan: [{ id: 'ap30', name: 'ADVANCE PLAN 30%', type: 'NORMAL', branchIds: [], advanceFrom: '30.000', advanceTo: '100.000', days: 180, isActive: true }],
   };

@@ -1,6 +1,6 @@
 import prisma from '../../utils/prisma.js';
 import { toPaise, paiseToString, milliToString, dbToPaise, mulDivRound } from '../finance/money.js';
-import { financialYear, postVoucherInTx, systemAccountInTx, customerLedgerInTx } from '../finance/finance.service.js';
+import { financialYear, postVoucherInTx, customerLedgerInTx, ledgerFor } from '../finance/finance.service.js';
 import { withNumber, todayIST } from '../inventory/stock.service.js';
 import { issueInvoiceNo } from '../org.service.js';
 import { branchFor } from './sale.service.js';
@@ -99,12 +99,19 @@ async function issueNote(tx, user, { sale, kind, lines, reason, settlement, refu
   const date = today();
   const fy = financialYear(date);
   const { seriesId, invoiceNo: noteNo } = await issueInvoiceNo(tx, { gstRegistrationId: branch.gst.id, docType: 'CREDIT_NOTE', scope: sale.customerGstin ? 'B2B' : 'B2C', financialYear: fy, branchId: branch.id });
-  const [ret, cgstAc, sgstAc, igstAc] = await Promise.all(['SALES_RETURNS', 'GST_OUTPUT_CGST', 'GST_OUTPUT_SGST', 'GST_OUTPUT_IGST'].map((k) => systemAccountInTx(tx, k)));
+  const [cgstAc, sgstAc, igstAc] = await Promise.all(['GST_OUTPUT_CGST', 'GST_OUTPUT_SGST', 'GST_OUTPUT_IGST'].map((k) => ledgerFor(tx, 'SALES_RETURN', k)));
+  const cats = new Map((await tx.saleLine.findMany({ where: { id: { in: lines.map((l) => l.saleLineId) } }, select: { id: true, categoryId: true } })).map((l) => [l.id, l.categoryId]));
+  const byLedger = new Map();
+  for (const l of lines) {
+    const acc = await ledgerFor(tx, 'SALES_RETURN', 'SALES_RETURNS', cats.get(l.saleLineId) || null);
+    byLedger.set(acc.id, (byLedger.get(acc.id) || 0) + l.taxable);
+  }
+  const retLines = [...byLedger].map(([accountId, amount], i) => ({ accountId, debit: amount, credit: 0, weight: i === 0 ? netMg || null : null, narration: kind === 'RETURN' ? 'Goods returned' : 'Value reduction' }));
   const v = await postVoucherInTx(tx, user, {
     type: 'CREDIT_NOTE', date, branchId: sale.branchId, referenceNo: noteNo, narration: `Credit note ${noteNo} on ${sale.invoiceNo} · ${sale.customerName}`, partyAccountId: pay.partyAccountId,
     originalInvoiceNo: sale.invoiceNo, originalInvoiceDate: sale.date,
     lines: [
-      { accountId: ret.id, debit: taxable, credit: 0, weight: netMg || null, narration: kind === 'RETURN' ? 'Goods returned' : 'Value reduction' },
+      ...retLines,
       { accountId: cgstAc.id, debit: cgst, credit: 0 }, { accountId: sgstAc.id, debit: sgst, credit: 0 }, { accountId: igstAc.id, debit: igst, credit: 0 },
       { accountId: pay.accountId, debit: 0, credit: total, narration: pay.label },
     ],

@@ -1038,6 +1038,8 @@ model FinanceAccount {
   pincode     String?
   address     String?
   systemKey   String?      @unique   // set on accounts the app creates itself (GST, returns); never typed by users
+  subGroupId  String?      // AccountGroup (Finance Groups); group stays the standard group it rolls up into
+  description String?
   isActive    Boolean      @default(true)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
@@ -2704,4 +2706,50 @@ model ProcessType {
   name      String   @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ── Finance → Master ─────────────────────────────────────
+// Finance Groups tree. Natures (Assets, Liabilities, Equity, Income, Expenses) are the roots; the 21 standard groups are system
+// groups under them; custom groups sit under any of these and roll up into one standard group (baseGroup), which reports use.
+model AccountGroup {
+  id          String        @id @default(cuid())
+  name        String
+  nature      String        // ASSETS | LIABILITIES | EQUITY | INCOME | EXPENSES
+  parentId    String?
+  baseGroup   FinanceGroup? // null only on the five nature roots
+  systemKey   String?       @unique
+  description String?
+  isActive    Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  @@index([parentId])
+}
+
+// Which ledger a posting role uses (optionally per product category); without a rule the system ledger is used
+model PostingRule {
+  id         String   @id @default(cuid())
+  label      String
+  txnType    String   // SALES | SALES_RETURN
+  roleKey    String   // SALES, GST_OUTPUT_CGST, …
+  categoryId String?
+  side       String   // DEBIT | CREDIT
+  ledgerId   String
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@index([txnType, roleKey])
+}
+
+// Closing a year locks it: no voucher dated inside it can be added or cancelled until it is reopened
+model FinancialYear {
+  id         String    @id @default(cuid())
+  name       String    @unique
+  startDate  DateTime  @db.Date
+  endDate    DateTime  @db.Date
+  status     String    @default("OPEN") // OPEN | CLOSED
+  netProfit  Decimal?  @db.Decimal(14, 2)
+  closedAt   DateTime?
+  closedById String?
+  createdAt  DateTime  @default(now())
+  @@index([startDate, endDate])
 }

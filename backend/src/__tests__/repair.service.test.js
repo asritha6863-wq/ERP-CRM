@@ -33,7 +33,7 @@ const { db, T } = vi.hoisted(() => {
     groupBy: async ({ by, where }) => { const gs = new Map(); for (const r of T[name].filter((x) => match(x, where))) gs.set(r[by[0]], (gs.get(r[by[0]]) || 0) + 1); return [...gs].map(([k, c]) => ({ [by[0]]: k, _count: { _all: c } })); },
   });
   const db = {};
-  for (const t of ['repairJob', 'repairJobLine', 'branch', 'customer', 'productMaster', 'product', 'user', 'financeAccount', 'voucher', 'voucherLine']) db[t] = table(t);
+  for (const t of ['repairJob', 'repairJobLine', 'branch', 'customer', 'productMaster', 'product', 'user', 'financeAccount', 'voucher', 'voucherLine', 'financialYear', 'postingRule']) db[t] = table(t);
   db.$transaction = async (fn) => fn(db);
   return { db, T };
 });

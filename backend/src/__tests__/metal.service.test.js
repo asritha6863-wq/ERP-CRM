@@ -55,7 +55,7 @@ beforeEach(() => {
     branch: [{ id: 'b1', name: 'Kochi' }], user: [{ id: 'u1', name: 'Admin' }], customer: [{ id: 'cust', firstName: 'Anjali', lastName: 'Menon', phone: '9847000000' }],
     productMaster: [{ id: 'ref', name: 'Kerala Refinery', type: 'SUPPLIER', isActive: true }, { id: 'kar', name: 'Ravi Karigar', type: 'SUPPLIER', isActive: true }],
     financeAccount: [{ id: 'cash', name: 'Cash', group: 'CASH_IN_HAND', isActive: true }, { id: 'bank', name: 'SBI', group: 'BANK_ACCOUNTS', isActive: true }],
-    voucher: [], voucherLine: [], metalMovement: [], oldGoldPurchase: [], oldGoldPurchaseLine: [], oldGoldSale: [], oldGoldSaleLine: [], jobWorkIssue: [], meltingBatch: [],
+    voucher: [], voucherLine: [], financialYear: [], postingRule: [], metalMovement: [], oldGoldPurchase: [], oldGoldPurchaseLine: [], oldGoldSale: [], oldGoldSaleLine: [], jobWorkIssue: [], meltingBatch: [],
   };
   for (const k of Object.keys(T)) db[k] = table(k);
   db.$transaction = async (fn) => { // rolls back on error, like Postgres

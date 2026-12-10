@@ -43,6 +43,7 @@ const SYSTEM_ACCOUNTS = {
   GST_RCM_PAYABLE:   ['GST Payable (Reverse Charge)', 'DUTIES_TAXES'],
   TDS_PAYABLE:       ['TDS Payable', 'DUTIES_TAXES'],
   ROUND_OFF:         ['Round Off', 'INDIRECT_EXPENSES'],
+  OPENING_DIFF:      ['Difference in Opening Balances', 'CAPITAL_ACCOUNT'],
 };
 
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
@@ -162,6 +163,16 @@ async function nextVoucherNo(db, type, fy) {
 }
 
 // Creates a voucher, retrying if two users take the same number at the same moment
+/**
+ * Refuses a date inside a closed financial year (Finance → Master → Financial Year Settings).
+ * Every path that writes or cancels a voucher calls this inside its transaction.
+ */
+export async function assertOpenDate(db, date) {
+  if (!date) return;
+  const fy = await db.financialYear.findFirst({ where: { status: 'CLOSED', startDate: { lte: date }, endDate: { gte: date } }, select: { name: true } });
+  if (fy) bad(`${fy.name} is closed. Reopen it in Financial Year Settings to post or cancel entries dated ${date.toISOString().slice(0, 10)}.`);
+}
+
 async function createWithNumber(build) {
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
@@ -218,6 +229,7 @@ async function createJournal(type, user, b) {
 
   const fy = financialYear(date);
   return createWithNumber(async (tx) => {
+    await assertOpenDate(tx, date);
     const voucher = await tx.voucher.create({
       data: {
         type, voucherNo: await nextVoucherNo(tx, type, fy), financialYear: fy,
@@ -255,6 +267,7 @@ async function createTransfer(type, user, b, { dr, cr, attachment }) {
   if (amount <= 0) bad('Enter an amount more than ₹0');
   const fy = financialYear(date);
   return createWithNumber(async (tx) => {
+    await assertOpenDate(tx, date);
     const voucher = await tx.voucher.create({
       data: {
         type, voucherNo: await nextVoucherNo(tx, type, fy), financialYear: fy, date, branchId,
@@ -335,6 +348,7 @@ export async function createPettyCash(user, b) {
   const total = lines.reduce((s, l) => s + l.amount, 0);
   const fy = financialYear(date);
   return createWithNumber(async (tx) => {
+    await assertOpenDate(tx, date);
     const voucher = await tx.voucher.create({
       data: {
         type: 'PETTY_CASH', voucherNo: await nextVoucherNo(tx, 'PETTY_CASH', fy), financialYear: fy, date, branchId,
@@ -421,6 +435,7 @@ export async function createVendorInvoice(user, b) {
   const fy = financialYear(date);
 
   return createWithNumber(async (tx) => {
+    await assertOpenDate(tx, date);
     const lines = items.map((it) => ({ accountId: it.accountId, debit: it.taxable, credit: 0, narration: it.description }));
     for (const [part, amt] of [['CGST', cgst], ['SGST', sgst], ['IGST', igst]]) {
       if (amt) lines.push({ accountId: (await systemAccount(tx, `GST_INPUT_${part}`)).id, debit: amt, credit: 0, narration: `Input ${part}` });
@@ -526,6 +541,7 @@ export async function createNote(user, b) {
   const fy = financialYear(date);
 
   return createWithNumber(async (tx) => {
+    await assertOpenDate(tx, date);
     const line = (accountId, side, amount, narration) => ({ accountId, debit: side === 'debit' ? amount : 0, credit: side === 'credit' ? amount : 0, narration });
     const lines = [line(party.id, partySide, total, 'Party'), line((await systemAccount(tx, counterKey)).id, otherSide, taxable, 'Taxable value')];
     for (const [part, amt] of [['CGST', cgst], ['SGST', sgst], ['IGST', igst]]) {
@@ -629,7 +645,9 @@ export async function getVoucher(id) {
 
 /** Posted vouchers are never deleted; cancelling keeps them in history and takes them out of totals. */
 export async function cancelVoucher(user, id, reason) {
-  const v = await prisma.voucher.findUnique({ where: { id }, select: { id: true, status: true, type: true } });
+  const v = await prisma.voucher.findUnique({ where: { id }, select: { id: true, status: true, type: true, date: true, referenceNo: true } });
+  if (v?.referenceNo?.startsWith('OPENING:')) bad('This is an opening balance. Change it on the ledger in Chart of Accounts.');
+  if (v) await assertOpenDate(prisma, v.date);
   if (['PURCHASE', 'PURCHASE_RETURN', 'SALES'].includes(v?.type)) bad('This voucher was posted by Inventory or Sales. Cancel the entry there instead.');
   if (v?.type === 'CREDIT_NOTE' && await prisma.salesCreditNote.count({ where: { voucherId: v.id } })) bad('This credit note was issued from Sales and cannot be cancelled here.');
   if (!v) notFound('Voucher not found');
@@ -652,6 +670,7 @@ export async function postVoucherInTx(tx, user, { type, date, branchId, referenc
   const cr = used.reduce((s, l) => s + l.credit, 0);
   if (dr !== cr) throw { statusCode: 500, message: 'Purchase posting did not balance' }; // safety net
   if (used.length < 2) bad('Nothing to post');
+  await assertOpenDate(tx, date);
   const fy = financialYear(date);
   return tx.voucher.create({
     data: {
@@ -664,6 +683,20 @@ export async function postVoucherInTx(tx, user, { type, date, branchId, referenc
   });
 }
 export const systemAccountInTx = (tx, key) => systemAccount(tx, key);
+
+/**
+ * Ledger for a posting role (Finance → Master → Ledger Posting Setup): an active rule for the transaction type, role and
+ * product category wins, then one for all categories, then the system ledger for the role.
+ */
+export async function ledgerFor(tx, txnType, roleKey, categoryId = null) {
+  const rules = await tx.postingRule.findMany({ where: { txnType, roleKey, isActive: true } });
+  const rule = (categoryId && rules.find((r) => r.categoryId === categoryId)) || rules.find((r) => !r.categoryId);
+  if (rule) {
+    const acc = await tx.financeAccount.findUnique({ where: { id: rule.ledgerId } });
+    if (acc?.isActive) return acc;
+  }
+  return systemAccount(tx, roleKey);
+}
 
 /** Debtor ledger for a customer: their Sundry Debtors account, made on first use and remembered on the customer */
 export async function customerLedgerInTx(tx, customer) {
