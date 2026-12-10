@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Maximize2, Minimize2, RefreshCw, Camera, X, Scale, ScanBarcode } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { useFullscreen } from '../finance/financeUi.jsx';
+import api from '../../services/api.js';
 
 export const errText = (e, f) => e.response?.data?.error || f;
 export const IN = 'w-full h-10 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100 disabled:bg-gray-50';
@@ -164,36 +165,66 @@ function CameraScan({ onClose, onCode }) {
   );
 }
 
+// Master → System Configuration → Weighing Scale (defaults until saved)
+export const SCALE_DEFAULTS = { enabled: true, baudRate: 9600, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none', lineEnding: 'CRLF', regex: '([\\d.]+)', unit: 'g', decimals: 3, mode: 'AUTO', stabilityMs: 500, autoFill: 'GROSS' };
+const TO_GRAMS = { g: 1, mg: 0.001, kg: 1000, ct: 0.2 };
+const LINE_SPLIT = { CRLF: /\r\n/, CR: /\r/, LF: /\n/ };
+/** Weight in grams from one line the scale sent, using the saved pattern (group 1 is the number), unit and decimals; null if none */
+export function readScaleLine(line, cfg = SCALE_DEFAULTS) {
+  let m;
+  try { m = String(line).match(new RegExp(cfg.regex || SCALE_DEFAULTS.regex)); } catch { return null; }
+  const n = m ? Number(m[1] ?? m[0]) : NaN;
+  if (!Number.isFinite(n)) return null;
+  const f = 10 ** (Number.isInteger(cfg.decimals) ? cfg.decimals : 3);
+  return Math.round(Math.abs(n) * (TO_GRAMS[cfg.unit] || 1) * f) / f;
+}
+
 /**
- * Digital scale over USB / serial (Web Serial: Chrome and Edge on desktop). Most jewellery scales send lines like "  12.345 g".
- * Returns { supported, connected, weight, error, connect, disconnect }.
+ * Digital scale over USB / serial (Web Serial: Chrome and Edge on desktop), using the Weighing Scale settings.
+ * Returns { supported, connected, weight, stable, mode, error, raw, connect, disconnect }; weight is in grams.
+ * stable turns true once the reading has not changed for the stability delay. In AUTO mode ScaleButton fills the weight in by itself then.
  */
 export function useScale() {
   const supported = typeof navigator !== 'undefined' && 'serial' in navigator;
-  const [s, setS] = useState({ connected: false, weight: null, error: '' });
+  const [s, setS] = useState({ connected: false, weight: null, stable: false, error: '', raw: '' });
   const live = useRef(null);
+  const timer = useRef(null);
   const disconnect = useCallback(async () => {
     const l = live.current; live.current = null;
+    clearTimeout(timer.current);
     try { await l?.reader.cancel(); await l?.done; await l?.port.close(); } catch { /* already closed */ }
-    setS((x) => ({ ...x, connected: false }));
+    setS((x) => ({ ...x, connected: false, stable: false }));
   }, []);
   const connect = useCallback(async () => {
     if (!supported) { setS((x) => ({ ...x, error: 'This browser cannot read a scale. Use Chrome or Edge on a computer.' })); return; }
+    let cfg = SCALE_DEFAULTS;
+    try { cfg = { ...SCALE_DEFAULTS, ...(await api.get('/sysconfig/settings/scale')).data }; } catch { /* use the defaults */ }
+    if (!cfg.enabled) { setS((x) => ({ ...x, error: 'Weighing scale integration is turned off in Master → System Configuration → Weighing Scale.' })); return; }
     try {
       const port = await navigator.serial.requestPort();
-      await port.open({ baudRate: 9600 });
+      await port.open({ baudRate: cfg.baudRate, dataBits: cfg.dataBits, stopBits: cfg.stopBits, parity: cfg.parity, flowControl: cfg.flowControl });
       const decoder = new TextDecoderStream();
       const done = port.readable.pipeTo(decoder.writable).catch(() => {});
       const reader = decoder.readable.getReader();
       live.current = { port, reader, done };
-      setS({ connected: true, weight: null, error: '' });
+      setS({ connected: true, weight: null, stable: false, error: '', raw: '', mode: cfg.mode });
       let buf = '';
+      const split = LINE_SPLIT[cfg.lineEnding] || /[\r\n]+/;
       for (;;) {
         const { value, done: end } = await reader.read();
         if (end) break;
         buf += value;
-        const lines = buf.split(/[\r\n]+/); buf = lines.pop();
-        for (const line of lines) { const m = line.match(/-?\d+(\.\d+)?/); if (m) setS((x) => ({ ...x, weight: Math.abs(Number(m[0])) })); }
+        const lines = buf.split(split); buf = lines.pop();
+        for (const line of lines) {
+          const w = readScaleLine(line, cfg);
+          if (w === null) continue;
+          setS((x) => {
+            if (x.weight === w) return { ...x, raw: line.trim() };
+            clearTimeout(timer.current);
+            timer.current = setTimeout(() => setS((y) => (y.weight === w ? { ...y, stable: true } : y)), cfg.stabilityMs);
+            return { ...x, weight: w, stable: cfg.stabilityMs === 0, raw: line.trim() };
+          });
+        }
       }
     } catch (e) {
       setS((x) => ({ ...x, connected: false, error: e.name === 'NotFoundError' ? '' : e.message || 'Could not connect to the scale' }));
@@ -203,13 +234,15 @@ export function useScale() {
   return { supported, ...s, connect, disconnect };
 }
 export function ScaleButton({ scale, onUse }) {
+  // Auto (live feed): a settled reading is used without pressing Use
+  useEffect(() => { if (scale.mode === 'AUTO' && scale.stable && scale.weight !== null && onUse) onUse(scale.weight); }, [scale.mode, scale.stable, scale.weight]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <span className="inline-flex items-center gap-1.5">
       <button type="button" onClick={scale.connected ? scale.disconnect : scale.connect} title={scale.supported ? '' : 'Needs Chrome or Edge on a computer'}
         className={`flex items-center gap-1.5 h-8 px-3 rounded-full border text-[10px] font-bold uppercase tracking-wide ${scale.connected ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-brand-200 bg-brand-50 text-brand-600'}`}>
         <Scale className="w-3.5 h-3.5" /> {scale.connected ? `Scale ${scale.weight === null ? '…' : `${scale.weight.toFixed(3)} g`}` : 'Connect Scale'}
       </button>
-      {scale.connected && onUse && scale.weight !== null && <button type="button" onClick={() => onUse(scale.weight)} className="h-8 px-3 rounded-full bg-gray-900 text-white text-[10px] font-bold uppercase">Use</button>}
+      {scale.connected && onUse && scale.weight !== null && <button type="button" onClick={() => onUse(scale.weight)} disabled={!scale.stable} title={scale.stable ? '' : 'Waiting for the reading to settle'} className="h-8 px-3 rounded-full bg-gray-900 text-white text-[10px] font-bold uppercase disabled:opacity-40">{scale.stable ? 'Use' : 'Settling…'}</button>}
       {scale.error && <span className="text-[11px] text-red-600">{scale.error}</span>}
     </span>
   );

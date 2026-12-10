@@ -96,12 +96,19 @@ export const ACCESS_MODULES = [
   { id: 'catalog', label: 'Catalog', sections: [{ id: 'catalog', label: 'Catalog', path: '/catalog' }] },
   { id: 'master', label: 'Master', sections: [
     { id: 'grp-products-items', label: 'Products & Items', children: PRODUCT_ITEMS.map(([kind, label]) => ({ id: `pm-${kind}`, label, path: `/masters/items/${kind}` })) },
-    { id: 'grp-stones', label: 'Stones, Suppliers & Labels', children: [
+    { id: 'grp-stones', label: 'Stones & Suppliers', children: [
       { id: 'sm-stones', label: 'Stone Master', path: '/masters/stones' },
       { id: 'sm-stone-attributes', label: 'Stone Attributes', path: '/masters/stone-attributes' },
       { id: 'sm-purities', label: 'Purity Master', path: '/masters/items/purities' },
       { id: 'suppliers', label: 'Supplier Master', path: '/masters/items/suppliers' },
-      { id: 'label-designs', label: 'Label Design Master', path: '/masters/items/label-designs' },
+    ] },
+    { id: 'grp-system', label: 'System Configuration', children: [
+      { id: 'sys-invoice-settings', label: 'Invoice Settings', path: '/masters/invoice-settings' },
+      { id: 'label-designs', label: 'Label Designer', path: '/masters/items/label-designs' },
+      { id: 'sys-transaction-types', label: 'Transaction Type Master', path: '/masters/transaction-types' },
+      { id: 'sys-purchase-types', label: 'Purchase Type Master', path: '/masters/purchase-types' },
+      { id: 'sys-process-types', label: 'Process Type Master', path: '/masters/process-types' },
+      { id: 'sys-weighing-scale', label: 'Weighing Scale', path: '/masters/weighing-scale' },
     ] },
     { id: 'grp-finance-rates', label: 'Finance & Rates', children: [
       { id: 'fr-metal-rates', label: 'Metal Rates', path: '/masters/metal-rates' },

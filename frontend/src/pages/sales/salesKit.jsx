@@ -173,28 +173,58 @@ export function CustomerWizard({ customer, initialName = '', partyType, onClose,
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n2 = (v) => (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** Prints a tax invoice (or an estimate slip when the bill is not invoiced yet) */
+// Print templates from Master → System Configuration → Invoice Settings (read once per page load)
+export const INVOICE_DEFAULTS = {
+  'invoice.sales': { showLogo: true, headerTitle: 'TAX INVOICE', footerText: 'Thank you for your business!', terms: 'Goods once sold will not be taken back.', pageSize: 'A4', accentColor: '#10b981' },
+  'invoice.creditNote': { showLogo: true, headerTitle: 'CREDIT NOTE', footerText: 'Thank you for your business!', terms: 'Issued under Section 34 of the CGST Act.', pageSize: 'A4', accentColor: '#e11d48' },
+};
+const cache = {};
+export function invoiceSettings(key) {
+  if (!cache[key]) cache[key] = api.get(`/sysconfig/settings/${key}`).then((r) => r.data).catch(() => { delete cache[key]; return INVOICE_DEFAULTS[key]; });
+  return cache[key];
+}
+export const forgetInvoiceSettings = () => { for (const k of Object.keys(cache)) delete cache[k]; };
+const PAGE_CSS = { A4: '@page{size:A4;margin:10mm}', A5: '@page{size:A5;margin:8mm} body{font-size:10px}', THERMAL_80: '@page{size:80mm auto;margin:3mm} body{width:74mm;font-size:9px;margin:0}' };
+export const logoTag = (logo, show) => (show && typeof logo === 'string' && logo.startsWith('data:image/') ? `<img src="${esc(logo)}" alt="" style="max-height:56px;max-width:140px;object-fit:contain">` : '');
+/**
+ * Opens the print window at once (pop-up blockers allow that only straight after a click), then writes the page
+ * when the template settings have loaded. build(cfg) returns the body HTML.
+ */
+export function printWithTemplate(key, title, build) {
+  const w = window.open('', '_blank', 'width=1000,height=800');
+  if (!w) return alert('Allow pop-ups to print');
+  w.document.write('<p style="font:13px system-ui;margin:24px">Preparing…</p>');
+  invoiceSettings(key).then((cfg) => {
+    const c = { ...INVOICE_DEFAULTS[key], ...cfg };
+    w.document.open();
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+      body{font:12px system-ui,Arial,sans-serif;color:#111;margin:24px} h1{font-size:18px;margin:0} .accent{color:${c.accentColor}} .bar{height:4px;background:${c.accentColor};margin:-24px -24px 16px}
+      .m{color:#666;font-size:10px} table{border-collapse:collapse;width:100%} .items th,.items td{border:1px solid #ddd;padding:4px 6px;text-align:left} .items th{background:#f6f6f6;font-size:10px;text-transform:uppercase}
+      .r{text-align:right} .head{display:flex;justify-content:space-between;gap:24px;margin-bottom:12px} .box{border:1px solid #ddd;border-radius:6px;padding:8px;flex:1}
+      .sum{width:320px;margin-left:auto;margin-top:8px} .sum td{padding:3px 6px} .tot td{font-weight:700;font-size:14px;border-top:2px solid ${c.accentColor}}
+      .terms{margin-top:18px;text-align:center} .terms b{color:${c.accentColor}} .narrow .wide{display:none} ${PAGE_CSS[c.pageSize] || ''}</style></head>
+      <body class="${c.pageSize === 'THERMAL_80' ? 'narrow' : ''}"><div class="bar"></div>${build(c)}
+      ${c.terms ? `<div class="terms"><b>Terms &amp; Conditions</b><div class="m">${esc(c.terms).replace(/\n/g, '<br>')}</div></div>` : ''}${c.footerText ? `<p class="terms m">${esc(c.footerText)}</p>` : ''}
+      <script>window.onload=()=>window.print()</script></body></html>`);
+    w.document.close();
+  });
+}
+
+/** Prints a tax invoice (or an estimate slip when the bill is not invoiced yet) with the Sales Invoice template */
 export function printBill(s) {
   const invoice = s.status === 'INVOICED';
   const seller = s.seller || {};
-  const rows = s.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.name)}<div class="m">${esc(l.barcode)}${l.priceSpec ? ` · MC ${esc(l.priceSpec)}` : ''}</div></td><td>${esc(l.hsn || '')}</td><td class="r">${g3(l.grossWt)}</td><td class="r">${g3(l.netWt)}</td>
-    <td class="r">${l.mrp ? 'MRP' : n2(l.rate)}</td><td class="r">${n2(l.metalValue)}</td><td class="r">${n2(l.making)}</td><td class="r">${n2(l.stoneValue + l.hmCharge)}</td><td class="r">${n2(l.discount)}</td><td class="r">${n2(l.taxable)}</td><td class="r">${n2(l.gst)}</td><td class="r">${n2(l.total)}</td></tr>`).join('');
+  const rows = s.lines.map((l, i) => `<tr><td class="wide">${i + 1}</td><td>${esc(l.name)}<div class="m">${esc(l.barcode)}${l.priceSpec ? ` · MC ${esc(l.priceSpec)}` : ''}</div></td><td class="wide">${esc(l.hsn || '')}</td><td class="r wide">${g3(l.grossWt)}</td><td class="r">${g3(l.netWt)}</td>
+    <td class="r wide">${l.mrp ? 'MRP' : n2(l.rate)}</td><td class="r wide">${n2(l.metalValue)}</td><td class="r wide">${n2(l.making)}</td><td class="r wide">${n2(l.stoneValue + l.hmCharge)}</td><td class="r wide">${n2(l.discount)}</td><td class="r wide">${n2(l.taxable)}</td><td class="r wide">${n2(l.gst)}</td><td class="r">${n2(l.total)}</td></tr>`).join('');
   const tax = s.igst ? `<tr><td>IGST 3%</td><td class="r">${n2(s.igst)}</td></tr>` : `<tr><td>CGST 1.5%</td><td class="r">${n2(s.cgst)}</td></tr><tr><td>SGST 1.5%</td><td class="r">${n2(s.sgst)}</td></tr>`;
   const pays = (s.payments || []).map((p) => `<tr><td>${esc(p.label)}${p.reference ? ` (${esc(p.reference)})` : ''}</td><td class="r">${n2(p.amount)}</td></tr>`).join('');
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(s.invoiceNo || s.estimateNo)}</title><style>
-    body{font:12px system-ui,Arial,sans-serif;color:#111;margin:24px} h1{font-size:18px;margin:0} .m{color:#666;font-size:10px} table{border-collapse:collapse;width:100%}
-    .items th,.items td{border:1px solid #ddd;padding:4px 6px;text-align:left} .items th{background:#f6f6f6;font-size:10px;text-transform:uppercase} .r{text-align:right}
-    .head{display:flex;justify-content:space-between;gap:24px;margin-bottom:12px} .box{border:1px solid #ddd;border-radius:6px;padding:8px;flex:1} .sum{width:320px;margin-left:auto;margin-top:8px}
-    .sum td{padding:3px 6px} .tot td{font-weight:700;font-size:14px;border-top:2px solid #111} @media print{body{margin:8mm}}</style></head><body>
-    <div class="head"><div><h1>${esc(seller.tradeName || seller.company || seller.branch || '')}</h1><div>${esc(seller.legalName || '')}</div><div class="m">${esc(seller.address || '')}</div>
+  printWithTemplate('invoice.sales', s.invoiceNo || s.estimateNo, (c) => `
+    <div class="head"><div>${logoTag(seller.logo, c.showLogo)}<h1>${esc(seller.tradeName || seller.company || seller.branch || '')}</h1><div>${esc(seller.legalName || '')}</div><div class="m">${esc(seller.address || '')}</div>
       <div class="m">${seller.gstin ? `GSTIN ${esc(seller.gstin)} · ` : ''}${esc(seller.state || '')}${seller.stateCode ? ` (${esc(seller.stateCode)})` : ''}${seller.phone ? ` · ${esc(seller.phone)}` : ''}</div></div>
-      <div style="text-align:right"><h1>${invoice ? 'TAX INVOICE' : 'ESTIMATE'}</h1><div><b>${esc(invoice ? s.invoiceNo : s.estimateNo)}</b></div><div class="m">Date ${esc(s.date)}${invoice ? ` · Est. ${esc(s.estimateNo)}` : ''}</div><div class="m">Branch ${esc(s.branch)}</div></div></div>
+      <div style="text-align:right"><h1 class="accent">${esc(invoice ? c.headerTitle : 'ESTIMATE')}</h1><div><b>${esc(invoice ? s.invoiceNo : s.estimateNo)}</b></div><div class="m">Date ${esc(s.date)}${invoice ? ` · Est. ${esc(s.estimateNo)}` : ''}</div><div class="m">Branch ${esc(s.branch)}</div></div></div>
     <div class="head"><div class="box"><div class="m">Billed to</div><b>${esc(s.customerName)}</b>${s.customerPhone ? `<div>${esc(s.customerPhone)}</div>` : ''}${s.customerGstin ? `<div>GSTIN ${esc(s.customerGstin)}</div>` : ''}<div class="m">Place of supply: ${esc(s.placeOfSupply)}</div></div>
-      ${s.deliveryAddress ? `<div class="box"><div class="m">Deliver to</div>${esc(s.deliveryAddress)}</div>` : ''}<div class="box"><div class="m">Salesman</div>${esc(s.salesman || '—')}</div></div>
-    <table class="items"><thead><tr><th>#</th><th>Item</th><th>HSN</th><th class="r">Gross g</th><th class="r">Net g</th><th class="r">Rate/g</th><th class="r">Metal</th><th class="r">Making</th><th class="r">Stone+HM</th><th class="r">Disc.</th><th class="r">Taxable</th><th class="r">GST</th><th class="r">Total</th></tr></thead><tbody>${rows}</tbody></table>
+      ${s.deliveryAddress ? `<div class="box"><div class="m">Deliver to</div>${esc(s.deliveryAddress)}</div>` : ''}<div class="box wide"><div class="m">Salesman</div>${esc(s.salesman || '—')}</div></div>
+    <table class="items"><thead><tr><th class="wide">#</th><th>Item</th><th class="wide">HSN</th><th class="r wide">Gross g</th><th class="r">Net g</th><th class="r wide">Rate/g</th><th class="r wide">Metal</th><th class="r wide">Making</th><th class="r wide">Stone+HM</th><th class="r wide">Disc.</th><th class="r wide">Taxable</th><th class="r wide">GST</th><th class="r">Total</th></tr></thead><tbody>${rows}</tbody></table>
     <table class="sum"><tr><td>Taxable value</td><td class="r">${n2(s.taxable)}</td></tr>${tax}<tr><td>Round off</td><td class="r">${n2(s.roundOff)}</td></tr><tr class="tot"><td>Total ₹</td><td class="r">${n2(s.total)}</td></tr>${pays}${s.balance ? `<tr><td><b>Balance due</b>${s.dueDate ? ` by ${esc(s.dueDate)}` : ''}</td><td class="r"><b>${n2(s.balance)}</b></td></tr>` : ''}</table>
-    ${invoice ? '' : '<p class="m">This is an estimate, not a tax invoice.</p>'}<script>window.onload=()=>window.print()</script></body></html>`;
-  const w = window.open('', '_blank', 'width=1000,height=800');
-  if (!w) return alert('Allow pop-ups to print');
-  w.document.write(html); w.document.close();
+    ${invoice ? '' : '<p class="m">This is an estimate, not a tax invoice.</p>'}`);
 }

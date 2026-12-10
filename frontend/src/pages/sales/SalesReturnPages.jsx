@@ -8,7 +8,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { Alert } from '../finance/financeUi.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
 import { errText, IN, LB, inr, g3, PageHead } from '../inventory/skuKit.jsx';
-import { Tag, useList, CustomerPicker } from './salesKit.jsx';
+import { Tag, useList, CustomerPicker, printWithTemplate } from './salesKit.jsx';
 import { Stat, useBranches } from './SalesPages.jsx';
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -25,7 +25,7 @@ function printHtml(title, body) {
 }
 const KIND = { RETURN: 'Goods returned', DISCOUNT: 'Discount', RATE_DIFFERENCE: 'Rate difference', OTHER: 'Other' };
 export function printNote(n) {
-  printHtml(n.noteNo, `<h1>CREDIT NOTE</h1><div class="m">Section 34 CGST Act · ${esc(n.noteNo)} · ${esc(dmy(n.date))}</div>
+  printWithTemplate('invoice.creditNote', n.noteNo, (c) => `<h1 class="accent">${esc(c.headerTitle)}</h1><div class="m">Section 34 CGST Act · ${esc(n.noteNo)} · ${esc(dmy(n.date))}</div>
     <div class="grid"><div class="box"><div class="m">Customer</div><b>${esc(n.customerName)}</b>${n.customerGstin ? `<div>GSTIN ${esc(n.customerGstin)}</div>` : ''}<div class="m">Place of supply ${esc(n.placeOfSupply)}</div></div>
     <div class="box"><div class="m">Against invoice</div><b>${esc(n.originalInvoiceNo)}</b> dated ${esc(dmy(n.originalInvoiceDate))}<div class="m">${esc(KIND[n.kind])}${n.reason ? ` · ${esc(n.reason)}` : ''}</div><div class="m">Settled: ${n.settlement === 'ACCOUNT' ? 'to customer account' : 'refunded'}</div></div></div>
     <table><thead><tr><th>Item</th><th>Barcode</th><th class="r">Taxable</th><th class="r">GST</th><th class="r">Total</th></tr></thead><tbody>${(n.lines || []).map((l) => `<tr><td>${esc(l.name)}</td><td>${esc(l.barcode)}</td><td class="r">${n2(l.taxable)}</td><td class="r">${n2(l.gst)}</td><td class="r">${n2(l.total)}</td></tr>`).join('')}</tbody></table>

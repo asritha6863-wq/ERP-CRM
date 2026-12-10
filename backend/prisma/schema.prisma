@@ -2664,3 +2664,44 @@ model CreditSettlement {
   createdAt     DateTime @default(now())
   @@index([customerId])
 }
+
+// ── Master → System Configuration ───────────────────────
+// Company-wide settings stored as JSON by key: invoice.sales, invoice.creditNote, scale
+model AppSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+// Names for transactions, each tied to a ledger module type (Sales, Purchase, Receipt…)
+model TransactionType {
+  id         String   @id @default(cuid())
+  name       String   @unique
+  linkedType String   // SALES | SALES_RETURN | PURCHASE | PURCHASE_RETURN | OLD_GOLD | RECEIPT | PAYMENT | JOURNAL | CONTRA
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// Kinds of purchase entry with their own document numbering
+model PurchaseType {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  nextNo    Int      @default(1)
+  prefix    String?
+  weightTx  Boolean  @default(false) // moves metal weight in the inventory ledger
+  unfix     Boolean  @default(false) // full value (metal + making + tax + other) plus pure weight balance
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Manufacturing / workshop steps (melting, refining, casting…)
+model ProcessType {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

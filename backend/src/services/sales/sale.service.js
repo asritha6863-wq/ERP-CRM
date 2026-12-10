@@ -454,11 +454,11 @@ export async function get(id) {
   const branch = await prisma.branch.findUnique({ where: { id: s.branchId }, select: { name: true, address: true, phone: true, gstRegistrationId: true, companyId: true } });
   const [gst, company] = await Promise.all([
     branch?.gstRegistrationId ? prisma.gstRegistration.findUnique({ where: { id: branch.gstRegistrationId }, select: { gstin: true, legalName: true, tradeName: true, address: true, state: true, stateCode: true } }) : null,
-    branch?.companyId ? prisma.company.findUnique({ where: { id: branch.companyId }, select: { name: true, phone: true, email: true } }) : null,
+    branch?.companyId ? prisma.company.findUnique({ where: { id: branch.companyId }, select: { name: true, phone: true, email: true, logo: true } }) : null,
   ]);
   return { ...saleOut(s, n), lines: s.lines.map(savedLineOut), payments: s.payments.map((p) => ({ id: p.id, type: p.type, label: p.label, amount: R(P(p.amount)), reference: p.reference })),
     seller: { branch: branch?.name, address: branch?.address || gst?.address || null, phone: branch?.phone || company?.phone || null, company: company?.name || gst?.legalName || null,
-      gstin: gst?.gstin || null, legalName: gst?.legalName || null, tradeName: gst?.tradeName || null, state: gst?.state || null, stateCode: gst?.stateCode || null } };
+      gstin: gst?.gstin || null, legalName: gst?.legalName || null, tradeName: gst?.tradeName || null, state: gst?.state || null, stateCode: gst?.stateCode || null, logo: company?.logo || null } };
 }
 
 /** Queue / history. q: { status (comma list), kind, branchId, search, from, to, customerId, page, limit } */

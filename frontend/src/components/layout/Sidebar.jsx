@@ -94,8 +94,14 @@ const NAV = [
       { id: 'org-package',         label: 'Package Discount',   path: '/masters/package-discounts',   icon: Settings2, roles: ['ADMIN'] },
       { id: 'org-states',          label: 'State Master',        path: '/masters/states',              icon: Settings2, roles: ['ADMIN'] },
       { id: 'users',               label: 'User Management',     path: '/masters/users',               icon: UserCheck },
-      { id: 'label-designs',       label: 'Label Design Master', path: '/masters/items/label-designs',   icon: Tag, roles: ['ADMIN'] },
-      { id: 'backup',              label: 'Data Backup',         path: '/masters/backup',              icon: DatabaseBackup, roles: ['ADMIN'] },
+      // System Configuration
+      { id: 'sys-invoice-settings', label: 'Invoice Settings',           path: '/masters/invoice-settings',    icon: FileText, roles: ['ADMIN'] },
+      { id: 'label-designs',       label: 'Label Designer',             path: '/masters/items/label-designs', icon: Tag, roles: ['ADMIN'] },
+      { id: 'sys-transaction-types', label: 'Transaction Type Master',    path: '/masters/transaction-types',   icon: Settings2, roles: ['ADMIN'] },
+      { id: 'sys-purchase-types',  label: 'Purchase Type Master',       path: '/masters/purchase-types',      icon: Layers, roles: ['ADMIN'] },
+      { id: 'sys-process-types',   label: 'Process Type Master',        path: '/masters/process-types',       icon: Activity, roles: ['ADMIN'] },
+      { id: 'sys-weighing-scale',  label: 'Weighing Scale',             path: '/masters/weighing-scale',      icon: Activity, roles: ['ADMIN'] },
+      { id: 'backup',              label: 'Backup & Restore Management', path: '/masters/backup',              icon: DatabaseBackup, roles: ['ADMIN'] },
     ],
   },
 

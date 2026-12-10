@@ -10,6 +10,7 @@ import MasterCrudScreen from '../pages/masters/MasterCrudScreen.jsx';
 import CRMMasterScreen  from '../pages/masters/CRMMasterScreen.jsx';
 import UsersScreen      from '../pages/masters/UsersScreen.jsx';
 import BackupPage       from '../pages/masters/BackupPage.jsx';
+import { InvoiceSettingsPage, TransactionTypesPage, PurchaseTypesPage, ProcessTypesPage, WeighingScalePage } from '../pages/masters/SysConfigPages.jsx';
 import ProductMasterPage from '../pages/masters/ProductMasterPage.jsx';
 import ProductCatalogPage from '../pages/masters/ProductCatalogPage.jsx';
 import ModelCatalogPage from '../pages/masters/ModelCatalogPage.jsx';
@@ -177,6 +178,11 @@ export default function AppRoutes() {
           <Route path="/masters/customer-categories" element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={CUSTOMER_CATEGORIES_CONFIG} /></RoleGuard>} />
           <Route path="/masters/users"               element={<RoleGuard roles={['ADMIN']}><UsersScreen /></RoleGuard>} />
           <Route path="/masters/backup"              element={<RoleGuard roles={['ADMIN']}><BackupPage /></RoleGuard>} />
+          <Route path="/masters/invoice-settings" element={<RoleGuard roles={['ADMIN']}><InvoiceSettingsPage /></RoleGuard>} />
+          <Route path="/masters/transaction-types" element={<RoleGuard roles={['ADMIN']}><TransactionTypesPage /></RoleGuard>} />
+          <Route path="/masters/purchase-types" element={<RoleGuard roles={['ADMIN']}><PurchaseTypesPage /></RoleGuard>} />
+          <Route path="/masters/process-types" element={<RoleGuard roles={['ADMIN']}><ProcessTypesPage /></RoleGuard>} />
+          <Route path="/masters/weighing-scale" element={<RoleGuard roles={['ADMIN']}><WeighingScalePage /></RoleGuard>} />
           <Route path="/finance/capital-journal-voucher" element={<RoleGuard roles={['ADMIN']}><CapitalJournalPage /></RoleGuard>} />
           <Route path="/finance/advanced-note-console"   element={<RoleGuard roles={['ADMIN']}><NoteConsolePage /></RoleGuard>} />
           <Route path="/finance/journal-entry"           element={<RoleGuard roles={['ADMIN']}><JournalVoucherPage /></RoleGuard>} />

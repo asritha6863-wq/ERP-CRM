@@ -36,6 +36,7 @@ import finMastersRoutes from './routes/finMasters.routes.js';
 import orgRoutes from './routes/org.routes.js';
 import pricingRoutes from './routes/pricing.routes.js';
 import salesRoutes from './routes/sales.routes.js';
+import sysconfigRoutes from './routes/sysconfig.routes.js';
 import { errorHandler } from './middleware/error.middleware.js';
 
 dotenv.config();
@@ -91,6 +92,7 @@ app.use('/api/fin-masters', finMastersRoutes);
 app.use('/api/org', orgRoutes);
 app.use('/api/pricing', pricingRoutes);
 app.use('/api/sales', salesRoutes);
+app.use('/api/sysconfig', sysconfigRoutes);
 
 // 404 handler
 app.use((req, res) => {
