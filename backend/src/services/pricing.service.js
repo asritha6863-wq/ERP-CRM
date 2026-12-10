@@ -300,6 +300,13 @@ export async function maxDiscount(role, { branchId = null, categoryId = null, pr
   return best ? Number(best.maxPct) : 0;
 }
 
+/** Highest stone discount % for a role: a branch rule beats an any-branch rule; stone-specific rules are not used here */
+export async function maxStoneDiscount(role, { branchId = null } = {}) {
+  const rules = await prisma.stoneDiscountLimit.findMany({ where: { role, isActive: true, stoneTypeId: null, stoneId: null } });
+  const best = rules.filter((r) => r.branchId === null || r.branchId === branchId).sort((a, b) => (b.branchId ? 1 : 0) - (a.branchId ? 1 : 0))[0];
+  return best ? Number(best.maxPct) : 0;
+}
+
 // ── Shared list / get / create / update / remove ─────────
 
 export const pageOf = (entity) => ENTITIES[entity]?.page;

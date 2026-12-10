@@ -15,6 +15,9 @@ import ProductCatalogPage from '../pages/masters/ProductCatalogPage.jsx';
 import ModelCatalogPage from '../pages/masters/ModelCatalogPage.jsx';
 import FinancePlaceholderPage from '../pages/finance/FinancePlaceholderPage.jsx';
 import InventoryPlaceholderPage from '../pages/inventory/InventoryPlaceholderPage.jsx';
+import SalesPlaceholderPage from '../pages/sales/SalesPlaceholderPage.jsx';
+import { SalesDashboardPage, CashCounterPage, RetailPosPage, EstimatesPage } from '../pages/sales/SalesPages.jsx';
+import CustomerDirectoryPage from '../pages/sales/CustomerDirectoryPage.jsx';
 import { PurchaseOrdersPage, PurchaseReceiptPage } from '../pages/inventory/ProcurementPages.jsx';
 import { StockReceiptPage, StockTransferPage, InternalTransferPage, StockVerificationPage, StockVerificationHistoryPage } from '../pages/inventory/StockPages.jsx';
 import { WholesalePurchasePage, WholesaleReturnPage, RetailPurchasePage, RetailReturnPage } from '../pages/inventory/PurchasePages.jsx';
@@ -234,6 +237,12 @@ export default function AppRoutes() {
           <Route path="/inventory/repair-outward" element={<RoleGuard roles={['ADMIN']}><RepairOutwardPage /></RoleGuard>} />
           <Route path="/inventory/repair-register" element={<RoleGuard roles={['ADMIN']}><RepairRegisterPage /></RoleGuard>} />
           <Route path="/inventory/:page" element={<RoleGuard roles={['ADMIN']}><InventoryPlaceholderPage /></RoleGuard>} />
+          <Route path="/sales/dashboard" element={<RoleGuard roles={['ADMIN']}><SalesDashboardPage /></RoleGuard>} />
+          <Route path="/sales/cash-counter" element={<RoleGuard roles={['ADMIN']}><CashCounterPage /></RoleGuard>} />
+          <Route path="/sales/retail-pos" element={<RoleGuard roles={['ADMIN']}><RetailPosPage /></RoleGuard>} />
+          <Route path="/sales/estimates" element={<RoleGuard roles={['ADMIN']}><EstimatesPage /></RoleGuard>} />
+          <Route path="/sales/customers" element={<RoleGuard roles={['ADMIN']}><CustomerDirectoryPage /></RoleGuard>} />
+          <Route path="/sales/:page" element={<RoleGuard roles={['ADMIN']}><SalesPlaceholderPage /></RoleGuard>} />
           <Route path="/finance/:page"                element={<RoleGuard roles={['ADMIN']}><FinancePlaceholderPage /></RoleGuard>} />
           <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><SkuDesignCodePage /></RoleGuard>} />
           <Route path="/masters/items/models"       element={<RoleGuard roles={['ADMIN']}><ModelCatalogPage /></RoleGuard>} />

@@ -39,6 +39,25 @@ const fyShort = (fy) => `${fy.slice(2, 4)}${fy.slice(5, 7)}`;
 
 /** Invoice number: prefix + financial year (2627) + number padded with zeros */
 export const formatInvoiceNo = (s, seq) => `${s.prefix}${fyShort(s.financialYear)}${String(seq).padStart(s.padding, '0')}`;
+
+/**
+ * Takes the next statutory number inside the caller's transaction. The series is the active one for the GSTIN,
+ * document type and financial year whose scope fits (B2B / B2C, or UNIFIED); a series dedicated to the branch wins,
+ * then the default one. The increment is atomic, so two bills never get the same number.
+ */
+export async function issueInvoiceNo(tx, { gstRegistrationId, docType, scope, financialYear, branchId }) {
+  const all = await tx.invoiceSeries.findMany({ where: { gstRegistrationId, docType, financialYear, isActive: true, scope: { in: [scope, 'UNIFIED'] } } });
+  const usable = all.filter((s) => !s.branchId || s.branchId === branchId);
+  const pick = usable.find((s) => s.branchId === branchId) || usable.find((s) => s.isDefault) || usable[0];
+  if (!pick) {
+    const g = await tx.gstRegistration.findUnique({ where: { id: gstRegistrationId }, select: { gstin: true } });
+    bad(`No active ${docType === 'TAX_INVOICE' ? 'tax invoice' : docType.toLowerCase().replace(/_/g, ' ')} series for GSTIN ${g?.gstin || '?'} in ${financialYear}. Add one in Master → Organization → Invoice Series.`);
+  }
+  const s = await tx.invoiceSeries.update({ where: { id: pick.id }, data: { current: { increment: 1 } } });
+  const no = formatInvoiceNo(s, s.current);
+  if (no.length > 16) bad(`Invoice number ${no} is longer than 16 characters; shorten the series prefix`);
+  return { seriesId: s.id, invoiceNo: no };
+}
 const RULE46_RE = /^[A-Za-z0-9/-]{1,16}$/;
 
 // ── Masters ──────────────────────────────────────────────

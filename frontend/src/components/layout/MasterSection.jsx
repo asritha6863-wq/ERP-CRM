@@ -15,7 +15,8 @@ const GROUPS = [
 const inGroup = (g, id) => (g.match ? g.match(id) : g.ids.includes(id));
 
 /**
- * Grouped sidebar section (MASTER, FINANCE): a search box and collapsible groups of screens.
+ * Grouped sidebar section (MASTER, FINANCE, INVENTORY, SALES): a search box and collapsible groups of screens.
+ * A group with flat: true lists its items as plain rows (e.g. Sales Dashboard).
  * Props: items (visible entries), rowClass / idleClass / activeClass (shared sidebar row styles),
  *        isActive(path), onNavigate(item),
  *        groupList (defaults to the master groups), searchLabel (e.g. "master", "finance")
@@ -53,6 +54,15 @@ export default function MasterSection({ items, rowClass, idleClass, activeClass,
       {shown.length === 0 && <p className="px-3 py-3 text-xs text-gray-400">No {searchLabel} item matches “{query}”</p>}
 
       {shown.map((g) => {
+        if (g.flat) return g.items.map((c) => {
+          const active = isActive(c.path);
+          return (
+            <button key={c.id} onClick={() => onNavigate(c)} className={`w-full flex items-center gap-2.5 h-9 px-3 rounded-lg text-[13px] transition-colors ${active ? activeClass : idleClass}`}>
+              {c.icon && <c.icon className={`w-4 h-4 shrink-0 ${active ? 'text-brand-500' : 'text-gray-400'}`} />}
+              <span className="truncate">{c.label}</span>
+            </button>
+          );
+        });
         const isOpen    = q ? true : !!open[g.id];
         const anyActive = g.items.some((c) => isActive(c.path));
         return (

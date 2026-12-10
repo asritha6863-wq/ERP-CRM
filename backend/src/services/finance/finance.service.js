@@ -42,6 +42,7 @@ const SYSTEM_ACCOUNTS = {
   GST_OUTPUT_IGST:   ['Output IGST', 'DUTIES_TAXES'],
   GST_RCM_PAYABLE:   ['GST Payable (Reverse Charge)', 'DUTIES_TAXES'],
   TDS_PAYABLE:       ['TDS Payable', 'DUTIES_TAXES'],
+  ROUND_OFF:         ['Round Off', 'INDIRECT_EXPENSES'],
 };
 
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
@@ -662,6 +663,20 @@ export async function postVoucherInTx(tx, user, { type, date, branchId, referenc
   });
 }
 export const systemAccountInTx = (tx, key) => systemAccount(tx, key);
+
+/** Debtor ledger for a customer: their Sundry Debtors account, made on first use and remembered on the customer */
+export async function customerLedgerInTx(tx, customer) {
+  if (customer.ledgerAccountId) {
+    const a = await tx.financeAccount.findUnique({ where: { id: customer.ledgerAccountId } });
+    if (a) return a;
+  }
+  const base = `${customer.firstName} ${customer.lastName || ''}`.trim().toUpperCase();
+  const name = (customer.phone ? `${base} - ${customer.phone}` : `${base} - ${customer.id.slice(-6)}`).slice(0, 120);
+  const found = await tx.financeAccount.findFirst({ where: { group: 'SUNDRY_DEBTORS', name } });
+  const acc = found || await tx.financeAccount.create({ data: { name, group: 'SUNDRY_DEBTORS', gstin: customer.gstin || null, state: customer.state || null, pincode: customer.pincode || null, address: customer.address || null } });
+  await tx.customer.update({ where: { id: customer.id }, data: { ledgerAccountId: acc.id } });
+  return acc;
+}
 
 /** Creditor ledger for a supplier: the Sundry Creditors account with the same name, created if missing */
 export async function supplierLedgerInTx(tx, name) {

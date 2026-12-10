@@ -11,6 +11,8 @@ import { useState, useEffect } from 'react';
 import MasterSection from './MasterSection.jsx';
 import { FINANCE_GROUPS, FINANCE_ITEMS } from './financeMenu.js';
 import { INVENTORY_GROUPS, INVENTORY_ITEMS } from './inventoryMenu.js';
+import { SALES_GROUPS, SALES_ITEMS } from './salesMenu.js';
+import { ShoppingCart } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTabs } from '../../context/TabContext.jsx';
 import { canAccessId, PRODUCT_ITEMS } from '../../utils/accessMenu.js';
@@ -187,9 +189,11 @@ const RAIL = [
   { id: 'master',  label: 'Master',  icon: Database,  panel: true, title: 'Master' },
   { id: 'finance', label: 'Finance', icon: Landmark,  panel: true, title: 'Finance' },
   { id: 'inventory', label: 'Inventory', icon: Archive, panel: true, title: 'Inventory' },
+  { id: 'sales',   label: 'Sales',   icon: ShoppingCart, panel: true, title: 'Sales' },
 ];
 const moduleOf = (path) => (path.startsWith('/finance') ? 'finance'
   : path.startsWith('/inventory') ? 'inventory'
+  : path.startsWith('/sales') ? 'sales'
   : path.startsWith('/masters') ? 'master'
   : path.startsWith('/catalog') ? 'catalog'
   : path === '/dashboard' ? 'home' : 'crm');
@@ -202,7 +206,7 @@ const PANEL_CLOSED_KEY = 'navPanelClosed';
 /** Page title for the top bar, from the menu labels */
 export function titleFor(pathname) {
   if (pathname.startsWith('/catalog')) return 'Catalog';
-  const all = [...NAV.flatMap((n) => (n.children ? n.children : [n])), ...FINANCE_ITEMS, ...INVENTORY_ITEMS];
+  const all = [...NAV.flatMap((n) => (n.children ? n.children : [n])), ...FINANCE_ITEMS, ...INVENTORY_ITEMS, ...SALES_ITEMS];
   const hit = all.filter((i) => i.path && (pathname === i.path || pathname.startsWith(i.path + '/')))
     .sort((a, b) => b.path.length - a.path.length)[0];
   return hit?.label || '';
@@ -278,9 +282,10 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
   const masterItems = visible.find((item) => item.id === 'masters')?.children || [];
   const financeItems = FINANCE_ITEMS.filter((i) => canAccessId(user, i.id));
   const inventoryItems = INVENTORY_ITEMS.filter((i) => canAccessId(user, i.id));
+  const salesItems = SALES_ITEMS.filter((i) => canAccessId(user, i.id));
   // A module shows on the icon bar only when the user can open at least one of its pages
   const rail = RAIL.filter((r) => (r.id === 'master' ? masterItems.length > 0 : r.id === 'finance' ? financeItems.length > 0
-    : r.id === 'inventory' ? inventoryItems.length > 0 : r.id === 'catalog' ? canAccessId(user, 'catalog')
+    : r.id === 'inventory' ? inventoryItems.length > 0 : r.id === 'sales' ? salesItems.length > 0 : r.id === 'catalog' ? canAccessId(user, 'catalog')
     : r.id === 'crm' ? visible.some((item) => item.id !== 'dashboard' && item.id !== 'masters') : true));
 
   // On phones the drawer always shows a menu: the chosen one, else the current module's, else CRM
@@ -403,6 +408,10 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
             )}
             {shown === 'inventory' && (
               <MasterSection items={inventoryItems} groupList={INVENTORY_GROUPS} searchLabel="inventory"
+                rowClass={ROW} idleClass={IDLE} activeClass={ACTIVE} isActive={isActive} onNavigate={handleNav} />
+            )}
+            {shown === 'sales' && (
+              <MasterSection items={salesItems} groupList={SALES_GROUPS} searchLabel="sales"
                 rowClass={ROW} idleClass={IDLE} activeClass={ACTIVE} isActive={isActive} onNavigate={handleNav} />
             )}
           </nav>

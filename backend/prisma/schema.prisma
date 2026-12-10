@@ -400,10 +400,25 @@ model Customer {
   assignedToId  String?
   assignedTo    User?             @relation("AssignedStaff", fields: [assignedToId], references: [id])
   rating        Int?
+  // Sales → Customer Directory: billing identity for invoices
+  title         String?            // Mr | Ms | Mrs | Dr | M/s
+  partyType     String             @default("B2C") // B2C | B2B
+  gstin         String?            @unique
+  pan           String?
+  address       String?
+  pincode       String?
+  city          String?
+  district      String?
+  state         String?
+  area          String?
+  dateOfBirth   DateTime?
+  anniversary   DateTime?
+  notes         String?
+  ledgerAccountId String?          @unique // Sundry Debtors ledger, made on the first credit sale
   createdAt     DateTime           @default(now())
   updatedAt     DateTime           @updatedAt
+  @@index([phone])
 }
-
 model Deal {
   id                String         @id @default(cuid())
   contactId         String?
@@ -2378,7 +2393,7 @@ model PromoDiscount {
   @@index([startDate, endDate])
 }
 
-// Pieces whose making charge % falls in mcFrom�mcTo are billed at targetMc %
+// Pieces whose making charge % falls in mcFrom–mcTo are billed at targetMc %
 model PackageDiscount {
   id                String   @id @default(cuid())
   name              String
@@ -2393,4 +2408,100 @@ model PackageDiscount {
   isActive          Boolean  @default(true)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
+}
+
+// -- Sales ------------------------------------------------
+// One row per bill. Retail POS saves an ESTIMATE; pushing it to the cash counter (PENDING) reserves the pieces;
+// settling it at the cash counter makes it an INVOICED GST tax invoice (number from Invoice Series), marks the pieces SOLD and posts a SALES voucher.
+model Sale {
+  id              String    @id @default(cuid())
+  kind            String    @default("RETAIL") // RETAIL | B2B | WHOLESALE
+  status          String    @default("ESTIMATE") // ESTIMATE | PENDING | INVOICED | CANCELLED
+  estimateNo      String    @unique
+  invoiceNo       String?   @unique
+  invoiceSeriesId String?
+  financialYear   String
+  date            DateTime  @db.Date
+  branchId        String
+  customerId      String?
+  customerName    String
+  customerPhone   String?
+  customerGstin   String?
+  placeOfSupply   String    // GST state code
+  salesmanId      String?
+  deliveryMode    String    @default("COUNTER") // COUNTER | DELIVERY | SHIPMENT | BILL_TO_SHIP_TO
+  deliveryAddress String?
+  marriagePurchase Boolean  @default(false)
+  grossWt         Decimal   @db.Decimal(12, 3)
+  netWt           Decimal   @db.Decimal(12, 3)
+  stoneWt         Decimal   @db.Decimal(12, 3)
+  discount        Decimal   @db.Decimal(14, 2)
+  taxable         Decimal   @db.Decimal(14, 2)
+  cgst            Decimal   @db.Decimal(14, 2)
+  sgst            Decimal   @db.Decimal(14, 2)
+  igst            Decimal   @db.Decimal(14, 2)
+  roundOff        Decimal   @db.Decimal(14, 2)
+  total           Decimal   @db.Decimal(14, 2)
+  paid            Decimal   @default(0) @db.Decimal(14, 2)
+  balance         Decimal   @default(0) @db.Decimal(14, 2) // on credit
+  dueDate         DateTime? @db.Date
+  voucherId       String?
+  note            String?
+  cancelReason    String?
+  createdById     String?
+  invoicedById    String?
+  invoicedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  lines           SaleLine[]
+  payments        SalePayment[]
+  @@index([status, branchId])
+  @@index([customerId])
+  @@index([date])
+}
+
+model SaleLine {
+  id         String   @id @default(cuid())
+  saleId     String
+  sale       Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  pieceId    String
+  barcode    String
+  modelId    String?
+  categoryId String?
+  purityId   String?
+  name       String
+  hsn        String?
+  qty        Int      @default(1)
+  grossWt    Decimal  @db.Decimal(12, 3)
+  netWt      Decimal  @db.Decimal(12, 3)
+  stoneWt    Decimal  @db.Decimal(12, 3)
+  rate       Decimal  @db.Decimal(14, 2) // metal rate per gram
+  priceSpec  String?
+  metalValue Decimal  @db.Decimal(14, 2)
+  making     Decimal  @db.Decimal(14, 2)
+  stoneValue Decimal  @db.Decimal(14, 2)
+  hmCharge   Decimal  @db.Decimal(14, 2)
+  mrp        Boolean  @default(false)
+  discount   Decimal  @db.Decimal(14, 2)
+  taxable    Decimal  @db.Decimal(14, 2)
+  gstRate    Decimal  @db.Decimal(5, 2)
+  gst        Decimal  @db.Decimal(14, 2)
+  total      Decimal  @db.Decimal(14, 2)
+  sortOrder  Int      @default(0)
+  @@index([saleId])
+  @@index([pieceId])
+}
+
+model SalePayment {
+  id        String   @id @default(cuid())
+  saleId    String
+  sale      Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  methodId  String?
+  type      String   // CASH | CARD | UPI | BANK | CHEQUE | CREDIT
+  label     String
+  accountId String?
+  amount    Decimal  @db.Decimal(14, 2)
+  reference String?
+  createdAt DateTime @default(now())
+  @@index([saleId])
 }
