@@ -59,6 +59,8 @@ const NAV = [
         { id: `pm-${kind}`, label, path: `/masters/items/${kind}`, icon: PRODUCT_ICONS[kind] || Layers, roles: ['ADMIN'] }
       )),
       // Stones & Materials
+      { id: 'sm-stones', label: 'Stone Master', path: '/masters/stones', icon: Gem, roles: ['ADMIN'] },
+      { id: 'sm-stone-attributes', label: 'Stone Attributes', path: '/masters/stone-attributes', icon: Layers, roles: ['ADMIN'] },
       { id: 'sm-purities', label: 'Purity Master', path: '/masters/items/purities', icon: Gem, roles: ['ADMIN'] },
       { id: 'suppliers', label: 'Supplier Master', path: '/masters/items/suppliers', icon: Truck, roles: ['ADMIN'] },
       { id: 'lead-source',         label: 'Lead Source',         path: '/masters/lead-sources',        icon: Settings2 },

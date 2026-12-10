@@ -25,6 +25,7 @@ import { SkuEnquiryPage, SkuPriceCheckPage, SkuActivityPage, SkuGenerationPage, 
 import { HallmarkIssuePage, HallmarkReceiptPage, HallmarkRegisterPage } from '../pages/inventory/HallmarkPages.jsx';
 import { RepairInwardPage, RepairTrackingPage, RepairOutwardPage, RepairRegisterPage } from '../pages/inventory/RepairPages.jsx';
 import SkuDesignCodePage from '../pages/masters/SkuDesignCodePage.jsx';
+import { StoneMasterPage, StoneAttributesPage } from '../pages/masters/StonePages.jsx';
 import CatalogPage from '../pages/catalog/CatalogPage.jsx';
 import CapitalJournalPage, { JournalVoucherPage } from '../pages/finance/CapitalJournalPage.jsx';
 import { ContraPage, PaymentPage, ReceiptPage, PettyCashPage } from '../pages/finance/TransferPages.jsx';
@@ -224,6 +225,8 @@ export default function AppRoutes() {
           <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><SkuDesignCodePage /></RoleGuard>} />
           <Route path="/masters/items/models"       element={<RoleGuard roles={['ADMIN']}><ModelCatalogPage /></RoleGuard>} />
           <Route path="/masters/items/products"     element={<RoleGuard roles={['ADMIN']}><ProductCatalogPage /></RoleGuard>} />
+          <Route path="/masters/stones" element={<RoleGuard roles={['ADMIN']}><StoneMasterPage /></RoleGuard>} />
+          <Route path="/masters/stone-attributes" element={<RoleGuard roles={['ADMIN']}><StoneAttributesPage /></RoleGuard>} />
           <Route path="/masters/items/:kind"          element={<RoleGuard roles={['ADMIN']}><ProductMasterPage /></RoleGuard>} />
         </Route>
       </Route>

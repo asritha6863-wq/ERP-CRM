@@ -2021,3 +2021,50 @@ model RepairJobLine {
   sortOrder   Int       @default(0)
   @@index([jobId])
 }
+
+// ── Master → Stones & Materials ──────────────────────────
+// Option lists for stone grading, one row per value: kind = TYPE | SHAPE | COLOR | CLARITY | CARAT | CUT | POLISH | SYMMETRY |
+// FLUORESCENCE | TABLE | DEPTH | GIRDLE | CULET | SIEVE_SIZE | COLOR_SHADE | MILKY | LUSTER | SYMBOL
+model StoneAttribute {
+  id        String   @id @default(cuid())
+  kind      String
+  name      String
+  createdAt DateTime @default(now())
+  @@unique([kind, name])
+  @@index([kind])
+}
+
+model Stone {
+  id             String   @id @default(cuid())
+  name           String
+  typeId         String   // StoneAttribute (TYPE)
+  branchId       String?  // null = global (all branches)
+  defaultRate    Decimal  @db.Decimal(14, 2)
+  caratFrom      Decimal? @db.Decimal(10, 3)
+  caratTo        Decimal? @db.Decimal(10, 3)
+  description    String?
+  sieveSizeId    String?
+  cutId          String?
+  shapeId        String?
+  colorId        String?
+  colorShadeId   String?
+  clarityId      String?
+  caratId        String?
+  polishId       String?
+  symmetryId     String?
+  fluorescenceId String?
+  tableId        String?
+  depthId        String?
+  milkyId        String?
+  lusterId       String?
+  girdleId       String?
+  culetId        String?
+  symbolId       String?
+  isActive       Boolean  @default(true)
+  createdById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  @@index([name])
+  @@index([typeId])
+  @@index([branchId])
+}

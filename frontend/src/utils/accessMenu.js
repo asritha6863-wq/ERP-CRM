@@ -96,6 +96,8 @@ export const ACCESS_MODULES = [
   { id: 'master', label: 'Master', sections: [
     { id: 'grp-products-items', label: 'Products & Items', children: PRODUCT_ITEMS.map(([kind, label]) => ({ id: `pm-${kind}`, label, path: `/masters/items/${kind}` })) },
     { id: 'grp-stones', label: 'Stones, Suppliers & Labels', children: [
+      { id: 'sm-stones', label: 'Stone Master', path: '/masters/stones' },
+      { id: 'sm-stone-attributes', label: 'Stone Attributes', path: '/masters/stone-attributes' },
       { id: 'sm-purities', label: 'Purity Master', path: '/masters/items/purities' },
       { id: 'suppliers', label: 'Supplier Master', path: '/masters/items/suppliers' },
       { id: 'label-designs', label: 'Label Design Master', path: '/masters/items/label-designs' },
