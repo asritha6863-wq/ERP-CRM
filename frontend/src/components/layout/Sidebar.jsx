@@ -41,13 +41,14 @@ const NAV = [
   },
 
   {
-    // Lead masters, also listed under the Master module. Staff see the ones they have been granted.
+    // Lead and territory masters (only here, not in the Master module). Staff see the ones they have been granted.
     id: 'crm-masters', label: 'Masters', icon: Database, roles: ALL,
     children: [
       { id: 'stage-master',    label: 'Stage Master',       path: '/masters/stage',        icon: Settings2 },
       { id: 'area-master',     label: 'Area Master',        path: '/masters/areas',        icon: MapPin    },
       { id: 'location-master', label: 'Location Master',    path: '/masters/locations',    icon: MapPin    },
       { id: 'lead-source',     label: 'Lead Source Master', path: '/masters/lead-sources', icon: Settings2 },
+      { id: 'lead-status',     label: 'Lead Status Master', path: '/masters/lead-statuses', icon: Settings2 },
       { id: 'channel',         label: 'Channel Master',     path: '/masters/channels',     icon: Radio     },
     ],
   },
@@ -74,14 +75,8 @@ const NAV = [
       { id: 'fr-making-charges', label: 'Making Charges Agreement', path: '/masters/making-charges', icon: FileText, roles: ['ADMIN'] },
       { id: 'fr-buyback', label: 'Buy Back Policy Master', path: '/masters/buyback-policies', icon: Settings2, roles: ['ADMIN'] },
       { id: 'suppliers', label: 'Supplier Master', path: '/masters/items/suppliers', icon: Truck, roles: ['ADMIN'] },
-      { id: 'lead-source',         label: 'Lead Source',         path: '/masters/lead-sources',        icon: Settings2 },
-      { id: 'lead-status',         label: 'Lead Status',         path: '/masters/lead-statuses',       icon: Settings2 },
-      { id: 'channel',             label: 'Channel',             path: '/masters/channels',            icon: Settings2 },
-      { id: 'stage-master',        label: 'Stage',               path: '/masters/stage',               icon: Settings2 },
       { id: 'pipeline-stages',     label: 'Pipeline Stages',     path: '/masters/pipeline-stages',     icon: Settings2, roles: ['ADMIN'] },
       { id: 'lost-reasons',        label: 'Lost Reasons',        path: '/masters/lost-reasons',        icon: Settings2, roles: ['ADMIN'] },
-      { id: 'area-master',         label: 'Area',                path: '/masters/areas',               icon: MapPin    },
-      { id: 'location-master',     label: 'Location',            path: '/masters/locations',           icon: MapPin    },
       { id: 'customer-categories', label: 'Customer Categories', path: '/masters/customer-categories', icon: Settings2, roles: ['ADMIN'] },
       { id: 'contact-types',       label: 'Contact Types',       path: '/masters/contact-types',       icon: Settings2, roles: ['ADMIN'] },
       { id: 'org-organization',    label: 'Organization',        path: '/masters/organization',        icon: Settings2, roles: ['ADMIN'] },
@@ -199,7 +194,7 @@ const moduleOf = (path) => (path.startsWith('/finance') ? 'finance'
   : path === '/dashboard' ? 'home' : 'crm');
 const hasPanel = (id) => !!RAIL.find((r) => r.id === id)?.panel;
 // Master pages that also sit in the CRM menu: opened from there, the CRM menu stays open
-const CRM_MASTER_PATHS = ['/masters/stage', '/masters/areas', '/masters/locations', '/masters/lead-sources', '/masters/channels'];
+const CRM_MASTER_PATHS = ['/masters/stage', '/masters/areas', '/masters/locations', '/masters/lead-sources', '/masters/lead-statuses', '/masters/channels'];
 const isCrmMaster = (path) => CRM_MASTER_PATHS.some((p) => path === p || path.startsWith(p + '/'));
 const PANEL_CLOSED_KEY = 'navPanelClosed';
 
