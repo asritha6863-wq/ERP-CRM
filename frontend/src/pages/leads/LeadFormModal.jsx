@@ -12,6 +12,8 @@ const EMPTY = {
   phone:        '',
   altPhone:     '',
   brideGroom:   '',
+  brideName:    '',
+  groomName:    '',
   customerType: '',
   gender:       '',
   religion:     '',
@@ -77,6 +79,8 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
           phone:         initial.phone         || '',
           altPhone:      initial.altPhone      || '',
           brideGroom:    initial.brideGroom    || '',
+    brideName:     initial.brideName     || '',
+    groomName:     initial.groomName     || '',
           customerType:  initial.customerType  || '',
           gender:        initial.gender        || '',
           religion:      initial.religion      || '',
@@ -209,6 +213,8 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
         marketingChannel: form.marketingChannel || null,
         referredBy:   form.referredBy.trim() || null,
         brideGroom:   form.brideGroom   || null,
+      brideName:    ['Bride', 'Both'].includes(form.brideGroom) ? form.brideName.trim() || null : null,
+      groomName:    ['Groom', 'Both'].includes(form.brideGroom) ? form.groomName.trim() || null : null,
         gender:       form.gender       || null,
         religion:     form.religion     || null,
         customerType: form.customerType || null,
@@ -371,6 +377,17 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
                     <option>Bride</option><option>Groom</option><option>Both</option><option>Other</option>
                   </select>
                 </Field>
+
+                {['Bride', 'Both'].includes(form.brideGroom) && (
+                  <Field label="BRIDE NAME">
+                    <input value={form.brideName} onChange={setE('brideName')} maxLength={120} placeholder="Enter bride's name" className={INPUT} />
+                  </Field>
+                )}
+                {['Groom', 'Both'].includes(form.brideGroom) && (
+                  <Field label="GROOM NAME">
+                    <input value={form.groomName} onChange={setE('groomName')} maxLength={120} placeholder="Enter groom's name" className={INPUT} />
+                  </Field>
+                )}
 
                 <Field label="TYPE">
                   <select value={form.customerType} onChange={setE('customerType')} className={INPUT}>

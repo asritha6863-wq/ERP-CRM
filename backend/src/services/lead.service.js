@@ -186,7 +186,7 @@ const toText = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const CHANNELS = ['OUTDOOR', 'INSTORE'];
 
 // Optional lead detail fields, shared by create and update
-const TEXT_FIELDS = ['location', 'address', 'pincode', 'referredBy', 'brideGroom', 'gender',
+const TEXT_FIELDS = ['location', 'address', 'pincode', 'referredBy', 'brideGroom', 'brideName', 'groomName', 'gender',
                      'religion', 'customerType', 'marketingChannel'];
 const DATE_FIELDS = ['visitedDate', 'followUpDate'];
 
