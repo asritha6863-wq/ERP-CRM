@@ -3,6 +3,7 @@ import { toPaise, toMilli, paiseToString, milliToString, mulDivRound } from '../
 import { financialYear } from '../finance/finance.service.js';
 import { withNumber, todayIST } from './stock.service.js';
 import { hallmarkOutstanding } from './hallmark.service.js';
+import { agreementFor } from '../financeMasters.service.js';
 
 /**
  * Inventory → Tools: SKU enquiry, price check, activity history, generation (tagging), reversal, alteration and tag weights.
@@ -24,7 +25,7 @@ const GST_BP = 300; // 3% GST on jewellery
 const PIECE = {
   id: true, barcode: true, branchId: true, status: true, grossWeight: true, netWeight: true, stoneWeight: true, tagWeight: true, tagVerifiedAt: true, tagVerifiedById: true,
   huid: true, certificateNo: true, labId: true, hmCharge: true, stoneValue: true, cost: true, sourceBillLineId: true, createdAt: true, createdById: true, modelId: true,
-  model: { select: { id: true, name: true, designCode: true, categoryId: true, purityId: true, supplierId: true, productIds: true, mcMode: true, mcPercent: true, mcPerGram: true,
+  model: { select: { id: true, name: true, designCode: true, categoryId: true, purityId: true, supplierId: true, productIds: true, productCategoryId: true, brandId: true, collectionId: true, mcMode: true, mcPercent: true, mcPerGram: true,
     pieceRate: true, mrpRate: true, mcTouchRates: true, stones: true } },
 };
 
@@ -143,28 +144,6 @@ export async function enquiryFilters() {
 
 // ── Metal rates and SKU Price Check ──────────────────────
 
-export async function listRates() {
-  const [purities, rates] = await Promise.all([
-    prisma.productMaster.findMany({ where: { type: 'PURITY', isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
-    prisma.metalRate.findMany(),
-  ]);
-  const by = new Map(rates.map((r) => [r.purityId, r]));
-  return purities.map((p) => ({ purityId: p.id, purity: p.name, ratePerGram: by.has(p.id) ? Number(by.get(p.id).ratePerGram) : null, updatedAt: by.get(p.id)?.updatedAt || null }));
-}
-/** Body: { rates: [{ purityId, ratePerGram }] } */
-export async function saveRates(user, b) {
-  const items = Array.isArray(b?.rates) ? b.rates : [];
-  if (!items.length) bad('Enter at least one rate');
-  const ids = items.map((r) => r.purityId);
-  const found = await prisma.productMaster.count({ where: { id: { in: ids }, type: 'PURITY' } });
-  if (found !== new Set(ids).size) bad('One of the purities was not found');
-  await prisma.$transaction(items.map((r) => {
-    const rate = toPaise(r.ratePerGram, 'Rate');
-    if (rate <= 0) bad('Rates must be more than 0');
-    return prisma.metalRate.upsert({ where: { purityId: r.purityId }, create: { purityId: r.purityId, ratePerGram: paiseToString(rate), updatedById: user.id }, update: { ratePerGram: paiseToString(rate), updatedById: user.id } });
-  }));
-  return listRates();
-}
 
 /**
  * Price of a piece. Metal = net × rate of its purity; making from the model (MANUAL: % of metal + per gram + per piece,
@@ -177,12 +156,15 @@ export function priceOf(piece, ratePaise) {
   const metal = mulDivRound(ratePaise || 0, net, 1000);
   let mc = { mcPercent: m.mcPercent, mcPerGram: m.mcPerGram, pieceRate: m.pieceRate };
   if (m.mcMode === 'TOUCH_WISE' && Array.isArray(m.mcTouchRates)) mc = m.mcTouchRates.find((r) => r.purityId === m.purityId) || mc;
+  // A making charge agreement (Master → Finance & Rates) replaces the model's making charge
+  const ag = piece.agreement;
+  if (ag) mc = { mcPercent: ag.mcType === 'PERCENT' ? Number(ag.mcValue) : 0, mcPerGram: ag.mcType === 'PER_GRAM' ? Number(ag.mcValue) : 0, pieceRate: ag.mcType === 'FIXED' ? Number(ag.mcValue) : 0 };
   const making = mulDivRound(metal, Math.round(Number(mc.mcPercent || 0) * 100), 10000) + mulDivRound(P(mc.mcPerGram), net, 1000) + P(mc.pieceRate);
   const stones = Array.isArray(m.stones) ? m.stones : [];
   const stone = piece.stoneValue !== null && piece.stoneValue !== undefined ? P(piece.stoneValue)
     : stones.reduce((s, x) => s + mulDivRound(P(x.ratePerCt), mg(x.weight), 1000), 0);
   const hm = P(piece.hmCharge);
-  const makingSpec = m.mcMode === 'TOUCH_WISE' ? 'Touch-wise' : [mc.mcPercent ? `${mc.mcPercent}%` : null, mc.mcPerGram ? `₹${mc.mcPerGram}/g` : null, mc.pieceRate ? `₹${mc.pieceRate}/pc` : null].filter(Boolean).join(' + ') || 'None';
+  const makingSpec = ag ? `Agreement: ${ag.mcType === 'PERCENT' ? `${Number(ag.mcValue)}%` : ag.mcType === 'PER_GRAM' ? `₹${Number(ag.mcValue)}/g` : `₹${Number(ag.mcValue)}/pc`}` : m.mcMode === 'TOUCH_WISE' ? 'Touch-wise' : [mc.mcPercent ? `${mc.mcPercent}%` : null, mc.mcPerGram ? `₹${mc.mcPerGram}/g` : null, mc.pieceRate ? `₹${mc.pieceRate}/pc` : null].filter(Boolean).join(' + ') || 'None';
   if (m.mrpRate) {
     const mrp = P(m.mrpRate);
     const taxable = mulDivRound(mrp, 10000, 10000 + GST_BP);
@@ -195,9 +177,11 @@ export function priceOf(piece, ratePaise) {
 
 export async function priceCheck(barcode) {
   const p = await pieceByBarcode(barcode);
-  const rate = p.model?.purityId ? await prisma.metalRate.findUnique({ where: { purityId: p.model.purityId } }) : null;
+  // Today's rate for the piece's branch and purity (Master → Finance & Rates → Metal Rates)
+  const rate = p.model?.purityId && p.branchId ? await prisma.metalRate.findFirst({ where: { purityId: p.model.purityId, branchId: p.branchId } }) : null;
   const ratePaise = rate ? Math.round(Number(rate.ratePerGram) * 100) : 0;
-  const pr = priceOf(p, ratePaise);
+  const agreement = await agreementFor(prisma, { branchId: p.branchId, purityId: p.model?.purityId, grossMg: mg(p.grossWeight), model: p.model });
+  const pr = priceOf({ ...p, agreement }, ratePaise);
   const [out] = await piecesOut([p]);
   return { ...out, ratePerGram: R(ratePaise), rateMissing: !rate && !pr.mrp, makingSpec: pr.makingSpec, mrp: pr.mrp,
     metalValue: R(pr.metal), making: R(pr.making), stone: R(pr.stone), hm: R(pr.hm), taxable: R(pr.taxable), gst: R(pr.gst), total: R(pr.total) };

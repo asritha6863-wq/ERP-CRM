@@ -1,10 +1,11 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Search, ChevronRight, Target, MapPin, Contact, Building2, Settings, Package, Database, Gem } from 'lucide-react';
+import { Search, ChevronRight, Target, MapPin, Contact, Building2, Settings, Package, Database, Gem, DollarSign } from 'lucide-react';
 
 // Which master belongs in which group. Items not listed here fall into "Other".
 const GROUPS = [
   { id: 'products',     label: 'Products & Items',     icon: Package,   match: (id) => id.startsWith('pm-') },
   { id: 'materials',    label: 'Stones & Materials',   icon: Gem,       match: (id) => id.startsWith('sm-') },
+  { id: 'finance-rates', label: 'Finance & Rates',      icon: DollarSign, match: (id) => id.startsWith('fr-') },
   { id: 'leads',        label: 'Leads & Pipeline',     icon: Target,    ids: ['lead-source', 'lead-status', 'channel', 'stage-master', 'pipeline-stages', 'lost-reasons'] },
   { id: 'territory',    label: 'Territory',            icon: MapPin,    ids: ['area-master', 'location-master'] },
   { id: 'customers',    label: 'Customers',            icon: Contact,   ids: ['customer-categories', 'contact-types'] },

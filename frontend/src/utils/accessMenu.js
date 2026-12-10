@@ -102,6 +102,16 @@ export const ACCESS_MODULES = [
       { id: 'suppliers', label: 'Supplier Master', path: '/masters/items/suppliers' },
       { id: 'label-designs', label: 'Label Design Master', path: '/masters/items/label-designs' },
     ] },
+    { id: 'grp-finance-rates', label: 'Finance & Rates', children: [
+      { id: 'fr-metal-rates', label: 'Metal Rates', path: '/masters/metal-rates' },
+      { id: 'fr-banks', label: 'Bank Master', path: '/masters/banks' },
+      { id: 'fr-payment-methods', label: 'Payment Method Master', path: '/masters/payment-methods' },
+      { id: 'fr-tds', label: 'TDS Master', path: '/masters/tds' },
+      { id: 'fr-advance-plans', label: 'Advance Plan Master', path: '/masters/advance-plans' },
+      { id: 'fr-other-charges', label: 'Other Charges Master', path: '/masters/other-charges' },
+      { id: 'fr-making-charges', label: 'Making Charges Agreement', path: '/masters/making-charges' },
+      { id: 'fr-buyback', label: 'Buy Back Policy Master', path: '/masters/buyback-policies' },
+    ] },
     { id: 'grp-organisation', label: 'Organisation & Setup', children: [
       { id: 'companies', label: 'Companies', path: '/masters/companies' },
       { id: 'branches', label: 'Branches', path: '/masters/branches' },

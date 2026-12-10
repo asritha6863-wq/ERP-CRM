@@ -41,7 +41,7 @@ router.get('/meta', allowModule('fin-', 'inv-'), (req, res) => res.json({
   tdsSections: Object.entries(fin.TDS_SECTIONS).map(([value, t]) => ({ value, ...t })),
   groups: Object.entries(fin.GROUP_LABELS).map(([value, label]) => ({ value, label })),
 }));
-router.get('/accounts',        allowModule('fin-', 'inv-'), asyncHandler(async (req, res) => res.json(await fin.listAccounts(req.query))));
+router.get('/accounts',        allowModule('fin-', 'inv-', 'fr-'), asyncHandler(async (req, res) => res.json(await fin.listAccounts(req.query))));
 const COA = allow(FIN('master', 'chart-of-accounts'));
 router.post('/accounts',       COA, asyncHandler(async (req, res) => res.status(201).json(await fin.createAccount(req.body))));
 router.put('/accounts/:id',    COA, asyncHandler(async (req, res) => res.json(await fin.updateAccount(req.params.id, req.body))));

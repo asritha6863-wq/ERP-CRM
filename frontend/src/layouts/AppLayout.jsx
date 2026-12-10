@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar.jsx';
 import Topbar from '../components/layout/Topbar.jsx';
 import TabBar from '../components/layout/TabBar.jsx';
+import RatesTicker from '../components/layout/RatesTicker.jsx';
 
 export default function AppLayout() {
   // Phones and tablets: the sidebar is a slide-in drawer opened from the top bar
@@ -30,6 +31,7 @@ export default function AppLayout() {
         <main className="app-main flex-1 min-h-0 overflow-y-auto print:overflow-visible page-enter">
           <Outlet />
         </main>
+        <RatesTicker />
       </div>
     </div>
   );

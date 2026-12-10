@@ -26,6 +26,7 @@ import { HallmarkIssuePage, HallmarkReceiptPage, HallmarkRegisterPage } from '..
 import { RepairInwardPage, RepairTrackingPage, RepairOutwardPage, RepairRegisterPage } from '../pages/inventory/RepairPages.jsx';
 import SkuDesignCodePage from '../pages/masters/SkuDesignCodePage.jsx';
 import { StoneMasterPage, StoneAttributesPage } from '../pages/masters/StonePages.jsx';
+import { MetalRatesPage, BankMasterPage, PaymentMethodPage, TdsMasterPage, AdvancePlanPage, OtherChargesPage, MakingChargesPage, BuyBackPage } from '../pages/masters/FinanceRatePages.jsx';
 import CatalogPage from '../pages/catalog/CatalogPage.jsx';
 import CapitalJournalPage, { JournalVoucherPage } from '../pages/finance/CapitalJournalPage.jsx';
 import { ContraPage, PaymentPage, ReceiptPage, PettyCashPage } from '../pages/finance/TransferPages.jsx';
@@ -225,6 +226,14 @@ export default function AppRoutes() {
           <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><SkuDesignCodePage /></RoleGuard>} />
           <Route path="/masters/items/models"       element={<RoleGuard roles={['ADMIN']}><ModelCatalogPage /></RoleGuard>} />
           <Route path="/masters/items/products"     element={<RoleGuard roles={['ADMIN']}><ProductCatalogPage /></RoleGuard>} />
+          <Route path="/masters/metal-rates" element={<RoleGuard roles={['ADMIN']}><MetalRatesPage /></RoleGuard>} />
+          <Route path="/masters/banks" element={<RoleGuard roles={['ADMIN']}><BankMasterPage /></RoleGuard>} />
+          <Route path="/masters/payment-methods" element={<RoleGuard roles={['ADMIN']}><PaymentMethodPage /></RoleGuard>} />
+          <Route path="/masters/tds" element={<RoleGuard roles={['ADMIN']}><TdsMasterPage /></RoleGuard>} />
+          <Route path="/masters/advance-plans" element={<RoleGuard roles={['ADMIN']}><AdvancePlanPage /></RoleGuard>} />
+          <Route path="/masters/other-charges" element={<RoleGuard roles={['ADMIN']}><OtherChargesPage /></RoleGuard>} />
+          <Route path="/masters/making-charges" element={<RoleGuard roles={['ADMIN']}><MakingChargesPage /></RoleGuard>} />
+          <Route path="/masters/buyback-policies" element={<RoleGuard roles={['ADMIN']}><BuyBackPage /></RoleGuard>} />
           <Route path="/masters/stones" element={<RoleGuard roles={['ADMIN']}><StoneMasterPage /></RoleGuard>} />
           <Route path="/masters/stone-attributes" element={<RoleGuard roles={['ADMIN']}><StoneAttributesPage /></RoleGuard>} />
           <Route path="/masters/items/:kind"          element={<RoleGuard roles={['ADMIN']}><ProductMasterPage /></RoleGuard>} />

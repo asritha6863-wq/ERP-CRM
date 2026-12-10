@@ -179,14 +179,13 @@ export function SkuPriceCheckPage() {
   const [items, setItems] = useState([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
-  const [rates, setRates] = useState(false);
   const scan = async (code) => {
     if (items.some((i) => i.barcode === code)) return setMsg({ tone: 'amber', text: `${code} is already in the list.` });
     setBusy(true); setMsg(null);
     try {
       const { data } = await api.get(`/inventory/sku/price/${encodeURIComponent(code)}`);
       setItems((l) => [data, ...l]);
-      if (data.rateMissing) setMsg({ tone: 'amber', text: `No rate saved for ${data.purity || 'this purity'}. Set today's rates to price the metal.` });
+      if (data.rateMissing) setMsg({ tone: 'amber', text: `No rate for ${data.purity || 'this purity'} at ${data.branch}. Set it in Master → Finance & Rates → Metal Rates.` });
     } catch (e) { setMsg({ tone: 'red', text: errText(e, 'Lookup failed') }); } finally { setBusy(false); }
   };
   const refresh = async () => {
@@ -198,7 +197,7 @@ export function SkuPriceCheckPage() {
     <div className="p-4 sm:p-6 space-y-4">
       <PageHead icon={Calculator} title="SKU Price Check" badge="Read-only" subtitle="Scan SKU barcodes with a gun or camera for real-time pricing and making charge breakdown" onRefresh={refresh}>
         <StatBox label="Scanned Items" value={items.length} icon={ScanLine} />
-        <HeadBtn icon={Settings2} onClick={() => setRates(true)}>Today's Rates</HeadBtn>
+        <a href="/masters/metal-rates" className="flex items-center gap-1.5 h-10 px-4 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-700 hover:text-gray-900"><Settings2 className="w-4 h-4" /> Metal Rates</a>
       </PageHead>
       <Card title="Scan SKU QR Code / Barcode Number" icon={ScanLine} right={<span className="rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-mono text-gray-500">Items scanned: {items.length}</span>}>
         <ScanBox onScan={scan} busy={busy} button="Add SKU" placeholder="Scan QR with gun / camera or type barcode…" />
@@ -236,44 +235,6 @@ export function SkuPriceCheckPage() {
             <td className="px-3 py-2.5 text-right font-mono text-emerald-700">{inr(sum('total'))}</td><td />
           </tr></tfoot>}
         </table>
-      </div>
-      {rates && <RatesDialog onClose={() => setRates(false)} onSaved={() => { setRates(false); refresh(); }} />}
-    </div>
-  );
-}
-
-function RatesDialog({ onClose, onSaved }) {
-  const [rows, setRows] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  useEffect(() => { api.get('/inventory/sku/rates').then((r) => setRows(r.data.map((x) => ({ ...x, value: x.ratePerGram ?? '' })))).catch((e) => setError(errText(e, 'Could not load rates'))); }, []);
-  const save = async () => {
-    setBusy(true); setError('');
-    try { await api.put('/inventory/sku/rates', { rates: rows.filter((r) => r.value !== '').map((r) => ({ purityId: r.purityId, ratePerGram: r.value })) }); onSaved(); }
-    catch (e) { setError(errText(e, 'Could not save rates')); setBusy(false); }
-  };
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md" role="dialog" aria-modal="true" aria-label="Today's rates">
-        <div className="flex items-center justify-between px-5 pt-5 pb-2"><h2 className="text-lg font-bold">Today's Metal Rates</h2><button onClick={onClose} aria-label="Close"><X className="w-5 h-5 text-gray-500" /></button></div>
-        <p className="px-5 text-xs text-gray-500">Rate per gram for each purity (from Purity Master). Price Check uses these for the metal value.</p>
-        <div className="max-h-[50vh] overflow-y-auto px-5 py-3 space-y-2">
-          {!rows && !error && <p className="text-sm text-gray-400">Loading…</p>}
-          {rows && !rows.length && <p className="text-sm text-gray-500">Add purities in Master → Purity Master first.</p>}
-          {rows?.map((r) => (
-            <label key={r.purityId} className="flex items-center gap-3">
-              <span className="w-28 text-sm font-semibold text-gray-800">{r.purity}</span>
-              <span className="relative flex-1"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">₹</span>
-                <input value={r.value} onChange={(e) => setRows((l) => l.map((x) => (x.purityId === r.purityId ? { ...x, value: e.target.value } : x)))} inputMode="decimal" placeholder="per gram" className={`${IN} pl-7 font-mono`} aria-label={`${r.purity} rate`} /></span>
-              <span className="w-24 text-[10px] text-gray-400">{r.updatedAt ? new Date(r.updatedAt).toLocaleDateString('en-GB') : 'not set'}</span>
-            </label>
-          ))}
-          {error && <Alert>{error}</Alert>}
-        </div>
-        <div className="flex justify-end gap-2 px-5 py-3 border-t border-gray-100">
-          <button onClick={onClose} className="px-4 h-9 rounded-lg text-sm text-gray-600 hover:bg-gray-100">Cancel</button>
-          <button onClick={save} disabled={busy || !rows?.length} className="px-5 h-9 rounded-lg bg-gray-900 hover:bg-brand-600 text-white text-sm font-semibold disabled:opacity-50">{busy ? 'Saving…' : 'Save Rates'}</button>
-        </div>
       </div>
     </div>
   );

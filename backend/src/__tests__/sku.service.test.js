@@ -46,7 +46,7 @@ const { db, T } = vi.hoisted(() => {
     },
   });
   const db = {};
-  for (const t of ['stockPiece', 'designModel', 'product', 'productMaster', 'purchaseBill', 'purchaseBillLine', 'looseStockMovement', 'metalMovement', 'stockActivity', 'stockReversal', 'metalRate', 'branch', 'user', 'stockTransferLine', 'approvalMemoLine', 'hallmarkIssue', 'hallmarkIssueLine']) db[t] = table(t);
+  for (const t of ['stockPiece', 'designModel', 'product', 'productMaster', 'purchaseBill', 'purchaseBillLine', 'looseStockMovement', 'metalMovement', 'stockActivity', 'stockReversal', 'metalRate', 'branch', 'user', 'stockTransferLine', 'approvalMemoLine', 'hallmarkIssue', 'hallmarkIssueLine', 'makingChargeAgreement']) db[t] = table(t);
   db.$queryRaw = async () => [{ locked: 1 }];
   db.$transaction = async (fn) => {
     if (Array.isArray(fn)) return Promise.all(fn);
@@ -109,10 +109,11 @@ describe('price check', () => {
     const r = sku.priceOf({ netWeight: 1, model: { ...T.designModel[0], mrpRate: 1030 } }, 700000);
     expect(r).toMatchObject({ mrp: true, total: 103000, taxable: 100000, gst: 3000 });
   });
-  it('uses the saved rate of the purity', async () => {
-    await sku.saveRates(user, { rates: [{ purityId: 'p22', ratePerGram: '7000' }] });
+  it('uses the rate of the piece\'s branch and purity, and a matching making charge agreement', async () => {
+    T.metalRate.push({ id: 'mr1', branchId: 'b1', purityId: 'p22', ratePerGram: '7000.00' }, { id: 'mr2', branchId: 'b2', purityId: 'p22', ratePerGram: '9999.00' });
+    T.makingChargeAgreement.push({ id: 'ag1', purityId: 'p22', isActive: true, wtFrom: '4.000', wtTo: '5.000', mcType: 'PER_GRAM', mcValue: '500.000', branchId: null, categoryId: 'cat' });
     await gen([{ modelId: 'm1', barcode: 'R00001', grossWt: '4.5' }]);
-    expect(await sku.priceCheck('r00001')).toMatchObject({ ratePerGram: 7000, metalValue: 31500, rateMissing: false });
+    expect(await sku.priceCheck('r00001')).toMatchObject({ ratePerGram: 7000, metalValue: 31500, rateMissing: false, making: 2250, makingSpec: 'Agreement: ₹500/g' });
   });
 });
 

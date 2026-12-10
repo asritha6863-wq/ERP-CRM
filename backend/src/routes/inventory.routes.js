@@ -135,8 +135,6 @@ router.delete('/supplier-groups/:id', GROUPS, asyncHandler(async (req, res) => r
 const T = (page) => allow(I(page));
 router.get('/sku/enquiry',          T('sku-enquiry'), asyncHandler(async (req, res) => res.json(await sku.enquiry(req.query))));
 router.get('/sku/enquiry/filters',  allow(I('sku-enquiry'), I('sku-generation'), I('tag-weight-settings')), asyncHandler(async (req, res) => res.json(await sku.enquiryFilters())));
-router.get('/sku/rates',            T('sku-price-check'), asyncHandler(async (req, res) => res.json(await sku.listRates())));
-router.put('/sku/rates',            T('sku-price-check'), asyncHandler(async (req, res) => res.json(await sku.saveRates(req.user, req.body))));
 router.get('/sku/price/:barcode',   T('sku-price-check'), asyncHandler(async (req, res) => res.json(await sku.priceCheck(req.params.barcode))));
 router.get('/sku/activity',         T('sku-activity'), asyncHandler(async (req, res) => res.json(await sku.activity(req.query))));
 router.get('/sku/taggable-bills',   T('sku-generation'), asyncHandler(async (req, res) => res.json(await sku.taggableBills(req.query))));
