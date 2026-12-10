@@ -13,23 +13,23 @@ import { CustomerPicker, CustomerWizard, Tag, STATUS_TONE, STATUS_LABEL, printBi
 
 const today = () => new Date().toLocaleDateString('en-CA');
 
-function useBranches() {
+export function useBranches() {
   const rows = useList('/masters/branches', { limit: 100 });
   return rows;
 }
-function useGo() {
+export function useGo() {
   const navigate = useNavigate();
   const { openTab } = useTabs();
   return (id, label, path) => { openTab({ id, label, path: path.split('?')[0] }); navigate(path); };
 }
-const Stat = ({ icon: Icon, label, value, tone = 'bg-gray-50 text-gray-500' }) => (
+export const Stat = ({ icon: Icon, label, value, tone = 'bg-gray-50 text-gray-500' }) => (
   <div className="flex items-center gap-2.5 h-12 px-3 rounded-xl border border-gray-200 bg-white"><span className={`w-8 h-8 rounded-lg flex items-center justify-center ${tone}`}><Icon className="w-4 h-4" /></span>
     <span><span className="block text-[9px] font-bold uppercase tracking-wider text-gray-400">{label}</span><span className="block text-sm font-bold font-mono text-gray-900">{value}</span></span></div>
 );
 
 // ── Bill detail ──────────────────────────────────────────
 
-function BillView({ id, onClose }) {
+export function BillView({ id, onClose }) {
   const [s, setS] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => { api.get(`/sales/bills/${id}`).then((r) => setS(r.data)).catch((e) => setError(errText(e, 'Could not open the bill'))); }, [id]);

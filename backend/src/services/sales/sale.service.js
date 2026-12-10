@@ -68,13 +68,7 @@ async function buyerFor(db, b) {
  * Discount is taken off the making charge and stone value only; staff are capped by the Discount / Stone Discount masters (admins are not).
  */
 export async function priceLines(db, user, branchId, inputs) {
-  if (!Array.isArray(inputs) || !inputs.length) bad('Add at least one item');
-  if (inputs.length > 200) bad('At most 200 items on one bill');
-  const codes = inputs.map((l) => String(l.barcode || '').trim().toUpperCase());
-  const dup = codes.find((c, i) => codes.indexOf(c) !== i);
-  if (dup) bad(`${dup} is on the bill twice`);
-  const pieces = await db.stockPiece.findMany({ where: { barcode: { in: codes } }, select: PIECE });
-  const byCode = new Map(pieces.map((p) => [p.barcode, p]));
+  const pieces = await stockPieces(db, branchId, inputs);
   const productIds = [...new Set(pieces.map((p) => p.model?.productIds?.[0]).filter(Boolean))];
   const masterIds = [...new Set(pieces.map((p) => p.model?.purityId).filter(Boolean))];
   const [products, masters, rates] = await Promise.all([
@@ -90,12 +84,8 @@ export async function priceLines(db, user, branchId, inputs) {
 
   const lines = [];
   for (const [i, input] of inputs.entries()) {
-    const code = codes[i];
-    const p = byCode.get(code);
-    if (!p) bad(`Barcode ${code} not found`);
-    if (p.branchId !== branchId) bad(`${code} is not in this branch's stock`);
-    if (p.status !== 'IN_STOCK') bad(`${code} is ${p.status.replace(/_/g, ' ').toLowerCase()}, not in stock`);
-    // An open bill elsewhere already holds this piece (pushed bills hold RESERVED pieces, so this catches other estimates)
+    const p = pieces[i];
+    const code = p.barcode;
     const m = p.model || {};
     const ratePaise = rate.get(m.purityId) || 0;
     if (!ratePaise && !m.mrpRate) bad(`No ${purity.get(m.purityId) || 'metal'} rate is set for this branch. Set it in Master → Finance & Rates → Metal Rates.`);
@@ -123,11 +113,65 @@ export async function priceLines(db, user, branchId, inputs) {
       pieceId: p.id, barcode: p.barcode, modelId: p.modelId, categoryId: m.categoryId || null, purityId: m.purityId || null,
       name: product?.name || m.name || p.barcode, hsn: product?.hsnCode || '7113', purity: purity.get(m.purityId) || null, designCode: m.designCode || null,
       grossMg: mg(p.grossWeight), netMg: mg(p.netWeight ?? p.grossWeight), stoneMg: mg(p.stoneWeight), rate: ratePaise, priceSpec: pr.makingSpec,
-      metal: pr.metal, making: pr.making, stone: pr.stone, hm: pr.hm, mrp: pr.mrp, discount: disc, maxDiscount: limit, taxable, gst, total,
+      metal: pr.metal, making: pr.making, stone: pr.stone, hm: pr.hm, mrp: pr.mrp, discount: disc, maxDiscount: limit, taxable, gst, total, gstBp: GST_BP,
     });
   }
   // A piece may sit on several estimates; the first one pushed to the cash counter reserves it
   return lines;
+}
+
+export const GST_RATES = [0, 0.25, 3, 5, 12, 18, 28];
+/** Shared checks for a barcode on a bill: it exists, is in this branch and is in stock */
+async function stockPieces(db, branchId, inputs) {
+  if (!Array.isArray(inputs) || !inputs.length) bad('Add at least one item');
+  if (inputs.length > 200) bad('At most 200 items on one bill');
+  const codes = inputs.map((l) => String(l.barcode || '').trim().toUpperCase());
+  const dup = codes.find((c, i) => codes.indexOf(c) !== i);
+  if (dup) bad(`${dup} is on the bill twice`);
+  const pieces = await db.stockPiece.findMany({ where: { barcode: { in: codes } }, select: PIECE });
+  const byCode = new Map(pieces.map((p) => [p.barcode, p]));
+  return codes.map((code) => {
+    const p = byCode.get(code);
+    if (!p) bad(`Barcode ${code} not found`);
+    if (p.branchId !== branchId) bad(`${code} is not in this branch's stock`);
+    if (p.status !== 'IN_STOCK') bad(`${code} is ${p.status.replace(/_/g, ' ').toLowerCase()}, not in stock`);
+    return p;
+  });
+}
+
+/**
+ * Wholesale pricing by touch. opts: { rate (rupees per gram of the reference purity), refPurity (default 99.5), gstRate (%) }.
+ * inputs: [{ barcode, touch (%) }]. Metal = net × touch ÷ reference purity × rate; stone and hallmark as on the piece; no making charge.
+ */
+export async function wholesaleLines(db, branchId, inputs, opts = {}) {
+  const rate = toPaise(opts.rate, 'Gold rate');
+  if (rate <= 0) bad('Enter the gold rate');
+  const ref = Number(opts.refPurity ?? 99.5);
+  if (!Number.isFinite(ref) || ref <= 0 || ref > 100) bad('Reference purity must be between 0 and 100');
+  const gstRate = Number(opts.gstRate ?? 3);
+  if (!GST_RATES.includes(gstRate)) bad(`GST % must be one of ${GST_RATES.join(', ')}`);
+  const gstBp = Math.round(gstRate * 100), refM = Math.round(ref * 1000);
+  const pieces = await stockPieces(db, branchId, inputs);
+  const productIds = [...new Set(pieces.map((p) => p.model?.productIds?.[0]).filter(Boolean))];
+  const products = productIds.length ? await db.product.findMany({ where: { id: { in: productIds } }, select: { id: true, name: true, hsnCode: true } }) : [];
+  const prod = new Map(products.map((p) => [p.id, p]));
+  return pieces.map((p, i) => {
+    const t = Number(inputs[i].touch);
+    if (inputs[i].touch === '' || inputs[i].touch === null || inputs[i].touch === undefined || !Number.isFinite(t) || t <= 0 || t > 200) bad(`Enter the touch % for ${p.barcode} (more than 0, up to 200)`);
+    const touchM = Math.round(t * 1000);
+    const m = p.model || {};
+    const net = mg(p.netWeight ?? p.grossWeight);
+    const metal = mulDivRound(rate, net * touchM, 1000 * refM);
+    const pr = priceOf({ ...p, agreement: null }, 0); // stone and hallmark only
+    const taxable = metal + pr.stone + pr.hm;
+    const gst = mulDivRound(taxable, gstBp, 10000);
+    const product = prod.get(m.productIds?.[0]);
+    return {
+      pieceId: p.id, barcode: p.barcode, modelId: p.modelId, categoryId: m.categoryId || null, purityId: m.purityId || null, name: product?.name || m.name || p.barcode, hsn: product?.hsnCode || '7113',
+      purity: null, designCode: m.designCode || null, grossMg: mg(p.grossWeight), netMg: net, stoneMg: mg(p.stoneWeight), rate, priceSpec: `Touch ${t}% @ ${ref}`, touch: t,
+      metal, making: 0, stone: pr.stone, hm: pr.hm, mrp: false, discount: 0, maxDiscount: 0, taxable, gst, total: taxable + gst, gstBp,
+    };
+  });
 }
 
 /** Bill totals; GST split by place of supply against the branch's state */
@@ -145,8 +189,13 @@ async function prepare(db, user, b) {
   if (b.kind && !KINDS.includes(b.kind)) bad('Unknown bill type');
   const branch = await branchFor(db, b.branchId);
   const buyer = await buyerFor(db, b);
+  // B2B and wholesale bills go on a saved party's account; B2B needs the party's GSTIN
+  if (b.kind === 'B2B' || b.kind === 'WHOLESALE') {
+    if (!buyer.customerId) bad(b.kind === 'B2B' ? 'Choose the B2B party' : 'Choose the party account');
+    if (b.kind === 'B2B' && !buyer.customerGstin) bad(`${buyer.customerName} has no GSTIN. Add it in the Customer Directory or use Retail POS.`);
+  }
   const placeOfSupply = buyer.customerGstin ? buyer.customerGstin.slice(0, 2) : branch.gst.stateCode;
-  const lines = await priceLines(db, user, branch.id, b.lines);
+  const lines = b.kind === 'WHOLESALE' ? await wholesaleLines(db, branch.id, b.lines, { rate: b.rate, refPurity: b.refPurity, gstRate: b.gstRate }) : await priceLines(db, user, branch.id, b.lines);
   const t = totals(lines, placeOfSupply === branch.gst.stateCode);
   if (b.salesmanId && !(await db.user.findFirst({ where: { id: b.salesmanId, isActive: true }, select: { id: true } }))) bad('Salesman not found');
   const deliveryMode = b.deliveryMode || 'COUNTER';
@@ -171,12 +220,12 @@ const saleData = (x, b) => ({
 const lineData = (l, i) => ({
   pieceId: l.pieceId, barcode: l.barcode, modelId: l.modelId, categoryId: l.categoryId, purityId: l.purityId, name: l.name, hsn: l.hsn, qty: 1,
   grossWt: weight(l.grossMg), netWt: weight(l.netMg), stoneWt: weight(l.stoneMg), rate: money(l.rate), priceSpec: l.priceSpec, metalValue: money(l.metal), making: money(l.making),
-  stoneValue: money(l.stone), hmCharge: money(l.hm), mrp: l.mrp, discount: money(l.discount), taxable: money(l.taxable), gstRate: '3.00', gst: money(l.gst), total: money(l.total), sortOrder: i,
+  stoneValue: money(l.stone), hmCharge: money(l.hm), mrp: l.mrp, discount: money(l.discount), taxable: money(l.taxable), gstRate: (l.gstBp / 100).toFixed(2), gst: money(l.gst), total: money(l.total), sortOrder: i,
 });
 
 /** Saves a new estimate, or changes one still in the estimates queue. Prices are worked out again with today's rates. */
 export async function saveEstimate(user, b, id) {
-  b = b || {};
+  b = { ...(b || {}), kind: 'RETAIL' }; // B2B and wholesale bills are invoiced directly (invoice())
   const today = new Date(`${todayIST()}T00:00:00.000Z`);
   const fy = financialYear(today);
   if (id) {
@@ -195,7 +244,7 @@ export async function saveEstimate(user, b, id) {
   const x = await prepare(prisma, user, b);
   const prefix = `EST/${x.branch.code || 'BR'}`;
   const s = await withNumber('sale', 'estimateNo', prefix, fy, (tx, no) => tx.sale.create({
-    data: { ...saleData(x, b), kind: b.kind || 'RETAIL', status: 'ESTIMATE', estimateNo: no, financialYear: fy, date: today, createdById: user.id,
+    data: { ...saleData(x, b), kind: 'RETAIL', status: 'ESTIMATE', estimateNo: no, financialYear: fy, date: today, createdById: user.id,
       lines: { create: x.lines.map(lineData) } },
     select: { id: true },
   }));
@@ -292,25 +341,64 @@ export async function settle(user, id, b = {}) {
       paid: money(total - credit), balance: money(credit), dueDate } });
     if (n.count !== 1) conflict('This bill was just settled by someone else');
     await movePieces(tx, user, { ...s, invoiceNo }, 'RESERVED', 'SOLD', 'SOLD');
-
-    // Dr what was received (and the customer for credit); Cr sales, output GST and the rounding
     const customer = credit ? await tx.customer.findUnique({ where: { id: s.customerId } }) : null;
     const ledger = customer ? await customerLedgerInTx(tx, customer) : null;
-    const [sales, cgstAc, sgstAc, igstAc] = await Promise.all(['SALES', 'GST_OUTPUT_CGST', 'GST_OUTPUT_SGST', 'GST_OUTPUT_IGST'].map((k) => systemAccountInTx(tx, k)));
-    const round = P(s.roundOff);
-    const roundAc = round ? await systemAccountInTx(tx, 'ROUND_OFF') : null;
-    const lines = [
-      ...pays.map((p) => ({ accountId: p.method.type === 'CREDIT' ? ledger.id : p.method.ledgerAccountId, debit: p.amount, credit: 0, narration: `${p.method.name}${p.reference ? ` · ${p.reference}` : ''}` })),
-      { accountId: sales.id, debit: 0, credit: P(s.taxable), weight: mg(s.netWt), narration: `Sales ${invoiceNo}` },
-      { accountId: cgstAc.id, debit: 0, credit: P(s.cgst) }, { accountId: sgstAc.id, debit: 0, credit: P(s.sgst) }, { accountId: igstAc.id, debit: 0, credit: P(s.igst) },
-      ...(round ? [{ accountId: roundAc.id, debit: round < 0 ? -round : 0, credit: round > 0 ? round : 0, narration: 'Round off' }] : []),
-    ];
-    const v = await postVoucherInTx(tx, user, { type: 'SALES', date: s.date, branchId: s.branchId, referenceNo: invoiceNo, narration: `Sale ${invoiceNo} to ${s.customerName}`, partyAccountId: ledger?.id || null, lines });
-    await tx.voucher.update({ where: { id: v.id }, data: { entryType: 'SALES', partyGstin: s.customerGstin, taxableAmount: s.taxable, cgst: s.cgst, sgst: s.sgst, igst: s.igst } });
-    await tx.sale.update({ where: { id }, data: { voucherId: v.id } });
-    await tx.salePayment.createMany({ data: pays.map((p) => ({ saleId: id, methodId: p.method.id, type: p.method.type, label: p.method.name, accountId: p.method.type === 'CREDIT' ? ledger.id : p.method.ledgerAccountId, amount: money(p.amount), reference: p.reference })) });
+    await postSale(tx, user, { ...s, invoiceNo }, pays.map((p) => ({ methodId: p.method.id, type: p.method.type, label: p.method.name, accountId: p.method.type === 'CREDIT' ? ledger.id : p.method.ledgerAccountId, amount: p.amount, reference: p.reference })), ledger);
   });
   return get(id);
+}
+
+/**
+ * Posts the SALES voucher for an invoiced bill and records its payments.
+ * Dr what was received (and the customer for credit); Cr sales, output GST and the rounding.
+ * pays: [{ methodId, type, label, accountId, amount (paise), reference }]
+ */
+async function postSale(tx, user, s, pays, ledger) {
+  const [sales, cgstAc, sgstAc, igstAc] = await Promise.all(['SALES', 'GST_OUTPUT_CGST', 'GST_OUTPUT_SGST', 'GST_OUTPUT_IGST'].map((k) => systemAccountInTx(tx, k)));
+  const round = P(s.roundOff);
+  const roundAc = round ? await systemAccountInTx(tx, 'ROUND_OFF') : null;
+  const lines = [
+    ...pays.map((p) => ({ accountId: p.accountId, debit: p.amount, credit: 0, narration: `${p.label}${p.reference ? ` · ${p.reference}` : ''}` })),
+    { accountId: sales.id, debit: 0, credit: P(s.taxable), weight: mg(s.netWt), narration: `Sales ${s.invoiceNo}` },
+    { accountId: cgstAc.id, debit: 0, credit: P(s.cgst) }, { accountId: sgstAc.id, debit: 0, credit: P(s.sgst) }, { accountId: igstAc.id, debit: 0, credit: P(s.igst) },
+    ...(round ? [{ accountId: roundAc.id, debit: round < 0 ? -round : 0, credit: round > 0 ? round : 0, narration: 'Round off' }] : []),
+  ];
+  const v = await postVoucherInTx(tx, user, { type: 'SALES', date: s.date, branchId: s.branchId, referenceNo: s.invoiceNo, narration: `Sale ${s.invoiceNo} to ${s.customerName}`, partyAccountId: ledger?.id || null, lines });
+  await tx.voucher.update({ where: { id: v.id }, data: { entryType: 'SALES', partyGstin: s.customerGstin, taxableAmount: s.taxable, cgst: s.cgst, sgst: s.sgst, igst: s.igst } });
+  await tx.sale.update({ where: { id: s.id }, data: { voucherId: v.id } });
+  await tx.salePayment.createMany({ data: pays.map((p) => ({ saleId: s.id, methodId: p.methodId || null, type: p.type, label: p.label, accountId: p.accountId, amount: money(p.amount), reference: p.reference || null })) });
+}
+
+/**
+ * B2B Sales POS and Wholesale Billing: priced and invoiced in one step, on the party's account.
+ * The whole amount is due from the party (Sundry Debtors); payments are collected later.
+ */
+export async function invoice(user, b = {}) {
+  if (b.kind !== 'B2B' && b.kind !== 'WHOLESALE') bad('Choose B2B or wholesale');
+  const x = await prepare(prisma, user, b);
+  const today = new Date(`${todayIST()}T00:00:00.000Z`);
+  const fy = financialYear(today);
+  let dueDate = null;
+  if (b.dueDate) {
+    dueDate = new Date(`${String(b.dueDate).slice(0, 10)}T00:00:00.000Z`);
+    if (Number.isNaN(dueDate.getTime()) || iso(dueDate) < todayIST()) bad('Due date must be today or later');
+  }
+  const prefix = `${b.kind === 'B2B' ? 'B2B' : 'WS'}/${x.branch.code || 'BR'}`;
+  const s = await withNumber('sale', 'estimateNo', prefix, fy, async (tx, no) => {
+    const { seriesId, invoiceNo } = await issueInvoiceNo(tx, { gstRegistrationId: x.branch.gst.id, docType: 'TAX_INVOICE', scope: x.buyer.customerGstin ? 'B2B' : 'B2C', financialYear: fy, branchId: x.branch.id });
+    const total = x.t.total;
+    const sale = await tx.sale.create({
+      data: { ...saleData(x, b), kind: b.kind, status: 'INVOICED', estimateNo: no, invoiceNo, invoiceSeriesId: seriesId, financialYear: fy, date: today, createdById: user.id,
+        invoicedById: user.id, invoicedAt: new Date(), paid: money(0), balance: money(total), dueDate, lines: { create: x.lines.map(lineData) } },
+    });
+    const n = await tx.stockPiece.updateMany({ where: { id: { in: x.lines.map((l) => l.pieceId) }, status: 'IN_STOCK', branchId: x.branch.id }, data: { status: 'SOLD' } });
+    if (n.count !== x.lines.length) conflict('Some items on this bill were moved or sold by someone else; scan them again');
+    await activity(tx, user, { ...sale, lines: x.lines }, 'SOLD', 'IN_STOCK', 'SOLD');
+    const ledger = await customerLedgerInTx(tx, x.buyer.customer);
+    await postSale(tx, user, sale, [{ type: 'CREDIT', label: 'On account', accountId: ledger.id, amount: total }], ledger);
+    return sale;
+  });
+  return get(s.id);
 }
 
 // ── Reading ──────────────────────────────────────────────
@@ -320,7 +408,7 @@ const lineOut = (l) => ({
   pieceId: l.pieceId, barcode: l.barcode, name: l.name, hsn: l.hsn, purity: l.purity, designCode: l.designCode, qty: 1,
   grossWt: l.grossMg / 1000, netWt: l.netMg / 1000, stoneWt: l.stoneMg / 1000, rate: R(l.rate), priceSpec: l.priceSpec, mrp: l.mrp,
   metalValue: R(l.metal), making: R(l.making), stoneValue: R(l.stone), hmCharge: R(l.hm), discount: R(l.discount), maxDiscount: R(l.maxDiscount),
-  taxable: R(l.taxable), gst: R(l.gst), total: R(l.total),
+  taxable: R(l.taxable), gstRate: l.gstBp / 100, gst: R(l.gst), total: R(l.total), touch: l.touch ?? null,
 });
 /** A saved SaleLine row (Decimal columns) */
 const savedLineOut = (l) => ({
@@ -364,7 +452,7 @@ export async function get(id) {
 
 /** Queue / history. q: { status (comma list), kind, branchId, search, from, to, customerId, page, limit } */
 export async function list(q = {}) {
-  const take = Math.min(100, Math.max(1, +q.limit || 50));
+  const take = Math.min(q.export === 'true' ? 5000 : 100, Math.max(1, +q.limit || 50));
   const page = Math.max(1, +q.page || 1);
   const and = [];
   const st = String(q.status || '').split(',').filter(Boolean);
@@ -380,10 +468,11 @@ export async function list(q = {}) {
   const [total, rows, sum] = await Promise.all([
     prisma.sale.count({ where }),
     prisma.sale.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * take, take, include: { _count: { select: { lines: true } } } }),
-    prisma.sale.aggregate({ where, _sum: { netWt: true, total: true } }),
+    prisma.sale.aggregate({ where, _sum: { grossWt: true, netWt: true, taxable: true, total: true, balance: true } }),
   ]);
   const n = await namesFor(rows);
-  return { data: rows.map((r) => saleOut(r, n)), total, page, pages: Math.max(1, Math.ceil(total / take)), summary: { count: total, netWt: G(sum._sum.netWt), total: R(P(sum._sum.total)) } };
+  return { data: rows.map((r) => saleOut(r, n)), total, page, pages: Math.max(1, Math.ceil(total / take)),
+    summary: { count: total, grossWt: G(sum._sum.grossWt), netWt: G(sum._sum.netWt), taxable: R(P(sum._sum.taxable)), total: R(P(sum._sum.total)), balance: R(P(sum._sum.balance)) } };
 }
 
 /** Sales Dashboard: invoiced bills in a date range, by category, payment method and salesman */

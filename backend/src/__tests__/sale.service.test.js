@@ -160,6 +160,35 @@ describe('cash counter', () => {
   });
 });
 
+describe('B2B and wholesale invoices', () => {
+  it('B2B needs a party with a GSTIN and is invoiced on its account at once', async () => {
+    await expect(sale.invoice(admin, { kind: 'B2B', branchId: 'b1', lines: [{ barcode: 'AJ0001' }] })).rejects.toMatchObject({ message: 'Choose the B2B party' });
+    await expect(sale.invoice(admin, { kind: 'B2B', branchId: 'b1', customerId: 'cu1', lines: [{ barcode: 'AJ0001' }] })).rejects.toMatchObject({ message: expect.stringContaining('has no GSTIN') });
+    const c = await customers.create(admin, { name: 'Moricap Jewels', phone: '9847000002', partyType: 'B2B', gstin: '33GSPTN0231G1ZM' });
+    const s = await sale.invoice(admin, { kind: 'B2B', branchId: 'b1', customerId: c.id, lines: [{ barcode: 'AJ0001' }] });
+    expect(s).toMatchObject({ kind: 'B2B', status: 'INVOICED', estimateNo: `B2B/CLT/${FY}/0001`, igst: 2310, total: 79310, paid: 0, balance: 79310 });
+    expect(s.invoiceNo).toMatch(/^20KLSI\d{4}001942$/);
+    expect(T.stockPiece.find((p) => p.id === 'pc1').status).toBe('SOLD');
+    const v = vlines(T.sale[0].voucherId);
+    expect(bal(v)).toBe(0);
+    expect(v.find((l) => Number(l.debit) > 0).accountId).toBe(T.financeAccount.find((a) => a.group === 'SUNDRY_DEBTORS').id);
+    await expect(sale.invoice(admin, { kind: 'B2B', branchId: 'b1', customerId: c.id, lines: [{ barcode: 'AJ0001' }] })).rejects.toMatchObject({ message: 'AJ0001 is sold, not in stock' });
+  });
+  it('wholesale prices by touch against the reference purity, with the header GST %', async () => {
+    const base = { kind: 'WHOLESALE', branchId: 'b1', customerId: 'cu1', rate: 7500, refPurity: 99.5, gstRate: 3 };
+    await expect(sale.quote(admin, { ...base, lines: [{ barcode: 'AJ0001' }] })).rejects.toMatchObject({ message: expect.stringContaining('Enter the touch %') });
+    await expect(sale.quote(admin, { ...base, rate: 0, lines: [{ barcode: 'AJ0001', touch: 92 }] })).rejects.toMatchObject({ message: 'Enter the gold rate' });
+    await expect(sale.quote(admin, { ...base, gstRate: 4, lines: [{ barcode: 'AJ0001', touch: 92 }] })).rejects.toMatchObject({ message: expect.stringContaining('GST % must be') });
+    // 10 g × 92 ÷ 99.5 × ₹7,500 = ₹69,346.73; GST 3% = ₹2,080.40
+    const q = await sale.quote(admin, { ...base, lines: [{ barcode: 'AJ0001', touch: 92 }] });
+    expect(q.lines[0]).toMatchObject({ metalValue: 69346.73, making: 0, taxable: 69346.73, gst: 2080.4, gstRate: 3, touch: 92 });
+    const s = await sale.invoice(admin, { ...base, lines: [{ barcode: 'AJ0001', touch: 92 }] });
+    expect(s).toMatchObject({ kind: 'WHOLESALE', total: 71427, balance: 71427, cgst: 1040.2, sgst: 1040.2 });
+    expect(s.lines[0]).toMatchObject({ gstRate: 3, priceSpec: 'Touch 92% @ 99.5' });
+    expect(bal(vlines(T.sale[0].voucherId))).toBe(0);
+  });
+});
+
 describe('customer directory', () => {
   it('needs a 10-digit unique phone; B2B needs a GSTIN', async () => {
     await expect(customers.create(admin, { name: 'X', phone: '123' })).rejects.toMatchObject({ message: 'Phone must be a 10-digit number' });

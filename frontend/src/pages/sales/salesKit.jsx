@@ -22,7 +22,8 @@ export function useList(url, params) {
 }
 
 /** Type-ahead customer search (name, phone, GSTIN) with "+ New" */
-export function CustomerPicker({ value, onPick, onNew }) {
+/** type: limit the search to B2C or B2B parties */
+export function CustomerPicker({ value, onPick, onNew, type, placeholder = 'Search party by name, phone or GSTIN…' }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState([]);
@@ -30,9 +31,9 @@ export function CustomerPicker({ value, onPick, onNew }) {
   const box = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
-    const t = setTimeout(() => { setBusy(true); api.get('/sales/customers', { params: { search: q.trim() || undefined, limit: 12 } }).then((r) => setRows(r.data.data)).catch(() => setRows([])).finally(() => setBusy(false)); }, 250);
+    const t = setTimeout(() => { setBusy(true); api.get('/sales/customers', { params: { search: q.trim() || undefined, type: type || undefined, limit: 12 } }).then((r) => setRows(r.data.data)).catch(() => setRows([])).finally(() => setBusy(false)); }, 250);
     return () => clearTimeout(t);
-  }, [q, open]);
+  }, [q, open, type]);
   useEffect(() => { const h = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); }; document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h); }, []);
   if (value) {
     return (
@@ -45,7 +46,7 @@ export function CustomerPicker({ value, onPick, onNew }) {
   return (
     <div className="relative" ref={box}>
       <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-      <input value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Search party by name, phone or GSTIN…" className={`${IN} pl-9`} aria-label="Party account" />
+      <input value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder={placeholder} className={`${IN} pl-9`} aria-label="Party account" />
       {open && (
         <div className="absolute z-30 mt-1 w-full max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-xl">
           {busy && <p className="px-3 py-2 text-xs text-gray-400">Searching…</p>}
@@ -67,8 +68,8 @@ const EMPTY = { title: '', name: '', phone: '', partyType: 'B2C', email: '', gst
 const STEPS = [['Basic & Address', User], ['Additional', Info], ['Timeline', Clock]];
 
 /** Add / edit customer in three steps. onSaved(customer) gets the saved record. */
-export function CustomerWizard({ customer, initialName = '', onClose, onSaved }) {
-  const [f, setF] = useState(() => ({ ...EMPTY, ...(customer ? Object.fromEntries(Object.entries(customer).filter(([k]) => k in EMPTY).map(([k, v]) => [k, v ?? ''])) : {}), ...(customer ? {} : /^\d[\d\s+-]*$/.test(initialName) ? { phone: initialName } : { name: initialName }) }));
+export function CustomerWizard({ customer, initialName = '', partyType, onClose, onSaved }) {
+  const [f, setF] = useState(() => ({ ...EMPTY, ...(customer ? Object.fromEntries(Object.entries(customer).filter(([k]) => k in EMPTY).map(([k, v]) => [k, v ?? ''])) : {}), ...(customer ? {} : /^\d[\d\s+-]*$/.test(initialName) ? { phone: initialName } : { name: initialName }), ...(customer || !partyType ? {} : { partyType }) }));
   const [step, setStep] = useState(0);
   const [error, setError] = useState('');
   const [gst, setGst] = useState(null);
