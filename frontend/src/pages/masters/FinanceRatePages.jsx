@@ -25,8 +25,14 @@ const LOOKUPS = {
   brands: () => api.get('/masters/brands', { params: { limit: 200 } }).then((r) => r.data.data || []),
   collections: () => api.get('/masters/collections', { params: { limit: 200 } }).then((r) => r.data.data || []),
   models: () => api.get('/design-models', { params: { limit: 100, status: 'active' } }).then((r) => r.data.data || []),
+  organizations: () => api.get('/org/organizations', { params: { limit: 100 } }).then((r) => r.data.data || []),
+  orgCompanies: () => api.get('/org/companies', { params: { limit: 200 } }).then((r) => r.data.data || []),
+  gstRegs: () => api.get('/org/gst', { params: { limit: 200 } }).then((r) => r.data.data || []),
+  orgBranches: () => api.get('/org/branches', { params: { limit: 200 } }).then((r) => r.data.data || []),
+  states: () => api.get('/org/states', { params: { limit: 200 } }).then((r) => r.data.data || []),
+  banks: () => api.get('/fin-masters/banks', { params: { limit: 100 } }).then((r) => r.data.data || []),
 };
-function useLookups(keys) {
+export function useLookups(keys) {
   const [l, setL] = useState(() => Object.fromEntries(keys.map((k) => [k, []])));
   const sig = keys.join(',');
   useEffect(() => {
@@ -147,7 +153,9 @@ export function MetalRatesPage() {
  *        stats?: (summary) => [[label, value, icon, tone]], exportCsv?, importer?, seed?, noDelete?, numbered? }
  * field: { k, label, type: text|number|select|multi|check|textarea, options(L)?, empty?, required?, placeholder?, span?, mono?, upper?, hint? }
  */
-function ConfigMaster({ cfg }) {
+export function ConfigMaster({ cfg }) {
+  const base = cfg.base || '/fin-masters';
+  const [view, setView] = useState(cfg.card ? cfg.defaultView || 'cards' : 'table');
   const L = useLookups(cfg.lookups || []);
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
@@ -160,19 +168,19 @@ function ConfigMaster({ cfg }) {
   const [msg, setMsg] = useState(null);
   useEffect(() => { const t = setTimeout(() => { setSearch(q.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [q]);
   const params = useMemo(() => ({ search: search || undefined, ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) }), [search, filters]);
-  useEffect(() => { api.get(`/fin-masters/${cfg.entity}`, { params: { ...params, page } }).then((r) => setData(r.data)).catch((e) => { setMsg({ tone: 'red', text: errText(e, 'Could not load') }); setData({ data: [], total: 0, pages: 1 }); }); }, [cfg.entity, params, page, reload]);
+  useEffect(() => { api.get(`${base}/${cfg.entity}`, { params: { ...params, page } }).then((r) => setData(r.data)).catch((e) => { setMsg({ tone: 'red', text: errText(e, 'Could not load') }); setData({ data: [], total: 0, pages: 1 }); }); }, [base, cfg.entity, params, page, reload]);
   const again = useCallback(() => setReload((n) => n + 1), []);
   const open = async (row) => {
-    if (!row) return setEditing({});
-    try { const { data: full } = await api.get(`/fin-masters/${cfg.entity}/${row.id}`); setEditing(full); } catch (e) { setMsg({ tone: 'red', text: errText(e, 'Could not open') }); }
+    if (!row) return cfg.onAdd ? cfg.onAdd() : setEditing({});
+    try { const { data: full } = await api.get(`${base}/${cfg.entity}/${row.id}`); if (cfg.onEdit) cfg.onEdit(full); else setEditing(full); } catch (e) { setMsg({ tone: 'red', text: errText(e, 'Could not open') }); }
   };
   const remove = async (row) => {
     if (!window.confirm('Delete this entry?')) return;
     setMsg(null);
-    try { await api.delete(`/fin-masters/${cfg.entity}/${row.id}`); again(); } catch (e) { setMsg({ tone: 'red', text: errText(e, 'Could not delete') }); }
+    try { await api.delete(`${base}/${cfg.entity}/${row.id}`); again(); } catch (e) { setMsg({ tone: 'red', text: errText(e, 'Could not delete') }); }
   };
   const exportCsv = async () => {
-    const { data: all } = await api.get(`/fin-masters/${cfg.entity}`, { params: { ...params, export: 'true', limit: 5000 } });
+    const { data: all } = await api.get(`${base}/${cfg.entity}`, { params: { ...params, export: 'true', limit: 5000 } });
     const ws = XLSX.utils.aoa_to_sheet([cfg.exportCsv.head, ...all.data.map((r) => cfg.exportCsv.row(r))]);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([XLSX.utils.sheet_to_csv(ws)], { type: 'text/csv;charset=utf-8' })); a.download = `${cfg.entity}-${new Date().toLocaleDateString('en-CA')}.csv`; a.click();
   };
@@ -182,10 +190,12 @@ function ConfigMaster({ cfg }) {
   return (
     <div className="p-4 sm:p-6 space-y-4">
       <PageHead icon={cfg.icon} title={cfg.title} badge={cfg.badge} subtitle={cfg.subtitle} onRefresh={again}>
+        {cfg.card && <div className="inline-flex rounded-full border border-gray-200 bg-white p-1">{[['cards', 'Cards', LayoutGrid], ['table', 'Table', List]].map(([v, l, I]) => <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={`flex items-center gap-1 h-8 px-3 rounded-full text-xs font-semibold ${view === v ? 'bg-gray-900 text-white' : 'text-gray-600'}`}><I className="w-3.5 h-3.5" /> {l}</button>)}</div>}
         {cfg.exportCsv && <button onClick={exportCsv} className="flex items-center gap-1.5 h-10 px-4 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-700"><Download className="w-4 h-4" /> Export CSV</button>}
         {cfg.importer && <button onClick={() => setImporting(true)} className="flex items-center gap-1.5 h-10 px-4 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-700"><Upload className="w-4 h-4" /> Excel Import</button>}
         <button onClick={() => open(null)} className="flex items-center gap-1.5 h-10 px-5 rounded-full bg-gray-900 hover:bg-brand-600 text-white text-xs font-bold uppercase tracking-wide"><Plus className="w-4 h-4" /> {cfg.addLabel}</button>
       </PageHead>
+      {cfg.banner}
       {stats && <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{stats.map(([l, v, I, t]) => (
         <div key={l} className="bg-white rounded-2xl shadow-soft p-4 flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">{l}</p><p className="text-2xl font-bold font-mono text-gray-900">{v}</p></div><span className={`w-10 h-10 rounded-xl flex items-center justify-center ${t}`}><I className="w-5 h-5" /></span></div>
       ))}</div>}
@@ -199,7 +209,12 @@ function ConfigMaster({ cfg }) {
         {cfg.filters?.length > 0 && Object.values(filters).some(Boolean) && <button onClick={() => setFilters({})} className="h-10 px-3 rounded-lg border border-gray-200 text-xs font-semibold">Reset</button>}
       </div>
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
-      <div className="bg-white rounded-2xl shadow-soft overflow-x-auto">
+      {view === 'cards' && cfg.card && (
+        !data ? <p className="text-sm text-gray-400">Loading…</p> : !rows.length ? <div className="bg-white rounded-2xl shadow-soft py-12 text-center text-sm text-gray-400">{search ? 'Nothing matches' : `No ${cfg.plural} found`}</div> : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">{rows.map((r) => <div key={r.id} className="bg-white rounded-2xl shadow-soft overflow-hidden"><div className="h-1 bg-gradient-to-r from-brand-400 to-sky-400" /><div className="p-4">{cfg.card(r, () => open(r))}</div></div>)}</div>
+        )
+      )}
+      {view === 'table' && <div className="bg-white rounded-2xl shadow-soft overflow-x-auto">
         <table className="w-full">
           <thead className="border-b border-gray-100"><tr>
             {cfg.numbered && <th className="px-3 py-2.5 text-left text-[10px] font-bold uppercase text-gray-500">#</th>}
@@ -228,7 +243,7 @@ function ConfigMaster({ cfg }) {
           </tbody>
         </table>
         {data?.pages > 1 && <div className="px-4 py-3 border-t border-gray-100"><Pagination page={page} pages={data.pages} total={data.total} limit={50} onPage={setPage} /></div>}
-      </div>
+      </div>}
       {editing && <FormDialog cfg={cfg} row={editing} L={L} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); again(); }} />}
       {importing && <ImportDialog cfg={cfg.importer} onClose={() => setImporting(false)} onDone={again} />}
     </div>
@@ -238,20 +253,23 @@ function ConfigMaster({ cfg }) {
 function FormDialog({ cfg, row, L, onClose, onSaved }) {
   const isNew = !row.id;
   const fields = cfg.form.sections.flatMap((s) => s.fields);
-  const [f, setF] = useState(() => Object.fromEntries(fields.map((x) => [x.k, row[x.k] ?? cfg.form.defaults?.[x.k] ?? (x.type === 'check' ? true : x.type === 'multi' ? [] : '')])));
+  const defaults = typeof cfg.form.defaults === 'function' ? cfg.form.defaults(L) : cfg.form.defaults;
+  const [f, setF] = useState(() => Object.fromEntries(fields.filter((x) => x.k).map((x) => [x.k, row[x.k] ?? defaults?.[x.k] ?? (x.type === 'check' ? (x.default ?? true) : x.type === 'multi' ? [] : '')])));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setError(''); };
   const save = async (e) => {
     e.preventDefault();
-    const miss = fields.find((x) => x.required && (f[x.k] === '' || f[x.k] === null || f[x.k] === undefined));
+    const miss = fields.find((x) => x.k && x.required && (f[x.k] === '' || f[x.k] === null || f[x.k] === undefined));
     if (miss) return setError(`${miss.label} is required`);
     setBusy(true);
-    try { if (isNew) await api.post(`/fin-masters/${cfg.entity}`, f); else await api.put(`/fin-masters/${cfg.entity}/${row.id}`, f); onSaved(); }
+    const base = cfg.base || '/fin-masters';
+    try { if (isNew) await api.post(`${base}/${cfg.entity}`, f); else await api.put(`${base}/${cfg.entity}/${row.id}`, f); onSaved(); }
     catch (err) { setError(errText(err, 'Could not save')); setBusy(false); }
   };
   const control = (x) => {
     const common = { 'aria-label': x.label };
+    if (x.type === 'derived') return <div key={x.label} className={x.span || ''}><span className="block mb-1.5 text-xs font-medium text-gray-600">{x.label}</span><p className="h-10 flex items-center px-3 rounded-lg bg-gray-50 border border-gray-100 font-mono text-sm text-gray-700">{x.value(f, L) || '—'}</p></div>;
     if (x.type === 'check') return <label key={x.k} className={`flex items-center gap-2 text-sm text-gray-700 ${x.span || 'col-span-full'}`}><input type="checkbox" checked={!!f[x.k]} onChange={(e) => set(x.k, e.target.checked)} className="w-4 h-4 accent-gray-900" /> {x.label}</label>;
     const opt = x.options ? x.options(L, f) : [];
     return (
@@ -278,7 +296,7 @@ function FormDialog({ cfg, row, L, onClose, onSaved }) {
               <div className={`grid gap-3 ${s.cols || 'grid-cols-1 sm:grid-cols-2'}`}>{s.fields.map(control)}</div>
             </div>
           ))}
-          {cfg.form.note?.(f)}
+          {cfg.form.note?.(f, L)}
         </div>
         <div className="flex justify-end gap-2 px-6 py-3 border-t border-gray-100">
           <button type="button" onClick={onClose} className="h-10 px-4 rounded-lg border border-gray-200 text-sm">Cancel</button>

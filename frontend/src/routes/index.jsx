@@ -26,6 +26,7 @@ import { HallmarkIssuePage, HallmarkReceiptPage, HallmarkRegisterPage } from '..
 import { RepairInwardPage, RepairTrackingPage, RepairOutwardPage, RepairRegisterPage } from '../pages/inventory/RepairPages.jsx';
 import SkuDesignCodePage from '../pages/masters/SkuDesignCodePage.jsx';
 import { StoneMasterPage, StoneAttributesPage } from '../pages/masters/StonePages.jsx';
+import { OrganizationPage, CompaniesPage, GstRegistrationsPage, BranchesPage, InvoiceSeriesPage, CountersPage, CompanyProfilePage, StatesPage } from '../pages/masters/OrgPages.jsx';
 import { MetalRatesPage, BankMasterPage, PaymentMethodPage, TdsMasterPage, AdvancePlanPage, OtherChargesPage, MakingChargesPage, BuyBackPage } from '../pages/masters/FinanceRatePages.jsx';
 import CatalogPage from '../pages/catalog/CatalogPage.jsx';
 import CapitalJournalPage, { JournalVoucherPage } from '../pages/finance/CapitalJournalPage.jsx';
@@ -37,12 +38,10 @@ import { BankReconciliationPage, BulkPostingPage, PostedEntriesPage, CashTransac
 import NoteConsolePage from '../pages/finance/NoteConsolePage.jsx';
 import ChartOfAccountsPage from '../pages/finance/ChartOfAccountsPage.jsx';
 import {
-  BRANCHES_CONFIG,
   PIPELINE_STAGES_CONFIG,
   LOST_REASONS_CONFIG,
   CUSTOMER_CATEGORIES_CONFIG,
   CONTACT_TYPES_CONFIG,
-  COMPANIES_CONFIG,
   STAGE_MASTER_CONFIG,
   AREA_MASTER_CONFIG,
   LOCATION_MASTER_CONFIG,
@@ -145,8 +144,14 @@ export default function AppRoutes() {
           <Route path="/bde-field/live-map"       element={<RoleGuard roles={['ADMIN', 'MANAGER']}><BdeLiveMapPage /></RoleGuard>} />
 
           {/* Masters — Admin only */}
-          <Route path="/masters/companies"           element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={COMPANIES_CONFIG} /></RoleGuard>} />
-          <Route path="/masters/branches"            element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={BRANCHES_CONFIG} /></RoleGuard>} />
+          <Route path="/masters/organization" element={<RoleGuard roles={['ADMIN']}><OrganizationPage /></RoleGuard>} />
+          <Route path="/masters/companies" element={<RoleGuard roles={['ADMIN']}><CompaniesPage /></RoleGuard>} />
+          <Route path="/masters/gst-registrations" element={<RoleGuard roles={['ADMIN']}><GstRegistrationsPage /></RoleGuard>} />
+          <Route path="/masters/branches" element={<RoleGuard roles={['ADMIN']}><BranchesPage /></RoleGuard>} />
+          <Route path="/masters/invoice-series" element={<RoleGuard roles={['ADMIN']}><InvoiceSeriesPage /></RoleGuard>} />
+          <Route path="/masters/counters" element={<RoleGuard roles={['ADMIN']}><CountersPage /></RoleGuard>} />
+          <Route path="/masters/company-profile" element={<RoleGuard roles={['ADMIN']}><CompanyProfilePage /></RoleGuard>} />
+          <Route path="/masters/states" element={<RoleGuard roles={['ADMIN']}><StatesPage /></RoleGuard>} />
           <Route path="/masters/contact-types"       element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={CONTACT_TYPES_CONFIG} /></RoleGuard>} />
           <Route path="/masters/stage"               element={<RoleGuard roles={['ADMIN']}><CRMMasterScreen config={STAGE_MASTER_CONFIG} /></RoleGuard>} />
           <Route path="/masters/areas"               element={<RoleGuard roles={['ADMIN']}><CRMMasterScreen config={AREA_MASTER_CONFIG} /></RoleGuard>} />

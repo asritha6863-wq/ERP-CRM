@@ -9,7 +9,7 @@ const GROUPS = [
   { id: 'leads',        label: 'Leads & Pipeline',     icon: Target,    ids: ['lead-source', 'lead-status', 'channel', 'stage-master', 'pipeline-stages', 'lost-reasons'] },
   { id: 'territory',    label: 'Territory',            icon: MapPin,    ids: ['area-master', 'location-master'] },
   { id: 'customers',    label: 'Customers',            icon: Contact,   ids: ['customer-categories', 'contact-types'] },
-  { id: 'organization', label: 'Organization',         icon: Building2, ids: ['companies', 'branches', 'suppliers', 'users'] },
+  { id: 'organization', label: 'Organization',         icon: Building2, ids: ['org-organization', 'companies', 'org-gst', 'branches', 'org-invoice-series', 'org-counters', 'org-company-profile', 'users', 'org-states', 'suppliers'] },
   { id: 'system',       label: 'System Configuration', icon: Settings,  ids: ['label-designs', 'backup'] },
 ];
 const inGroup = (g, id) => (g.match ? g.match(id) : g.ids.includes(id));

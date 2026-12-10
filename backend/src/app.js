@@ -33,6 +33,7 @@ import catalogRoutes from './routes/catalog.routes.js';
 import inventoryRoutes from './routes/inventory.routes.js';
 import stonesRoutes from './routes/stones.routes.js';
 import finMastersRoutes from './routes/finMasters.routes.js';
+import orgRoutes from './routes/org.routes.js';
 import { errorHandler } from './middleware/error.middleware.js';
 
 dotenv.config();
@@ -85,6 +86,7 @@ app.use('/api/catalog', catalogRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/stones', stonesRoutes);
 app.use('/api/fin-masters', finMastersRoutes);
+app.use('/api/org', orgRoutes);
 
 // 404 handler
 app.use((req, res) => {

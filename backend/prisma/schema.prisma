@@ -48,7 +48,24 @@ enum LeadChannel {
 
 model Company {
   id        String   @id @default(cuid())
-  name      String   @unique
+  name      String   @unique   // legal name
+  // Master → Organization
+  organizationId String?
+  code          String?  @unique
+  tradeName     String?
+  pan           String?
+  constitution  String?  // PVT_LTD | PUBLIC_LTD | LLP | PARTNERSHIP | PROPRIETORSHIP | OTHER
+  cin           String?
+  llpin         String?
+  seriesNo      Int?     // numbering block shown as "Series: 10"
+  logo          String?  // small image as a data URL (Company Profile)
+  website       String?
+  address       String?
+  city          String?
+  state         String?
+  phone         String?
+  email         String?
+  defaultBankId String?  // BankAccount
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -117,6 +134,19 @@ model Branch {
   company   Company?  @relation(fields: [companyId], references: [id])
   address   String?
   phone     String?
+  // Master → Units & Branches
+  gstRegistrationId String?
+  type        String    @default("REGULAR") // REGULAR | HEAD_OFFICE | WHOLESALE | PRODUCTION | EXPORT
+  code        String?   @unique  // store / unit code
+  email       String?
+  city        String?
+  pincode     String?
+  billDate    DateTime? @db.Date
+  settings    Json?     // configuration step (financial year, currency, limits, …)
+  templates   Json?     // print template per document
+  voucherSeries Json?   // branch voucher numbering: { [voucherType]: { prefix, next } }
+  integrations Json?    // non-secret integration ids (API keys stay in the server environment)
+  denominations Json?   // cash denominations in use, e.g. [500, 200, 100, …]
   isActive  Boolean   @default(true)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -2192,4 +2222,72 @@ model BuyBackPolicy {
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+// ── Master → Organization ────────────────────────────────
+model Organization {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  legalName String?
+  pan       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model GstRegistration {
+  id         String   @id @default(cuid())
+  companyId  String
+  gstin      String   @unique
+  stateCode  String
+  state      String
+  legalName  String
+  tradeName  String?
+  address    String?
+  city       String?
+  pincode    String?
+  isDefault  Boolean  @default(false)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@index([companyId])
+}
+
+// GST Rule 46 invoice series: prefix + financial year (e.g. 2627) + zero-padded number, at most 16 characters
+model InvoiceSeries {
+  id                String   @id @default(cuid())
+  companyId         String
+  gstRegistrationId String
+  code              String
+  name              String
+  docType           String   // TAX_INVOICE | SALES_RETURN | CREDIT_NOTE | DEBIT_NOTE | DELIVERY_CHALLAN | EXPORT_INVOICE
+  scope             String   @default("UNIFIED") // UNIFIED | B2B | B2C
+  financialYear     String   // 2026-27
+  prefix            String
+  padding           Int      @default(6)
+  startSeq          Int      @default(1)
+  current           Int      // last number issued (startSeq - 1 when none)
+  branchId          String?  // dedicated unit; null = GSTIN-wide
+  isDefault         Boolean  @default(false)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  @@unique([gstRegistrationId, code, financialYear])
+}
+
+model Counter {
+  id        String   @id @default(cuid())
+  name      String
+  code      String?
+  branchId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([branchId, name])
+}
+
+model State {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  gstCode   String?  @unique
+  createdAt DateTime @default(now())
 }
