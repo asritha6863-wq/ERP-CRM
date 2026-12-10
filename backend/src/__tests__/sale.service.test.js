@@ -16,6 +16,7 @@ function match(row, where = {}) {
     if ('equals' in w) return String(v).toLowerCase() === String(w.equals).toLowerCase();
     if ('contains' in w) return String(v || '').toLowerCase().includes(String(w.contains).toLowerCase());
     if ('gte' in w || 'lte' in w) return (!w.gte || v >= w.gte) && (!w.lte || v <= w.lte);
+    if ('gt' in w) return Number(v) > Number(w.gt);
     return true;
   });
 }
@@ -50,6 +51,8 @@ const sale = await import('../services/sales/sale.service.js');
 const customers = await import('../services/sales/customer.service.js');
 const returns = await import('../services/sales/return.service.js');
 const challans = await import('../services/sales/challan.service.js');
+const advances = await import('../services/sales/advance.service.js');
+const credit = await import('../services/sales/credit.service.js');
 const { financialYear } = await import('../services/finance/finance.service.js');
 const { todayIST } = await import('../services/inventory/stock.service.js');
 const admin = { id: 'u1', role: 'ADMIN' };
@@ -76,7 +79,8 @@ beforeEach(() => {
     paymentMethod: [{ id: 'cash', name: 'Cash', code: 'CASH', type: 'CASH', ledgerAccountId: 'acCash', isActive: true }, { id: 'upi', name: 'UPI', code: 'UPI', type: 'UPI', ledgerAccountId: null, isActive: true },
       { id: 'cr', name: 'Credit', code: 'CREDIT', type: 'CREDIT', ledgerAccountId: null, isActive: true }],
     financeAccount: [{ id: 'acCash', name: 'Cash', group: 'CASH_IN_HAND', isActive: true }], voucher: [], voucherLine: [],
-    salesReturn: [], salesReturnLine: [], salesCreditNote: [], deliveryChallan: [],
+    salesReturn: [], salesReturnLine: [], salesCreditNote: [], deliveryChallan: [], customerAdvance: [], creditSettlement: [],
+    advancePlan: [{ id: 'ap30', name: 'ADVANCE PLAN 30%', type: 'NORMAL', branchIds: [], advanceFrom: '30.000', advanceTo: '100.000', days: 180, isActive: true }],
   };
   const model = { id: 'm1', name: 'Lakshmi Necklace', designCode: 'NK01', categoryId: 'gold', purityId: 'k22', productIds: ['p1'], mcMode: 'MANUAL', mcPercent: 10, mcPerGram: null, pieceRate: null, mrpRate: null, mcTouchRates: [], stones: [] };
   for (const p of T.stockPiece) p.model = model;
@@ -254,5 +258,57 @@ describe('delivery challans', () => {
     expect(c.items[0]).toMatchObject({ name: 'Necklace', hsn: '711319' });
     await expect(challans.cancel(admin, c.id, '')).rejects.toMatchObject({ message: 'Enter the reason for cancelling' });
     expect((await challans.cancel(admin, c.id, 'Exhibition postponed')).status).toBe('CANCELLED');
+  });
+});
+
+describe('customer advances', () => {
+  it('books a weight within the plan %, is paid at the counter, used on a bill and the rest refunded', async () => {
+    // 10 g of 22K at ₹7,000 = ₹70,000; a 30% plan needs at least ₹21,000
+    const base = { branchId: 'b1', customerId: 'cu1', planId: 'ap30', purityId: 'k22', bookedWt: 10 };
+    await expect(advances.create(admin, { ...base, amount: 20000 })).rejects.toMatchObject({ message: expect.stringContaining('between ₹21000.00 and ₹70000.00') });
+    const a = await advances.create(admin, { ...base, amount: 50000 });
+    expect(a).toMatchObject({ status: 'PENDING', advanceNo: `ADV/CLT/${FY}/0001`, boardRate: 7000, bookedWt: 10, plan: 'ADVANCE PLAN 30%', balance: 50000 });
+    await expect(advances.pay(admin, a.id, { payments: [{ methodId: 'cash', amount: 40000 }] })).rejects.toMatchObject({ message: expect.stringContaining('add up to ₹40000.00') });
+    await expect(advances.pay(admin, a.id, { payments: [{ methodId: 'cr', amount: 50000 }] })).rejects.toMatchObject({ message: 'Credit cannot be used here' });
+    expect((await advances.pay(admin, a.id, { payments: [{ methodId: 'cash', amount: 50000 }] })).status).toBe('OPEN');
+    expect(bal(vlines(T.customerAdvance[0].voucherId))).toBe(0);
+    await expect(advances.cancel(admin, a.id, 'x')).rejects.toMatchObject({ message: expect.stringContaining('Only an unpaid advance') });
+    // A ₹79,310 bill: more than the advance holds is refused; ₹45,000 from it and cash for the rest works
+    const s = await est({ customerId: 'cu1' });
+    await sale.push(admin, s.id);
+    await expect(sale.settle(admin, s.id, { payments: [{ advanceId: a.id, amount: 50001 }, { methodId: 'cash', amount: s.total - 50001 }] })).rejects.toMatchObject({ message: expect.stringContaining('Only ₹50000.00 is left') });
+    const done = await sale.settle(admin, s.id, { payments: [{ advanceId: a.id, amount: 45000 }, { methodId: 'cash', amount: s.total - 45000 }] });
+    expect(done.payments.map((p) => p.label)).toEqual(['Cash', `Advance ${a.advanceNo}`]);
+    expect(bal(vlines(T.sale[0].voucherId))).toBe(0);
+    expect((await advances.get(a.id))).toMatchObject({ used: 45000, balance: 5000, status: 'OPEN' });
+    await expect(advances.refund(admin, a.id, { payments: [{ methodId: 'cash', amount: 6000 }] })).rejects.toMatchObject({ message: 'Only ₹5000.00 is left on this advance' });
+    expect(await advances.refund(admin, a.id, { payments: [{ methodId: 'cash', amount: 5000 }] })).toMatchObject({ balance: 0, status: 'CLOSED', settled: 50000 });
+  });
+  it('a general deposit needs no plan; another customer cannot use it', async () => {
+    const a = await advances.create(admin, { branchId: 'b1', customerId: 'cu1', amount: 1000 });
+    await advances.pay(admin, a.id, { payments: [{ methodId: 'cash', amount: 1000 }] });
+    const c = await customers.create(admin, { name: 'Other', phone: '9847000077' });
+    const s = await est({ customerId: c.id });
+    await sale.push(admin, s.id);
+    await expect(sale.settle(admin, s.id, { payments: [{ advanceId: a.id, amount: 1000 }, { methodId: 'cash', amount: s.total - 1000 }] })).rejects.toMatchObject({ message: 'That advance does not belong to this customer' });
+  });
+});
+
+describe('credit management', () => {
+  it('lists debtors and settles the oldest invoices first with a balanced receipt', async () => {
+    for (const code of ['AJ0001', 'AJ0002']) {
+      const s = await est({ customerId: 'cu1', lines: [{ barcode: code }] });
+      await sale.push(admin, s.id);
+      await sale.settle(admin, s.id, { payments: [{ methodId: 'cr', amount: s.total }], dueDate: '2099-01-01' });
+    }
+    const d = await credit.debtors({});
+    expect(d.summary).toMatchObject({ outstanding: 79310 + 39655, debtors: 1 });
+    expect(d.data[0]).toMatchObject({ customerName: 'Anupama', invoices: 2, outstanding: 118965, careOf: ['Riya'] });
+    await expect(credit.settle(admin, { customerId: 'cu1', methodId: 'cash', amount: 200000 })).rejects.toMatchObject({ message: expect.stringContaining('Only ₹118965.00 is due') });
+    const st = await credit.settle(admin, { customerId: 'cu1', methodId: 'cash', amount: 90000, reference: 'Paid at counter' });
+    expect(st.allocations.map((a) => a.amount)).toEqual([79310, 10690]);
+    expect((await credit.dues('cu1')).map((x) => x.balance)).toEqual([28965]);
+    expect(bal(vlines(T.creditSettlement[0].voucherId))).toBe(0);
+    expect((await credit.settlements({})).data[0]).toMatchObject({ method: 'Cash', amount: 90000 });
   });
 });

@@ -17,7 +17,8 @@ export const time = (d) => (d ? new Date(d).toLocaleTimeString('en-IN', { hour: 
 export function useList(url, params) {
   const [rows, setRows] = useState([]);
   const key = JSON.stringify(params || {});
-  useEffect(() => { api.get(url, { params: JSON.parse(key) }).then((r) => setRows(Array.isArray(r.data) ? r.data : r.data.data || [])).catch(() => setRows([])); }, [url, key]);
+  // url null: nothing to load
+  useEffect(() => { if (!url) { setRows([]); return; } api.get(url, { params: JSON.parse(key) }).then((r) => setRows(Array.isArray(r.data) ? r.data : r.data.data || [])).catch(() => setRows([])); }, [url, key]);
   return rows;
 }
 

@@ -15,9 +15,9 @@ const ITEMS = [
   ['transactions', 'delivery-challan',  'Delivery Challan',       Truck],
   ['reports',      'sales-history',     'Sales History',          History],
   ['reports',      'estimate-history',  'Estimate History',       ClipboardList],
-  ['reports',      'credit-management', 'Credit Management',      Wallet],
-  ['master',       'customers',         'Customer Directory',     Users],
+  ['master',       'customers',         'Customer',               Users],
   ['master',       'customer-advance',  'Customer Advance',       HandCoins],
+  ['master',       'credit-management', 'Credit Management',      Wallet],
 ];
 
 export const SALES_GROUPS = [

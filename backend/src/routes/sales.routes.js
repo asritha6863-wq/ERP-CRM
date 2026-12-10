@@ -7,6 +7,8 @@ import * as sale from '../services/sales/sale.service.js';
 import * as customers from '../services/sales/customer.service.js';
 import * as returns from '../services/sales/return.service.js';
 import * as challans from '../services/sales/challan.service.js';
+import * as advances from '../services/sales/advance.service.js';
+import * as credit from '../services/sales/credit.service.js';
 
 // Sales module. Page ids: sal-dashboard, sal-transactions-<page>, sal-reports-<page>, sal-master-<page>.
 const router = Router();
@@ -58,8 +60,26 @@ router.get('/challans/:id',          need(DC), asyncHandler(async (req, res) => 
 router.post('/challans',             need(DC), asyncHandler(async (req, res) => res.status(201).json(await challans.create(req.user, req.body || {}))));
 router.post('/challans/:id/cancel',  need(DC), asyncHandler(async (req, res) => res.json(await challans.cancel(req.user, req.params.id, req.body?.reason))));
 
-// Payment methods for the cash counter and refunds (names and types only)
-router.get('/payment-methods',       need(T('cash-counter'), RET, CN), asyncHandler(async (req, res) => {
+// Customer advances: created on the advance page, paid at the cash counter, used on bills there
+const ADV = 'sal-master-customer-advance', CC = T('cash-counter'), CRM = 'sal-master-credit-management';
+router.get('/advances',              need(ADV, CC), asyncHandler(async (req, res) => res.json(await advances.list(req.query))));
+router.get('/advances/:id',          need(ADV, CC), asyncHandler(async (req, res) => res.json(await advances.get(req.params.id))));
+router.post('/advances',             need(ADV), asyncHandler(async (req, res) => res.status(201).json(await advances.create(req.user, req.body || {}))));
+router.post('/advances/:id/topup',   need(ADV), asyncHandler(async (req, res) => res.status(201).json(await advances.topUp(req.user, req.params.id, req.body || {}))));
+router.post('/advances/:id/pay',     need(CC), asyncHandler(async (req, res) => res.json(await advances.pay(req.user, req.params.id, req.body || {}))));
+router.post('/advances/:id/refund',  need(ADV, CC), asyncHandler(async (req, res) => res.json(await advances.refund(req.user, req.params.id, req.body || {}))));
+router.post('/advances/:id/cancel',  need(ADV, CC), asyncHandler(async (req, res) => res.json(await advances.cancel(req.user, req.params.id, req.body?.reason))));
+router.get('/advance-plans',         need(ADV), asyncHandler(async (req, res) => res.json(await prisma.advancePlan.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } }))));
+router.get('/purities',              need(ADV), asyncHandler(async (req, res) => res.json(await prisma.productMaster.findMany({ where: { type: 'PURITY' }, orderBy: { name: 'asc' }, select: { id: true, name: true } }))));
+
+// Credit management
+router.get('/credit/debtors',        need(CRM), asyncHandler(async (req, res) => res.json(await credit.debtors(req.query))));
+router.get('/credit/dues/:customerId', need(CRM), asyncHandler(async (req, res) => res.json(await credit.dues(req.params.customerId))));
+router.get('/credit/settlements',    need(CRM), asyncHandler(async (req, res) => res.json(await credit.settlements(req.query))));
+router.post('/credit/settlements',   need(CRM), asyncHandler(async (req, res) => res.status(201).json(await credit.settle(req.user, req.body || {}))));
+
+// Payment methods for the cash counter, refunds and settlements (names and types only)
+router.get('/payment-methods',       need(T('cash-counter'), RET, CN, ADV, CRM), asyncHandler(async (req, res) => {
   const rows = await prisma.paymentMethod.findMany({ where: { isActive: true }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, code: true, type: true, ledgerAccountId: true } });
   res.json(rows.map(({ ledgerAccountId, ...m }) => ({ ...m, ready: m.type === 'CREDIT' || !!ledgerAccountId })));
 }));

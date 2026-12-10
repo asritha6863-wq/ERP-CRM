@@ -7,6 +7,7 @@ import { agreementFor } from '../financeMasters.service.js';
 import { maxDiscount, maxStoneDiscount } from '../pricing.service.js';
 import { issueInvoiceNo } from '../org.service.js';
 import { cleanPhone } from './customer.service.js';
+import { useAdvancesInTx } from './advance.service.js';
 
 /**
  * Sales bills. Retail POS prices barcoded pieces on the server and saves an ESTIMATE.
@@ -300,16 +301,22 @@ export async function cancel(user, id, reason) {
 }
 
 /**
- * Cash counter settlement. payments: [{ methodId, amount (rupees), reference? }] adding up to the bill total.
+ * Cash counter settlement. payments: [{ methodId, amount (rupees), reference? } | { advanceId, amount }] adding up to the bill total.
  * A CREDIT payment leaves that part due from the customer (needs a saved customer); other methods need a ledger in Payment Method Master.
+ * An advanceId uses the bill customer's open advance (Dr their ledger, where the advance is held).
  */
 export async function settle(user, id, b = {}) {
   const s0 = await prisma.sale.findUnique({ where: { id }, select: { status: true, date: true, total: true, customerId: true } });
   if (!s0) notFound('Bill not found');
   if (s0.status !== 'PENDING') bad(s0.status === 'INVOICED' ? 'This bill is already paid' : 'Only bills at the cash counter can be settled');
   if (iso(s0.date) !== todayIST()) bad(`This bill was priced on ${iso(s0.date)}. Send it back to estimates and save it again with today's rates.`);
-  const list = Array.isArray(b.payments) ? b.payments.filter((p) => p && Number(p.amount)) : [];
-  if (!list.length) bad('Enter the payment');
+  const all = Array.isArray(b.payments) ? b.payments.filter((p) => p && Number(p.amount)) : [];
+  if (!all.length) bad('Enter the payment');
+  const advances = all.filter((p) => p.advanceId).map((p) => ({ advanceId: p.advanceId, amount: toPaise(p.amount, 'Advance amount') }));
+  if (advances.some((a) => a.amount <= 0)) bad('Advance amount must be more than 0');
+  if (advances.length && !s0.customerId) bad('Advances can be used only on a bill with the saved customer');
+  if (new Set(advances.map((a) => a.advanceId)).size !== advances.length) bad('An advance is listed twice');
+  const list = all.filter((p) => !p.advanceId);
   const methods = await prisma.paymentMethod.findMany({ where: { id: { in: list.map((p) => p.methodId).filter(Boolean) } } });
   const byId = new Map(methods.map((m) => [m.id, m]));
   const pays = list.map((p) => {
@@ -322,7 +329,7 @@ export async function settle(user, id, b = {}) {
     return { method: m, amount, reference: text(p.reference, 60) };
   });
   const total = P(s0.total);
-  const paid = pays.reduce((x, p) => x + p.amount, 0);
+  const paid = pays.reduce((x, p) => x + p.amount, 0) + advances.reduce((x, a) => x + a.amount, 0);
   if (paid !== total) bad(`Payments add up to ₹${R(paid).toFixed(2)} but the bill is ₹${R(total).toFixed(2)}`);
   const credit = pays.filter((p) => p.method.type === 'CREDIT').reduce((x, p) => x + p.amount, 0);
   if (credit && !s0.customerId) bad('Credit needs a saved customer on the bill');
@@ -341,9 +348,13 @@ export async function settle(user, id, b = {}) {
       paid: money(total - credit), balance: money(credit), dueDate } });
     if (n.count !== 1) conflict('This bill was just settled by someone else');
     await movePieces(tx, user, { ...s, invoiceNo }, 'RESERVED', 'SOLD', 'SOLD');
-    const customer = credit ? await tx.customer.findUnique({ where: { id: s.customerId } }) : null;
+    const customer = credit || advances.length ? await tx.customer.findUnique({ where: { id: s.customerId } }) : null;
     const ledger = customer ? await customerLedgerInTx(tx, customer) : null;
-    await postSale(tx, user, { ...s, invoiceNo }, pays.map((p) => ({ methodId: p.method.id, type: p.method.type, label: p.method.name, accountId: p.method.type === 'CREDIT' ? ledger.id : p.method.ledgerAccountId, amount: p.amount, reference: p.reference })), ledger);
+    const used = advances.length ? await useAdvancesInTx(tx, { customerId: s.customerId, uses: advances }) : [];
+    await postSale(tx, user, { ...s, invoiceNo }, [
+      ...pays.map((p) => ({ methodId: p.method.id, type: p.method.type, label: p.method.name, accountId: p.method.type === 'CREDIT' ? ledger.id : p.method.ledgerAccountId, amount: p.amount, reference: p.reference })),
+      ...used.map((u) => ({ type: 'ADVANCE', label: `Advance ${u.advance.advanceNo}`, accountId: ledger.id, amount: u.amount, reference: u.advance.advanceNo, advanceId: u.advance.id })),
+    ], ledger);
   });
   return get(id);
 }
@@ -366,7 +377,7 @@ async function postSale(tx, user, s, pays, ledger) {
   const v = await postVoucherInTx(tx, user, { type: 'SALES', date: s.date, branchId: s.branchId, referenceNo: s.invoiceNo, narration: `Sale ${s.invoiceNo} to ${s.customerName}`, partyAccountId: ledger?.id || null, lines });
   await tx.voucher.update({ where: { id: v.id }, data: { entryType: 'SALES', partyGstin: s.customerGstin, taxableAmount: s.taxable, cgst: s.cgst, sgst: s.sgst, igst: s.igst } });
   await tx.sale.update({ where: { id: s.id }, data: { voucherId: v.id } });
-  await tx.salePayment.createMany({ data: pays.map((p) => ({ saleId: s.id, methodId: p.methodId || null, type: p.type, label: p.label, accountId: p.accountId, amount: money(p.amount), reference: p.reference || null })) });
+  await tx.salePayment.createMany({ data: pays.map((p) => ({ saleId: s.id, methodId: p.methodId || null, type: p.type, label: p.label, accountId: p.accountId, amount: money(p.amount), reference: p.reference || null, advanceId: p.advanceId || null })) });
 }
 
 /**

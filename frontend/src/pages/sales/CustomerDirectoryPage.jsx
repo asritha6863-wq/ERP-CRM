@@ -51,7 +51,7 @@ export default function CustomerDirectoryPage() {
     <div className="p-4 sm:p-6 space-y-4">
       <div className="bg-white rounded-2xl shadow-soft p-3 flex flex-wrap items-center gap-2">
         <span className="w-10 h-10 rounded-xl bg-gray-900 text-white flex items-center justify-center"><Users className="w-5 h-5" /></span>
-        <div className="mr-auto"><h1 className="text-lg font-bold text-gray-900">Customer Directory</h1><p className="text-xs text-gray-500">Customers for billing, with GST details and purchase history</p></div>
+        <div className="mr-auto"><h1 className="text-lg font-bold text-gray-900">Customer</h1><p className="text-xs text-gray-500">Customers for billing, with GST details and purchase history</p></div>
         <div className="relative w-72"><Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, phone, GST…" className={`${IN} pl-9`} aria-label="Search customers" /></div>
         <div className="flex rounded-lg border border-gray-200 p-0.5">{[['cards', LayoutGrid], ['table', List]].map(([v, I]) => <button key={v} onClick={() => setView(v)} aria-label={`${v} view`} aria-pressed={view === v} className={`w-8 h-8 rounded-md flex items-center justify-center ${view === v ? 'bg-gray-900 text-white' : 'text-gray-500'}`}><I className="w-4 h-4" /></button>)}</div>
         <button onClick={() => setEditing({})} className="flex items-center gap-1.5 h-10 px-4 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold"><Plus className="w-4 h-4" /> New Customer</button>

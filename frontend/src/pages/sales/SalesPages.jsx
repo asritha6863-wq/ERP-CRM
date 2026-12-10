@@ -244,80 +244,137 @@ export function EstimatesPage() {
 
 // ── Cash Counter ─────────────────────────────────────────
 
-function PayDialog({ bill, onClose, onDone }) {
+/**
+ * Take payment for a bill or an advance. mode 'sale' allows credit (with a saved customer) and the customer's open advances;
+ * mode 'advance' takes only cash, card, UPI, bank or cheque.
+ */
+function PayDialog({ bill, mode = 'sale', onClose, onDone }) {
   const methods = useList('/sales/payment-methods');
+  const usable = methods.filter((m) => m.ready && (mode === 'sale' || m.type !== 'CREDIT') && !['CONVERT_TO_ADVANCE', 'CONVERT_TO_BALANCE'].includes(m.type));
+  const openAdv = useList(mode === 'sale' && bill.customerId ? '/sales/advances' : null, { customerId: bill.customerId, status: 'OPEN' });
   const [rows, setRows] = useState([]);
+  const [adv, setAdv] = useState({});
   const [dueDate, setDueDate] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (methods.length && !rows.length) { const cash = methods.find((m) => m.type === 'CASH' && m.ready) || methods.find((m) => m.ready); if (cash) setRows([{ methodId: cash.id, amount: String(bill.total), reference: '' }]); } }, [methods]); // eslint-disable-line react-hooks/exhaustive-deps
-  const paid = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
-  const left = Math.round((bill.total - paid) * 100) / 100;
+  const total = mode === 'sale' ? bill.total : bill.amount;
+  useEffect(() => { if (usable.length && !rows.length) { const cash = usable.find((m) => m.type === 'CASH') || usable[0]; setRows([{ methodId: cash.id, amount: String(total), reference: '' }]); } }, [methods]); // eslint-disable-line react-hooks/exhaustive-deps
+  const advTotal = Object.values(adv).reduce((s, v) => s + (Number(v) || 0), 0);
+  const paid = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0) + advTotal;
+  const left = Math.round((total - paid) * 100) / 100;
   const set = (i, k, v) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   const hasCredit = rows.some((r) => methods.find((m) => m.id === r.methodId)?.type === 'CREDIT');
+  // Using an advance takes that amount off the first payment row
+  const toggleAdv = (a, on) => {
+    const amt = on ? Math.min(a.balance, Math.max(0, total - advTotal)) : 0;
+    setAdv((x) => ({ ...x, [a.id]: on ? String(amt) : '' }));
+    if (rows[0]) set(0, 'amount', String(Math.max(0, Math.round((Number(rows[0].amount || 0) - (on ? amt : -Number(adv[a.id] || 0))) * 100) / 100)));
+  };
   const settle = async () => {
     setError('');
-    if (left !== 0) return setError(left > 0 ? `${inr(left)} is still to be collected` : `Payments are ${inr(-left)} more than the bill`);
+    if (left !== 0) return setError(left > 0 ? `${inr(left)} is still to be collected` : `Payments are ${inr(-left)} more than the ${mode === 'sale' ? 'bill' : 'advance'}`);
     setBusy(true);
-    try { const { data } = await api.post(`/sales/bills/${bill.id}/settle`, { payments: rows, dueDate: hasCredit ? dueDate || undefined : undefined }); onDone(data); }
-    catch (e) { setError(errText(e, 'Could not settle the bill')); setBusy(false); }
+    const payments = [...rows.filter((r) => Number(r.amount)), ...Object.entries(adv).filter(([, v]) => Number(v)).map(([advanceId, amount]) => ({ advanceId, amount }))];
+    try {
+      const { data } = mode === 'sale' ? await api.post(`/sales/bills/${bill.id}/settle`, { payments, dueDate: hasCredit ? dueDate || undefined : undefined }) : await api.post(`/sales/advances/${bill.id}/pay`, { payments });
+      onDone(data);
+    } catch (e) { setError(errText(e, 'Could not take the payment')); setBusy(false); }
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] flex flex-col" role="dialog" aria-modal="true" aria-label="Take payment">
-        <div className="flex items-start justify-between px-6 pt-5 pb-3 border-b border-gray-100"><div><h2 className="text-lg font-bold text-gray-900">Take Payment</h2><p className="text-xs text-gray-500">{bill.estimateNo} · {bill.customerName}</p></div>
-          <div className="text-right"><span className="block text-[10px] font-bold uppercase text-gray-400">Bill total</span><span className="text-xl font-bold font-mono text-brand-600">{inr(bill.total)}</span></div></div>
+        <div className="flex items-start justify-between px-6 pt-5 pb-3 border-b border-gray-100"><div><h2 className="text-lg font-bold text-gray-900">{mode === 'sale' ? 'Take Payment' : 'Receive Advance'}</h2><p className="text-xs text-gray-500">{mode === 'sale' ? bill.estimateNo : bill.advanceNo} · {bill.customerName}</p></div>
+          <div className="text-right"><span className="block text-[10px] font-bold uppercase text-gray-400">{mode === 'sale' ? 'Bill total' : 'Advance'}</span><span className="text-xl font-bold font-mono text-brand-600">{inr(total)}</span></div></div>
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
           {error && <Alert>{error}</Alert>}
           {methods.some((m) => !m.ready) && <Alert tone="amber">Some payment methods have no ledger and cannot be used: {methods.filter((m) => !m.ready).map((m) => m.name).join(', ')}. Link ledgers in Master → Finance & Rates → Payment Method.</Alert>}
           {!methods.length && <Alert tone="amber">No payment methods yet. Add them in Master → Finance & Rates → Payment Method.</Alert>}
+          {openAdv.length > 0 && (
+            <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-3 space-y-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-violet-700">Customer advances</p>
+              {openAdv.map((a) => (
+                <div key={a.id} className="flex items-center gap-2 text-xs">
+                  <input type="checkbox" checked={!!Number(adv[a.id])} onChange={(e) => toggleAdv(a, e.target.checked)} className="w-4 h-4 accent-violet-600" aria-label={`Use advance ${a.advanceNo}`} />
+                  <span className="flex-1"><b className="font-mono">{a.advanceNo}</b> · {inr(a.balance)} left{a.expired && <span className="text-red-600"> · expired {a.expiresAt}</span>}</span>
+                  <input value={adv[a.id] || ''} onChange={(e) => setAdv((x) => ({ ...x, [a.id]: e.target.value }))} inputMode="decimal" placeholder="0" className="w-28 h-8 rounded-md border border-gray-200 px-2 text-right font-mono" aria-label={`Amount from ${a.advanceNo}`} />
+                </div>
+              ))}
+            </div>
+          )}
           {rows.map((r, i) => (
             <div key={i} className="grid grid-cols-[1fr_9rem_8rem_2rem] gap-2 items-end">
-              <label className="block"><span className={LB}>Method</span><select value={r.methodId} onChange={(e) => set(i, 'methodId', e.target.value)} className={IN}>{methods.filter((m) => m.ready).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+              <label className="block"><span className={LB}>Method</span><select value={r.methodId} onChange={(e) => set(i, 'methodId', e.target.value)} className={IN}>{usable.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
               <label className="block"><span className={LB}>Amount ₹</span><input value={r.amount} onChange={(e) => set(i, 'amount', e.target.value)} inputMode="decimal" className={`${IN} text-right font-mono`} /></label>
               <label className="block"><span className={LB}>Ref / Txn #</span><input value={r.reference} onChange={(e) => set(i, 'reference', e.target.value)} className={IN} /></label>
               <button onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} aria-label="Remove payment" className="h-10 text-red-400 hover:text-red-600"><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
-          <button onClick={() => setRows((rs) => [...rs, { methodId: methods.find((m) => m.ready)?.id || '', amount: left > 0 ? String(left) : '', reference: '' }])} className="flex items-center gap-1 text-xs font-bold text-brand-600"><Plus className="w-3.5 h-3.5" /> Split payment</button>
+          <button onClick={() => setRows((rs) => [...rs, { methodId: usable[0]?.id || '', amount: left > 0 ? String(left) : '', reference: '' }])} className="flex items-center gap-1 text-xs font-bold text-brand-600"><Plus className="w-3.5 h-3.5" /> Split payment</button>
           {hasCredit && <label className="block"><span className={LB}>Credit due date</span><input type="date" value={dueDate} min={today()} onChange={(e) => setDueDate(e.target.value)} className={IN} /></label>}
           <div className={`flex justify-between rounded-xl px-4 py-3 text-sm font-semibold ${left === 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}><span>{left === 0 ? 'Fully allocated' : left > 0 ? 'Still to collect' : 'Over by'}</span><span className="font-mono">{inr(Math.abs(left))}</span></div>
-          <p className="text-[11px] text-gray-500">Settling issues the GST tax invoice number, marks the items sold and posts the sale to accounts. It cannot be undone here; use a credit note for returns.</p>
+          <p className="text-[11px] text-gray-500">{mode === 'sale' ? 'Settling issues the GST tax invoice number, marks the items sold and posts the sale to accounts. It cannot be undone here; use a credit note for returns.' : 'The advance is held on the customer\'s account until it is used on a bill or refunded.'}</p>
         </div>
         <div className="flex justify-end gap-2 px-6 py-3 border-t border-gray-100"><button onClick={onClose} className="h-10 px-4 rounded-lg border border-gray-200 text-sm">Cancel</button>
-          <button onClick={settle} disabled={busy || !rows.length} className="flex items-center gap-1.5 h-10 px-5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold uppercase disabled:opacity-50">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Settle & Invoice</button></div>
+          <button onClick={settle} disabled={busy || (!rows.length && !advTotal)} className="flex items-center gap-1.5 h-10 px-5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold uppercase disabled:opacity-50">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} {mode === 'sale' ? 'Settle & Invoice' : 'Receive Advance'}</button></div>
       </div>
     </div>
   );
 }
 
 export function CashCounterPage() {
-  const { q, setQ, data, error, again } = useQueue('PENDING');
+  const [tab, setTab] = useState('');
+  const { q, setQ, data, error, again: againBills } = useQueue('PENDING');
+  const [adv, setAdv] = useState(null);
+  const [reload, setReload] = useState(0);
   const [view, setView] = useState(null);
   const [paying, setPaying] = useState(null);
   const [msg, setMsg] = useState(null);
-  const rows = data?.data || [];
+  useEffect(() => { api.get('/sales/advances', { params: { status: 'PENDING', search: q.trim() || undefined, limit: 100 } }).then((r) => setAdv(r.data)).catch(() => setAdv({ data: [] })); }, [q, reload]);
+  const again = () => { againBills(); setReload((n) => n + 1); };
+  const bills = data?.data || [];
+  const advances = adv?.data || [];
   const back = async (s) => { setMsg(null); try { await api.post(`/sales/bills/${s.id}/unpush`); setMsg({ tone: 'green', text: `${s.estimateNo} sent back to estimates.` }); again(); } catch (e) { setMsg({ tone: 'red', text: errText(e, 'Could not update') }); } };
+  const cancelAdv = async (a) => { const why = window.prompt(`Why cancel advance ${a.advanceNo}?`); if (why === null) return; try { await api.post(`/sales/advances/${a.id}/cancel`, { reason: why }); setMsg({ tone: 'green', text: `${a.advanceNo} cancelled.` }); again(); } catch (e) { setMsg({ tone: 'red', text: errText(e, 'Could not cancel') }); } };
+  const queue = (data?.summary.count ?? 0) + advances.length;
+  const payable = (data?.summary.total ?? 0) + advances.reduce((s, a) => s + a.amount, 0);
   return (
     <div className="p-4 sm:p-6 space-y-4">
-      <PageHead icon={Banknote} title="Cash Counter" badge="Live Settlements" subtitle="Take payment for bills sent from the POS and issue GST tax invoices" onRefresh={again}>
-        <Stat icon={Clock} label="Queue" value={`${data?.summary.count ?? 0} bills`} tone="bg-indigo-50 text-indigo-600" /><Stat icon={Scale} label="Net Weight" value={`${g3(data?.summary.netWt ?? 0)}g`} tone="bg-amber-50 text-amber-600" />
-        <Stat icon={Wallet} label="Total Payable" value={inr(data?.summary.total ?? 0)} tone="bg-emerald-50 text-emerald-600" />
+      <PageHead icon={Banknote} title="Cash Counter" badge="Live Settlements" subtitle="Payments for bills sent from the POS and customer advances" onRefresh={again}>
+        <Stat icon={Clock} label="Queue" value={`${queue} bills`} tone="bg-indigo-50 text-indigo-600" /><Stat icon={Scale} label="Net Weight" value={`${g3(data?.summary.netWt ?? 0)}g`} tone="bg-amber-50 text-amber-600" />
+        <Stat icon={Wallet} label="Total Payable" value={inr(payable)} tone="bg-emerald-50 text-emerald-600" />
       </PageHead>
-      <div className="bg-white rounded-2xl shadow-soft p-3"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by bill #, customer or phone…" className={IN} aria-label="Search bills" /></div>
+      <div className="bg-white rounded-2xl shadow-soft p-3 flex flex-wrap items-center gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by bill #, customer or phone…" className={`${IN} flex-1 min-w-[14rem]`} aria-label="Search bills" />
+        <div className="flex gap-1 rounded-full bg-gray-100 p-1">{[['', 'All', queue], ['sales', 'Sales', bills.length], ['advances', 'Advances', advances.length]].map(([v, l, c]) => <button key={l} onClick={() => setTab(v)} aria-pressed={tab === v} className={`h-8 px-3 rounded-full text-xs font-semibold ${tab === v ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500'}`}>{l} <span className="text-[10px] text-gray-400">{c}</span></button>)}</div>
+      </div>
       {error && <Alert>{error}</Alert>}
       {msg && <Alert tone={msg.tone}>{msg.text}{msg.bill && <button onClick={() => printBill(msg.bill)} className="ml-2 font-semibold underline">Print invoice</button>}</Alert>}
-      {!data ? <p className="text-sm text-gray-400">Loading…</p> : !rows.length ? <div className="bg-white rounded-2xl shadow-soft py-14 text-center text-sm text-gray-400"><Banknote className="w-7 h-7 mx-auto mb-2 text-gray-300" />No bills waiting at the counter.</div> : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">{rows.map((s) => (
-          <BillCard key={s.id} s={s}>
-            <button onClick={() => setPaying(s)} className="flex items-center justify-center gap-1.5 h-10 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold"><Banknote className="w-4 h-4" /> Pay Now</button>
-            <div className="grid grid-cols-2 gap-1.5"><button onClick={() => setView(s.id)} className="flex items-center justify-center gap-1 h-8 rounded-lg border border-gray-200 text-[11px] font-semibold"><Eye className="w-3.5 h-3.5" /> View</button>
-              <button onClick={() => back(s)} className="flex items-center justify-center gap-1 h-8 rounded-lg border border-amber-200 text-amber-700 text-[11px] font-semibold"><Undo2 className="w-3.5 h-3.5" /> Back to Estimates</button></div>
-          </BillCard>
-        ))}</div>
+      {!data || !adv ? <p className="text-sm text-gray-400">Loading…</p> : !(tab !== 'advances' && bills.length) && !(tab !== 'sales' && advances.length) ? <div className="bg-white rounded-2xl shadow-soft py-14 text-center text-sm text-gray-400"><Banknote className="w-7 h-7 mx-auto mb-2 text-gray-300" />Nothing waiting at the counter.</div> : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {tab !== 'sales' && advances.map((a) => (
+            <div key={a.id} className="bg-white rounded-2xl shadow-soft p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between"><span className="flex gap-1.5"><Tag>{a.advanceNo}</Tag><Tag tone="bg-violet-50 text-violet-700 border-violet-200">{a.kind === 'TOPUP' ? 'Top-up' : 'Advance'}</Tag></span><span className="text-[11px] text-gray-400"><Clock className="inline w-3 h-3" /> {time(a.createdAt)}</span></div>
+              <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="font-bold text-gray-900 uppercase truncate">{a.customerName}</p><p className="text-[11px] text-gray-500">{a.customerPhone ? `${a.customerPhone} · ` : ''}By {a.salesman || '—'}</p></div><span className="text-lg font-bold font-mono text-brand-600">{inr(a.amount)}</span></div>
+              <div className="rounded-xl border border-violet-100 bg-violet-50/40 p-2.5 text-[11px] flex justify-between"><span className="font-bold uppercase text-violet-700">Customer Advance</span><span>{a.plan ? `${a.plan} · ${g3(a.bookedWt)}g ${a.purity || ''} @ ${inr(a.boardRate)}` : 'General Deposit'}</span></div>
+              <button onClick={() => setPaying({ mode: 'advance', bill: a })} className="flex items-center justify-center gap-1.5 h-10 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold"><Banknote className="w-4 h-4" /> Pay Now</button>
+              <button onClick={() => cancelAdv(a)} className="flex items-center justify-center gap-1 h-8 rounded-lg border border-red-200 text-red-600 text-[11px] font-semibold"><XCircle className="w-3.5 h-3.5" /> Cancel Advance</button>
+            </div>
+          ))}
+          {tab !== 'advances' && bills.map((s) => (
+            <BillCard key={s.id} s={s}>
+              <button onClick={() => setPaying({ mode: 'sale', bill: s })} className="flex items-center justify-center gap-1.5 h-10 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold"><Banknote className="w-4 h-4" /> Pay Now</button>
+              <div className="grid grid-cols-2 gap-1.5"><button onClick={() => setView(s.id)} className="flex items-center justify-center gap-1 h-8 rounded-lg border border-gray-200 text-[11px] font-semibold"><Eye className="w-3.5 h-3.5" /> View</button>
+                <button onClick={() => back(s)} className="flex items-center justify-center gap-1 h-8 rounded-lg border border-amber-200 text-amber-700 text-[11px] font-semibold"><Undo2 className="w-3.5 h-3.5" /> Back to Estimates</button></div>
+            </BillCard>
+          ))}
+        </div>
       )}
       {view && <BillView id={view} onClose={() => setView(null)} />}
-      {paying && <PayDialog bill={paying} onClose={() => setPaying(null)} onDone={(b) => { setPaying(null); setMsg({ tone: 'green', text: `Invoice ${b.invoiceNo} issued for ${inr(b.total)}${b.balance ? `, ${inr(b.balance)} on credit` : ''}.`, bill: b }); again(); }} />}
+      {paying && <PayDialog bill={paying.bill} mode={paying.mode} onClose={() => setPaying(null)} onDone={(b) => {
+        setPaying(null);
+        setMsg(paying.mode === 'sale' ? { tone: 'green', text: `Invoice ${b.invoiceNo} issued for ${inr(b.total)}${b.balance ? `, ${inr(b.balance)} on credit` : ''}.`, bill: b } : { tone: 'green', text: `Advance ${b.advanceNo} received: ${inr(b.amount)}.` });
+        again();
+      }} />}
     </div>
   );
 }

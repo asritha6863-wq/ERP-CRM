@@ -2504,6 +2504,7 @@ model SalePayment {
   accountId String?
   amount    Decimal  @db.Decimal(14, 2)
   reference String?
+  advanceId String?  // set when a customer advance paid this part
   createdAt DateTime @default(now())
   @@index([saleId])
 }
@@ -2610,4 +2611,56 @@ model DeliveryChallan {
   createdById     String?
   createdAt       DateTime @default(now())
   @@index([branchId, date])
+}
+
+// Money a customer pays ahead. With a plan it books a weight of a purity at the day's board rate (rate fixing);
+// without one it is a general deposit. PENDING until paid at the cash counter, then OPEN until used on bills or refunded.
+model CustomerAdvance {
+  id            String    @id @default(cuid())
+  advanceNo     String    @unique
+  financialYear String
+  date          DateTime  @db.Date
+  kind          String    @default("INITIAL") // INITIAL | TOPUP
+  parentId      String?   // the advance a top-up adds to
+  branchId      String
+  customerId    String
+  salesmanId    String?
+  planId        String?
+  purityId      String?
+  boardRate     Decimal?  @db.Decimal(14, 2) // rate per gram on the day, for the booked purity
+  bookedWt      Decimal?  @db.Decimal(12, 3)
+  amount        Decimal   @db.Decimal(14, 2)
+  used          Decimal   @default(0) @db.Decimal(14, 2) // adjusted on bills
+  refunded      Decimal   @default(0) @db.Decimal(14, 2)
+  status        String    @default("PENDING") // PENDING | OPEN | CLOSED | CANCELLED
+  expiresAt     DateTime? @db.Date
+  note          String?
+  cancelReason  String?
+  voucherId     String?
+  createdById   String?
+  paidById      String?
+  paidAt        DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  @@index([customerId, status])
+  @@index([status])
+}
+
+// Payment received against a customer's unpaid invoices (Credit Management)
+model CreditSettlement {
+  id            String   @id @default(cuid())
+  settlementNo  String   @unique
+  financialYear String
+  date          DateTime @db.Date
+  customerId    String
+  branchId      String?
+  methodId      String
+  methodName    String
+  amount        Decimal  @db.Decimal(14, 2)
+  reference     String?
+  allocations   Json     // [{ saleId, invoiceNo, amount }]
+  voucherId     String?
+  createdById   String?
+  createdAt     DateTime @default(now())
+  @@index([customerId])
 }
