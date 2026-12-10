@@ -31,6 +31,8 @@ const LOOKUPS = {
   orgBranches: () => api.get('/org/branches', { params: { limit: 200 } }).then((r) => r.data.data || []),
   states: () => api.get('/org/states', { params: { limit: 200 } }).then((r) => r.data.data || []),
   banks: () => api.get('/fin-masters/banks', { params: { limit: 100 } }).then((r) => r.data.data || []),
+  stoneTypes: () => api.get('/stones/attributes', { params: { kind: 'TYPE' } }).then((r) => r.data || []),
+  stones: () => api.get('/stones', { params: { limit: 100 } }).then((r) => r.data.data || []),
 };
 export function useLookups(keys) {
   const [l, setL] = useState(() => Object.fromEntries(keys.map((k) => [k, []])));
@@ -151,7 +153,8 @@ export function MetalRatesPage() {
  * cfg: { entity, icon, title, badge, subtitle, addLabel, searchHint, lookups, columns: [[header, render(row, L), align?]],
  *        form: { title, wide?, sections: [{ title?, fields }], defaults, note?(f) }, filters?: [{ k, all, options(L) }],
  *        stats?: (summary) => [[label, value, icon, tone]], exportCsv?, importer?, seed?, noDelete?, numbered? }
- * field: { k, label, type: text|number|select|multi|check|textarea, options(L)?, empty?, required?, placeholder?, span?, mono?, upper?, hint? }
+ * field: { k, label, type: text|number|select|multi|check|textarea|date|derived, options(L, f)?, empty?, required?, placeholder?, span?, mono?, upper?, hint?, show(f)?, clears? }
+ * cfg.toggle adds an Enable / Disable action (PATCH :id/active); cfg.onAdd / cfg.onEdit(row) replace the built-in form
  */
 export function ConfigMaster({ cfg }) {
   const base = cfg.base || '/fin-masters';
@@ -178,6 +181,10 @@ export function ConfigMaster({ cfg }) {
     if (!window.confirm('Delete this entry?')) return;
     setMsg(null);
     try { await api.delete(`${base}/${cfg.entity}/${row.id}`); again(); } catch (e) { setMsg({ tone: 'red', text: errText(e, 'Could not delete') }); }
+  };
+  const flip = async (row) => {
+    setMsg(null);
+    try { await api.patch(`${base}/${cfg.entity}/${row.id}/active`, { isActive: !row.isActive }); again(); } catch (e) { setMsg({ tone: 'red', text: errText(e, 'Could not update') }); }
   };
   const exportCsv = async () => {
     const { data: all } = await api.get(`${base}/${cfg.entity}`, { params: { ...params, export: 'true', limit: 5000 } });
@@ -235,6 +242,7 @@ export function ConfigMaster({ cfg }) {
                 {cfg.numbered && <td className="px-3 py-2.5 text-gray-400">{(page - 1) * 50 + i + 1}</td>}
                 {cfg.columns.map(([h, render, a]) => <td key={h} className={`px-3 py-2.5 ${a === 'right' ? 'text-right' : a === 'center' ? 'text-center' : ''}`}>{render(r, L)}</td>)}
                 <td className="px-3 py-2.5"><div className="flex justify-end gap-1.5">
+                  {cfg.toggle && <button onClick={() => flip(r)} aria-label={r.isActive ? 'Disable' : 'Enable'} title={r.isActive ? 'Disable' : 'Enable'} className={`h-8 px-2.5 rounded-lg border text-[10px] font-bold uppercase ${r.isActive ? 'border-amber-200 text-amber-700 hover:bg-amber-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'}`}>{r.isActive ? 'Disable' : 'Enable'}</button>}
                   <button onClick={() => open(r)} aria-label="Edit" className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-900"><Pencil className="w-3.5 h-3.5" /></button>
                   {!cfg.noDelete && <button onClick={() => remove(r)} aria-label="Delete" className="w-8 h-8 rounded-lg border border-red-100 flex items-center justify-center text-red-400 hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>}
                 </div></td>
@@ -257,10 +265,13 @@ function FormDialog({ cfg, row, L, onClose, onSaved }) {
   const [f, setF] = useState(() => Object.fromEntries(fields.filter((x) => x.k).map((x) => [x.k, row[x.k] ?? defaults?.[x.k] ?? (x.type === 'check' ? (x.default ?? true) : x.type === 'multi' ? [] : '')])));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setError(''); };
+  const byKey = Object.fromEntries(fields.filter((x) => x.k).map((x) => [x.k, x]));
+  // x.clears: fields emptied when this one changes (e.g. the scope list when the scope type changes)
+  const set = (k, v) => { setF((x) => ({ ...x, [k]: v, ...Object.fromEntries((byKey[k]?.clears || []).map((c) => [c, byKey[c]?.type === 'multi' ? [] : ''])) })); setError(''); };
+  const shown = (x) => !x.show || x.show(f);
   const save = async (e) => {
     e.preventDefault();
-    const miss = fields.find((x) => x.k && x.required && (f[x.k] === '' || f[x.k] === null || f[x.k] === undefined));
+    const miss = fields.find((x) => x.k && x.required && shown(x) && (f[x.k] === '' || f[x.k] === null || f[x.k] === undefined));
     if (miss) return setError(`${miss.label} is required`);
     setBusy(true);
     const base = cfg.base || '/fin-masters';
@@ -268,6 +279,7 @@ function FormDialog({ cfg, row, L, onClose, onSaved }) {
     catch (err) { setError(errText(err, 'Could not save')); setBusy(false); }
   };
   const control = (x) => {
+    if (!shown(x)) return null;
     const common = { 'aria-label': x.label };
     if (x.type === 'derived') return <div key={x.label} className={x.span || ''}><span className="block mb-1.5 text-xs font-medium text-gray-600">{x.label}</span><p className="h-10 flex items-center px-3 rounded-lg bg-gray-50 border border-gray-100 font-mono text-sm text-gray-700">{x.value(f, L) || '—'}</p></div>;
     if (x.type === 'check') return <label key={x.k} className={`flex items-center gap-2 text-sm text-gray-700 ${x.span || 'col-span-full'}`}><input type="checkbox" checked={!!f[x.k]} onChange={(e) => set(x.k, e.target.checked)} className="w-4 h-4 accent-gray-900" /> {x.label}</label>;
@@ -278,6 +290,7 @@ function FormDialog({ cfg, row, L, onClose, onSaved }) {
         {x.type === 'select' ? <select {...common} value={f[x.k] ?? ''} onChange={(e) => set(x.k, e.target.value)} disabled={x.disabled?.(f)} className={IN}>{x.empty !== false && <option value="">{x.empty || `Select ${x.label}`}</option>}{opt.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           : x.type === 'multi' ? <div className="max-h-28 overflow-y-auto rounded-lg border border-gray-200 divide-y divide-gray-50">{opt.length ? opt.map(([v, l]) => <label key={v} className="flex items-center gap-2 px-3 py-1.5 text-xs cursor-pointer"><input type="checkbox" className="accent-brand-500" checked={(f[x.k] || []).includes(v)} onChange={() => set(x.k, (f[x.k] || []).includes(v) ? f[x.k].filter((y) => y !== v) : [...(f[x.k] || []), v])} /> {l}</label>) : <p className="px-3 py-2 text-xs text-gray-400">None</p>}</div>
           : x.type === 'textarea' ? <textarea {...common} value={f[x.k] ?? ''} onChange={(e) => set(x.k, e.target.value)} rows={2} placeholder={x.placeholder} className={`${IN} h-auto py-2 resize-none`} />
+          : x.type === 'date' ? <input {...common} type="date" value={f[x.k] ?? ''} onChange={(e) => set(x.k, e.target.value)} className={IN} />
           : <input {...common} value={f[x.k] ?? ''} onChange={(e) => set(x.k, x.upper ? e.target.value.toUpperCase() : e.target.value)} inputMode={x.type === 'number' ? 'decimal' : undefined} placeholder={x.placeholder} className={`${IN} ${x.mono ? 'font-mono' : ''} ${x.type === 'number' ? 'text-right' : ''}`} />}
         {x.hint && <span className="block mt-1 text-[11px] text-gray-400">{x.hint}</span>}
       </label>

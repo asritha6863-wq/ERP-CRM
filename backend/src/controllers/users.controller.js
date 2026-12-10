@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import prisma from '../utils/prisma.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { hashPassword } from '../utils/hash.js';
+import * as setup from '../services/userSetup.service.js';
 
 // permissions: array of menu ids; anything else = role defaults (null)
 const cleanPerms = (p) => (Array.isArray(p) ? p.filter((x) => typeof x === 'string').slice(0, 200) : Prisma.DbNull);
@@ -28,6 +29,7 @@ export const listUsers = asyncHandler(async (req, res) => {
         OR: [
           { name:  { contains: search, mode: 'insensitive' } },
           { email: { contains: search, mode: 'insensitive' } },
+          { employeeCode: { contains: search.toUpperCase() } },
         ],
       }
     : {};
@@ -41,13 +43,14 @@ export const listUsers = asyncHandler(async (req, res) => {
       select: {
         id: true, name: true, email: true, role: true,
         branchId: true, isActive: true, createdAt: true, dateOfBirth: true, permissions: true,
+        employeeCode: true, phone: true, branchIds: true, hrms: true, bankDetails: true,
         branch: { select: { id: true, name: true } },
       },
     }),
     prisma.user.count({ where }),
   ]);
 
-  res.json({ data: users, total, page, limit, pages: Math.ceil(total / limit) });
+  res.json({ data: users.map((u) => ({ ...u, bankDetails: setup.masked(u.bankDetails) })), total, page, limit, pages: Math.ceil(total / limit) });
 });
 
 // GET /api/users/:id
@@ -56,7 +59,8 @@ export const getUser = asyncHandler(async (req, res) => {
     where: { id: req.params.id },
     select: {
       id: true, name: true, email: true, role: true,
-      branchId: true, isActive: true, createdAt: true, permissions: true,
+      branchId: true, isActive: true, createdAt: true, permissions: true, dateOfBirth: true,
+      employeeCode: true, phone: true, branchIds: true, hrms: true, bankDetails: true,
       branch: { select: { id: true, name: true } },
     },
   });
@@ -78,8 +82,9 @@ export const createUser = asyncHandler(async (req, res) => {
     return res.status(400).json({ error: `role must be one of ${VALID_ROLES.join(', ')}` });
   }
 
-  const existing = await prisma.user.findUnique({ where: { email: email.trim() } });
+  const existing = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
   if (existing) return res.status(409).json({ error: 'Email already in use' });
+  const extra = await setup.clean(req.body);
 
   const user = await prisma.user.create({
     data: {
@@ -90,6 +95,7 @@ export const createUser = asyncHandler(async (req, res) => {
       branchId: branchId || null,
       permissions: cleanPerms(permissions),
       dateOfBirth: dateOfBirth ? new Date(`${String(dateOfBirth).slice(0, 10)}T00:00:00.000Z`) : null,
+      ...extra,
     },
     select: {
       id: true, name: true, email: true, role: true,
@@ -129,6 +135,8 @@ export const updateUser = asyncHandler(async (req, res) => {
   if (dateOfBirth !== undefined) {
     data.dateOfBirth = dateOfBirth ? new Date(`${String(dateOfBirth).slice(0, 10)}T00:00:00.000Z`) : null;
   }
+
+  Object.assign(data, await setup.clean({ ...req.body, branchId: branchId !== undefined ? branchId : existing.branchId }, existing.id));
 
   const user = await prisma.user.update({
     where: { id: req.params.id },

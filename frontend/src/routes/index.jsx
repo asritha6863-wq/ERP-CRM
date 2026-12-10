@@ -27,6 +27,7 @@ import { RepairInwardPage, RepairTrackingPage, RepairOutwardPage, RepairRegister
 import SkuDesignCodePage from '../pages/masters/SkuDesignCodePage.jsx';
 import { StoneMasterPage, StoneAttributesPage } from '../pages/masters/StonePages.jsx';
 import { OrganizationPage, CompaniesPage, GstRegistrationsPage, BranchesPage, InvoiceSeriesPage, CountersPage, CompanyProfilePage, StatesPage } from '../pages/masters/OrgPages.jsx';
+import { MarginPage, StoneMarginPage, DiscountPage, StoneDiscountPage, PromotionsPage, PackagesPage } from '../pages/masters/PricingPages.jsx';
 import { MetalRatesPage, BankMasterPage, PaymentMethodPage, TdsMasterPage, AdvancePlanPage, OtherChargesPage, MakingChargesPage, BuyBackPage } from '../pages/masters/FinanceRatePages.jsx';
 import CatalogPage from '../pages/catalog/CatalogPage.jsx';
 import CapitalJournalPage, { JournalVoucherPage } from '../pages/finance/CapitalJournalPage.jsx';
@@ -151,6 +152,12 @@ export default function AppRoutes() {
           <Route path="/masters/invoice-series" element={<RoleGuard roles={['ADMIN']}><InvoiceSeriesPage /></RoleGuard>} />
           <Route path="/masters/counters" element={<RoleGuard roles={['ADMIN']}><CountersPage /></RoleGuard>} />
           <Route path="/masters/company-profile" element={<RoleGuard roles={['ADMIN']}><CompanyProfilePage /></RoleGuard>} />
+          <Route path="/masters/margins" element={<RoleGuard roles={['ADMIN']}><MarginPage /></RoleGuard>} />
+          <Route path="/masters/stone-margins" element={<RoleGuard roles={['ADMIN']}><StoneMarginPage /></RoleGuard>} />
+          <Route path="/masters/discounts" element={<RoleGuard roles={['ADMIN']}><DiscountPage /></RoleGuard>} />
+          <Route path="/masters/stone-discounts" element={<RoleGuard roles={['ADMIN']}><StoneDiscountPage /></RoleGuard>} />
+          <Route path="/masters/promotions" element={<RoleGuard roles={['ADMIN']}><PromotionsPage /></RoleGuard>} />
+          <Route path="/masters/package-discounts" element={<RoleGuard roles={['ADMIN']}><PackagesPage /></RoleGuard>} />
           <Route path="/masters/states" element={<RoleGuard roles={['ADMIN']}><StatesPage /></RoleGuard>} />
           <Route path="/masters/contact-types"       element={<RoleGuard roles={['ADMIN']}><MasterCrudScreen config={CONTACT_TYPES_CONFIG} /></RoleGuard>} />
           <Route path="/masters/stage"               element={<RoleGuard roles={['ADMIN']}><CRMMasterScreen config={STAGE_MASTER_CONFIG} /></RoleGuard>} />
