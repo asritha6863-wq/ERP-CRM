@@ -967,6 +967,7 @@ enum StockStatus {
   ON_APPROVAL  // out with a customer or party on an approval memo
   REVERSED     // tag removed (SKU Reverse): back to loose stock or old gold scrap
   ON_HALLMARK  // at an assaying & hallmarking centre (Hallmark Issue)
+  ON_REPAIR    // sent for repair from our own stock (Own Stock Repair Inward)
 }
 
 model StockPiece {
@@ -2044,6 +2045,67 @@ model RepairJob {
   @@index([status, branchId])
   @@index([date])
   @@index([deliveredAt])
+}
+
+// ── Inventory → Own stock repairs ─────────────────────────
+// Pieces from our own stock sent for repair: they go ON_REPAIR and come back IN_STOCK with their new weights.
+// Stages: PENDING (no worker yet) → IN_PROGRESS (worker assigned) → COMPLETED (every piece received); CANCELLED returns all pieces unrepaired.
+model OwnRepairJob {
+  id            String         @id @default(cuid())
+  jobNo         String         @unique   // ORJ/2026-27/0001
+  financialYear String
+  branchId      String
+  date          DateTime       @db.Date
+  expectedDate  DateTime?      @db.Date
+  remarks       String?
+  status        String         @default("PENDING") // PENDING | IN_PROGRESS | COMPLETED | CANCELLED
+  cancelReason  String?
+  cancelledAt   DateTime?
+  workerId      String?        // karigar (ProductMaster SUPPLIER)
+  workerName    String?        // or an in-house worker's name
+  qty           Int
+  grossWt       Decimal        @db.Decimal(12, 3)
+  netWt         Decimal        @db.Decimal(12, 3)
+  valuation     Decimal        @db.Decimal(14, 2) // today's value of the pieces when issued
+  completedAt   DateTime?
+  events        Json           // [{ at, status, note, userId }]
+  createdById   String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  lines         OwnRepairLine[]
+  @@index([status, branchId])
+  @@index([date])
+}
+
+model OwnRepairLine {
+  id           String       @id @default(cuid())
+  jobId        String
+  job          OwnRepairJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  pieceId      String
+  barcode      String
+  type         String       // POLISH | REPAIR | RESIZE | STONE_SETTING | RHODIUM | SOLDERING | CLEANING | OTHER
+  description  String?
+  grossWt      Decimal      @db.Decimal(12, 3)
+  netWt        Decimal      @db.Decimal(12, 3)
+  pureWt       Decimal?     @db.Decimal(12, 3)
+  purchase     Decimal      @db.Decimal(14, 2) // the piece's purchase cost
+  metal        Decimal      @db.Decimal(14, 2) // valuation at issue: metal, making, GST, total
+  making       Decimal      @db.Decimal(14, 2)
+  tax          Decimal      @db.Decimal(14, 2)
+  total        Decimal      @db.Decimal(14, 2)
+  // Receipt (outward): weights back, process loss or metal added, and the repair charge
+  receivedAt   DateTime?
+  receivedById String?
+  outGrossWt   Decimal?     @db.Decimal(12, 3)
+  outNetWt     Decimal?     @db.Decimal(12, 3)
+  lossWt       Decimal?     @db.Decimal(12, 3)
+  addedWt      Decimal?     @db.Decimal(12, 3)
+  charge       Decimal?     @db.Decimal(14, 2)
+  receiptNote  String?
+  sortOrder    Int          @default(0)
+  @@index([jobId])
+  @@index([pieceId])
+  @@index([receivedAt])
 }
 
 model RepairJobLine {

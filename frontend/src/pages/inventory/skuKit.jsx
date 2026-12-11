@@ -17,9 +17,10 @@ const TONE = {
   IN_STOCK: 'bg-emerald-50 text-emerald-700 border-emerald-200', SOLD: 'bg-gray-100 text-gray-600 border-gray-200', RESERVED: 'bg-sky-50 text-sky-700 border-sky-200',
   IN_TRANSIT: 'bg-amber-50 text-amber-700 border-amber-200', ON_APPROVAL: 'bg-violet-50 text-violet-700 border-violet-200', RETURNED: 'bg-red-50 text-red-600 border-red-200',
   REVERSED: 'bg-orange-50 text-orange-700 border-orange-200', ON_HALLMARK: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  ON_REPAIR: 'bg-rose-50 text-rose-700 border-rose-200',
 };
 export const Chip = ({ s, tone }) => <span className={`inline-block whitespace-nowrap rounded-md border px-2 py-0.5 text-[10px] font-bold ${tone || TONE[s] || 'bg-gray-50 text-gray-500 border-gray-200'}`}>{String(s).replace(/_/g, ' ')}</span>;
-export const STATUSES = ['IN_STOCK', 'IN_TRANSIT', 'ON_APPROVAL', 'ON_HALLMARK', 'RESERVED', 'SOLD', 'RETURNED', 'REVERSED'];
+export const STATUSES = ['IN_STOCK', 'IN_TRANSIT', 'ON_APPROVAL', 'ON_HALLMARK', 'ON_REPAIR', 'RESERVED', 'SOLD', 'RETURNED', 'REVERSED'];
 
 /** Page title row: icon, title, badge, subtitle and buttons */
 export function PageHead({ icon: Icon, title, badge, subtitle, children, onRefresh }) {

@@ -39,4 +39,5 @@ export const FIN = (group, page) => `fin-${group}-${page}`;
 const INV_TOOLS = new Set(['stock-verification', 'stock-verification-history', 'sku-enquiry', 'sku-price-check', 'sku-activity', 'sku-generation', 'sku-reverse', 'sku-alteration', 'tag-weight-settings']);
 const INV_HALLMARK = new Set(['hallmark-issue', 'hallmark-receipt', 'hallmark-register']);
 const INV_REPAIRS = new Set(['repair-inward', 'repair-tracking', 'repair-outward', 'repair-register']);
-export const INV = (page) => `inv-${INV_TOOLS.has(page) ? 'tools' : INV_HALLMARK.has(page) ? 'hallmarking' : INV_REPAIRS.has(page) ? 'customer-repairs' : 'transactions'}-${page}`;
+const INV_OWN_REPAIRS = new Set(['own-repair-dashboard', 'own-repair-inward', 'own-repair-tracking', 'own-repair-outward', 'own-repair-register']);
+export const INV = (page) => `inv-${INV_TOOLS.has(page) ? 'tools' : INV_HALLMARK.has(page) ? 'hallmarking' : INV_REPAIRS.has(page) ? 'customer-repairs' : INV_OWN_REPAIRS.has(page) ? 'own-repairs' : 'transactions'}-${page}`;

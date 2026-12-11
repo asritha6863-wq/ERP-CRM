@@ -1,7 +1,7 @@
 import {
   Activity, Database, Wrench, BadgeCheck, PackagePlus, Tags, ArrowLeftRight, PackageCheck, UserCog, Hammer, SlidersHorizontal,
   Flame, LayoutGrid, Box, Users, MapPin, ScanLine, Printer, Search, Send, Inbox, ClipboardList, Truck, Route, Store,
-  ClipboardCheck, HandHelping, PackageOpen, ShoppingCart, ShoppingBag, RotateCcw, RefreshCw, Building2, FileOutput, FileInput,
+  ClipboardCheck, HandHelping, ShoppingCart, ShoppingBag, RotateCcw, RefreshCw, Building2, FileOutput, FileInput,
   ArrowDownLeft, ArrowUpRight, IndianRupee, Boxes, History, Layers, DollarSign, Activity as ActivityIcon, ScanBarcode, Undo2, PencilLine, Tag,
 } from 'lucide-react';
 
@@ -56,9 +56,11 @@ const ITEMS = [
   ['customer-repairs', 'repair-tracking', 'Customer Repair Tracking',     ActivityIcon],
   ['customer-repairs', 'repair-outward',  'Customer Repair Outward',      ArrowUpRight],
   ['customer-repairs', 'repair-register', 'Customer Repair Register',     ClipboardCheck],
-  ['own-repairs',  'own-repair-issue',    'Own Stock Repair Issue',       PackageOpen],
-  ['own-repairs',  'own-repair-receipt',  'Own Stock Repair Receipt',     PackageCheck],
-  ['own-repairs',  'own-repair-register', 'Own Stock Repair Register',    ClipboardList],
+  ['own-repairs',  'own-repair-dashboard', 'Repair Dashboard',            LayoutGrid],
+  ['own-repairs',  'own-repair-inward',    'Repair Inward',               ArrowDownLeft],
+  ['own-repairs',  'own-repair-tracking',  'Repair Tracking',             ActivityIcon],
+  ['own-repairs',  'own-repair-outward',   'Repair Receipt (Outward)',    ArrowUpRight],
+  ['own-repairs',  'own-repair-register',  'Repair Register',             ClipboardList],
 ];
 
 export const INVENTORY_GROUPS = [

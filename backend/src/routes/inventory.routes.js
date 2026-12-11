@@ -13,6 +13,7 @@ import * as sp from '../services/inventory/supplier.service.js';
 import * as sku from '../services/inventory/sku.service.js';
 import * as hm from '../services/inventory/hallmark.service.js';
 import * as rp from '../services/inventory/repair.service.js';
+import * as orp from '../services/inventory/ownRepair.service.js';
 import { ATTACHMENT_MAX } from '../services/finance/finance.service.js';
 
 const router = Router();
@@ -168,5 +169,16 @@ router.get('/repairs/register',     T('repair-register'), asyncHandler(async (re
 router.get('/repairs/:id',          RP_ANY, asyncHandler(async (req, res) => res.json(await rp.getJob(req.params.id))));
 router.post('/repairs/:id/advance', T('repair-tracking'), asyncHandler(async (req, res) => res.json(await rp.advanceJob(req.user, req.params.id, req.body || {}))));
 router.post('/repairs/:id/deliver', T('repair-outward'), asyncHandler(async (req, res) => res.json(await rp.deliverJob(req.user, req.params.id, req.body || {}))));
+// Own stock repairs
+const ORP_ANY = allow(I('own-repair-dashboard'), I('own-repair-inward'), I('own-repair-tracking'), I('own-repair-outward'));
+router.get('/own-repairs',              ORP_ANY, asyncHandler(async (req, res) => res.json(await orp.listJobs(req.query))));
+router.get('/own-repairs/piece',        T('own-repair-inward'), asyncHandler(async (req, res) => res.json(await orp.lookupPiece(req.query))));
+router.post('/own-repairs',             T('own-repair-inward'), asyncHandler(async (req, res) => res.status(201).json(await orp.createJob(req.user, req.body))));
+router.get('/own-repairs/find',         allow(I('own-repair-outward'), I('own-repair-tracking'), I('own-repair-dashboard')), asyncHandler(async (req, res) => res.json(await orp.findJob(req.query.no))));
+router.get('/own-repairs/register',     T('own-repair-register'), asyncHandler(async (req, res) => res.json(await orp.register(req.query))));
+router.get('/own-repairs/:id',          ORP_ANY, asyncHandler(async (req, res) => res.json(await orp.getJob(req.params.id))));
+router.post('/own-repairs/:id/start',   allow(I('own-repair-tracking'), I('own-repair-dashboard')), asyncHandler(async (req, res) => res.json(await orp.startJob(req.user, req.params.id, req.body || {}))));
+router.post('/own-repairs/:id/receive', T('own-repair-outward'), asyncHandler(async (req, res) => res.json(await orp.receiveJob(req.user, req.params.id, req.body || {}))));
+router.post('/own-repairs/:id/cancel',  allow(I('own-repair-tracking'), I('own-repair-dashboard')), asyncHandler(async (req, res) => res.json(await orp.cancelJob(req.user, req.params.id, req.body?.reason))));
 router.post('/repairs/:id/cancel',  allow(I('repair-tracking'), I('repair-inward')), asyncHandler(async (req, res) => res.json(await rp.cancelJob(req.user, req.params.id, req.body?.reason))));
 export default router;

@@ -31,6 +31,7 @@ import { SuppliersPage, SupplierGroupsPage } from '../pages/inventory/SupplierPa
 import { SkuEnquiryPage, SkuPriceCheckPage, SkuActivityPage, SkuGenerationPage, SkuReversePage, SkuAlterationPage, TagWeightPage } from '../pages/inventory/ToolPages.jsx';
 import { HallmarkIssuePage, HallmarkReceiptPage, HallmarkRegisterPage } from '../pages/inventory/HallmarkPages.jsx';
 import { RepairInwardPage, RepairTrackingPage, RepairOutwardPage, RepairRegisterPage } from '../pages/inventory/RepairPages.jsx';
+import { OwnRepairDashboardPage, OwnRepairInwardPage, OwnRepairTrackingPage, OwnRepairOutwardPage, OwnRepairRegisterPage } from '../pages/inventory/OwnRepairPages.jsx';
 import SkuDesignCodePage from '../pages/masters/SkuDesignCodePage.jsx';
 import { StoneMasterPage, StoneAttributesPage } from '../pages/masters/StonePages.jsx';
 import { OrganizationPage, CompaniesPage, GstRegistrationsPage, BranchesPage, InvoiceSeriesPage, CountersPage, CompanyProfilePage, StatesPage } from '../pages/masters/OrgPages.jsx';
@@ -248,7 +249,12 @@ export default function AppRoutes() {
           <Route path="/inventory/repair-tracking" element={<RoleGuard roles={['ADMIN']}><RepairTrackingPage /></RoleGuard>} />
           <Route path="/inventory/repair-outward" element={<RoleGuard roles={['ADMIN']}><RepairOutwardPage /></RoleGuard>} />
           <Route path="/inventory/repair-register" element={<RoleGuard roles={['ADMIN']}><RepairRegisterPage /></RoleGuard>} />
-          <Route path="/inventory/:page" element={<RoleGuard roles={['ADMIN']}><InventoryPlaceholderPage /></RoleGuard>} />
+          <Route path="/inventory/own-repair-dashboard" element={<RoleGuard roles={['ADMIN']}><OwnRepairDashboardPage /></RoleGuard>} />
+      <Route path="/inventory/own-repair-inward" element={<RoleGuard roles={['ADMIN']}><OwnRepairInwardPage /></RoleGuard>} />
+      <Route path="/inventory/own-repair-tracking" element={<RoleGuard roles={['ADMIN']}><OwnRepairTrackingPage /></RoleGuard>} />
+      <Route path="/inventory/own-repair-outward" element={<RoleGuard roles={['ADMIN']}><OwnRepairOutwardPage /></RoleGuard>} />
+      <Route path="/inventory/own-repair-register" element={<RoleGuard roles={['ADMIN']}><OwnRepairRegisterPage /></RoleGuard>} />
+      <Route path="/inventory/:page" element={<RoleGuard roles={['ADMIN']}><InventoryPlaceholderPage /></RoleGuard>} />
           <Route path="/sales/dashboard" element={<RoleGuard roles={['ADMIN']}><SalesDashboardPage /></RoleGuard>} />
           <Route path="/sales/cash-counter" element={<RoleGuard roles={['ADMIN']}><CashCounterPage /></RoleGuard>} />
           <Route path="/sales/retail-pos" element={<RoleGuard roles={['ADMIN']}><RetailPosPage /></RoleGuard>} />

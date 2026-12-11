@@ -233,7 +233,7 @@ export async function activity(q = {}) {
       select: { pieceId: true, barcode: true, bill: { select: { billNo: true, createdAt: true, createdById: true } } }, take: CAP })
       .then((rows) => rows.map((l) => ({ at: l.bill.createdAt, pieceId: l.pieceId, barcode: l.barcode, action: 'PURCHASE_RETURN', userId: l.bill.createdById, toStatus: 'RETURNED', note: `Returned to supplier on ${l.bill.billNo}` }))));
   }
-  const TOOL_ACTIONS = ['ALTERED', 'TAG_WEIGHT', 'TAG_WEIGHT_CLEARED', 'REVERSED', 'HALLMARK_ISSUED', 'HALLMARK_RECEIVED', 'DESIGN_CHANGED'];
+  const TOOL_ACTIONS = ['ALTERED', 'TAG_WEIGHT', 'TAG_WEIGHT_CLEARED', 'REVERSED', 'HALLMARK_ISSUED', 'HALLMARK_RECEIVED', 'DESIGN_CHANGED', 'REPAIR_ISSUED', 'REPAIR_RECEIVED'];
   if (!q.action || TOOL_ACTIONS.includes(q.action)) {
     jobs.push(prisma.stockActivity.findMany({ where: { ...dated('createdAt'), ...pieceFilter, ...byUser('userId'), ...(q.action && { action: q.action }) }, orderBy: { createdAt: 'desc' }, take: CAP })
       .then((rows) => rows.map((a) => ({ at: a.createdAt, pieceId: a.pieceId, barcode: a.barcode, action: a.action, userId: a.userId, fromStatus: a.fromStatus, toStatus: a.toStatus, note: a.details?.note || null, details: a.details }))));
@@ -594,4 +594,4 @@ export async function changeDesign(user, b) {
   return { updated: moving.length, skipped: pieces.length - moving.length, target: { designCode: target.designCode, name: target.name } };
 }
 
-export const ACTIONS = ['CREATED', 'TRANSFER_SENT', 'TRANSFER_RECEIVED', 'APPROVAL_ISSUED', 'PURCHASE_RETURN', 'ALTERED', 'TAG_WEIGHT', 'TAG_WEIGHT_CLEARED', 'REVERSED', 'HALLMARK_ISSUED', 'HALLMARK_RECEIVED', 'DESIGN_CHANGED'];
+export const ACTIONS = ['CREATED', 'TRANSFER_SENT', 'TRANSFER_RECEIVED', 'APPROVAL_ISSUED', 'PURCHASE_RETURN', 'ALTERED', 'TAG_WEIGHT', 'TAG_WEIGHT_CLEARED', 'REVERSED', 'HALLMARK_ISSUED', 'HALLMARK_RECEIVED', 'DESIGN_CHANGED', 'REPAIR_ISSUED', 'REPAIR_RECEIVED'];
