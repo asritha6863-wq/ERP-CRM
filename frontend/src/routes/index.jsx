@@ -19,6 +19,7 @@ import InventoryPlaceholderPage from '../pages/inventory/InventoryPlaceholderPag
 import SalesPlaceholderPage from '../pages/sales/SalesPlaceholderPage.jsx';
 import { StaffTargetsPage, BranchTargetsPage, IncentiveSetupPage, StaffIncentivesPage } from '../pages/performance/PerformancePages.jsx';
 import { ImportHubPage, BulkStockImportPage } from '../pages/imports/ImportPages.jsx';
+import * as RC from '../pages/reportCenter/StockReportPages.jsx';
 import { SchemeDashboardPage, SchemeManagementPage, EnrollmentApprovalsPage, SchemeMasterPage, SchemeAgreementPage, PaymentDuePage, CollectionHistoryPage, AdvanceBookingPage, LifecycleReportPage, SchemePlaceholderPage } from '../pages/schemes/SchemePages.jsx';
 import { SalesDashboardPage, CashCounterPage, RetailPosPage, EstimatesPage } from '../pages/sales/SalesPages.jsx';
 import CustomerDirectoryPage from '../pages/sales/CustomerDirectoryPage.jsx';
@@ -272,7 +273,25 @@ export default function AppRoutes() {
           <Route path="/sales/wholesale-billing" element={<RoleGuard roles={['ADMIN']}><WholesaleBillingPage /></RoleGuard>} />
           <Route path="/sales/sales-history" element={<RoleGuard roles={['ADMIN']}><SalesHistoryPage /></RoleGuard>} />
           <Route path="/sales/estimate-history" element={<RoleGuard roles={['ADMIN']}><EstimateHistoryPage /></RoleGuard>} />
-          <Route path="/imports" element={<Navigate to="/imports/hub" replace />} />
+          <Route path="/report-center" element={<Navigate to="/report-center/profit-loss" replace />} />
+      <Route path="/report-center/profit-loss" element={<RoleGuard roles={['ADMIN']}><ProfitLossPage /></RoleGuard>} />
+      <Route path="/report-center/daily-closing" element={<RoleGuard roles={['ADMIN']}><RC.DailyClosingPage /></RoleGuard>} />
+      <Route path="/report-center/current-stock" element={<RoleGuard roles={['ADMIN']}><RC.CurrentStockPage /></RoleGuard>} />
+      <Route path="/report-center/stock-balance" element={<RoleGuard roles={['ADMIN']}><RC.StockBalancePage /></RoleGuard>} />
+      <Route path="/report-center/carat-stock" element={<RoleGuard roles={['ADMIN']}><RC.CaratStockPage /></RoleGuard>} />
+      <Route path="/report-center/carat-sales" element={<RoleGuard roles={['ADMIN']}><RC.CaratSalesPage /></RoleGuard>} />
+      <Route path="/report-center/touch-wise" element={<RoleGuard roles={['ADMIN']}><RC.TouchWisePage /></RoleGuard>} />
+      <Route path="/report-center/stock-ledger" element={<RoleGuard roles={['ADMIN']}><RC.StockLedgerPage /></RoleGuard>} />
+      <Route path="/report-center/bulk-ledger" element={<RoleGuard roles={['ADMIN']}><RC.BulkLedgerPage /></RoleGuard>} />
+      <Route path="/report-center/stock-summary" element={<RoleGuard roles={['ADMIN']}><RC.StockSummaryPage /></RoleGuard>} />
+      <Route path="/report-center/average-stock" element={<RoleGuard roles={['ADMIN']}><RC.AverageStockPage /></RoleGuard>} />
+      <Route path="/report-center/category-register" element={<RoleGuard roles={['ADMIN']}><RC.CategoryRegisterPage /></RoleGuard>} />
+      <Route path="/report-center/product-register" element={<RoleGuard roles={['ADMIN']}><RC.ProductRegisterPage /></RoleGuard>} />
+      <Route path="/report-center/old-gold-register" element={<RoleGuard roles={['ADMIN']}><RC.OldGoldRegisterPage /></RoleGuard>} />
+      <Route path="/report-center/stock-value" element={<RoleGuard roles={['ADMIN']}><RC.StockValuePage /></RoleGuard>} />
+      <Route path="/report-center/stock-counting" element={<RoleGuard roles={['ADMIN']}><RC.StockCountingPage /></RoleGuard>} />
+      <Route path="/report-center/barcoding" element={<RoleGuard roles={['ADMIN']}><RC.BarcodingPage /></RoleGuard>} />
+      <Route path="/imports" element={<Navigate to="/imports/hub" replace />} />
       <Route path="/imports/hub" element={<RoleGuard roles={['ADMIN']}><ImportHubPage /></RoleGuard>} />
       <Route path="/imports/bulk-stock" element={<RoleGuard roles={['ADMIN']}><BulkStockImportPage /></RoleGuard>} />
       <Route path="/performance" element={<Navigate to="/performance/staff-targets" replace />} />

@@ -15,7 +15,8 @@ import { SALES_GROUPS, SALES_ITEMS } from './salesMenu.js';
 import { SCHEME_GROUPS, SCHEME_ITEMS } from './schemeMenu.js';
 import { PERFORMANCE_GROUPS, PERFORMANCE_ITEMS } from './performanceMenu.js';
 import { IMPORT_GROUPS, IMPORT_ITEMS } from './importMenu.js';
-import { ShoppingCart, Download } from 'lucide-react';
+import { REPORT_CENTER_GROUPS, REPORT_CENTER_ITEMS } from './reportCenterMenu.js';
+import { ShoppingCart, Download, BarChart3 as ReportsIcon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useTabs } from '../../context/TabContext.jsx';
 import { canAccessId, PRODUCT_ITEMS } from '../../utils/accessMenu.js';
@@ -197,6 +198,7 @@ const RAIL = [
   { id: 'schemes', label: 'Schemes', icon: Gift,        panel: true, title: 'Schemes' },
   { id: 'performance', label: 'Performance', icon: TrendingUp, panel: true, title: 'Performance' },
   { id: 'imports', label: 'Excel Import', icon: Download, panel: true, title: 'Excel Import' },
+  { id: 'reportcenter', label: 'Reports', icon: ReportsIcon, panel: true, title: 'Reports' },
 ];
 const moduleOf = (path) => (path.startsWith('/finance') ? 'finance'
   : path.startsWith('/inventory') ? 'inventory'
@@ -204,6 +206,7 @@ const moduleOf = (path) => (path.startsWith('/finance') ? 'finance'
   : path.startsWith('/schemes') ? 'schemes'
   : path.startsWith('/performance') ? 'performance'
   : path.startsWith('/imports') ? 'imports'
+  : path.startsWith('/report-center') ? 'reportcenter'
   : path.startsWith('/masters') ? 'master'
   : path.startsWith('/catalog') ? 'catalog'
   : path === '/dashboard' ? 'home' : 'crm');
@@ -216,7 +219,7 @@ const PANEL_CLOSED_KEY = 'navPanelClosed';
 /** Page title for the top bar, from the menu labels */
 export function titleFor(pathname) {
   if (pathname.startsWith('/catalog')) return 'Catalog';
-  const all = [...NAV.flatMap((n) => (n.children ? n.children : [n])), ...FINANCE_ITEMS, ...INVENTORY_ITEMS, ...SALES_ITEMS, ...SCHEME_ITEMS, ...PERFORMANCE_ITEMS, ...IMPORT_ITEMS];
+  const all = [...NAV.flatMap((n) => (n.children ? n.children : [n])), ...FINANCE_ITEMS, ...INVENTORY_ITEMS, ...SALES_ITEMS, ...SCHEME_ITEMS, ...PERFORMANCE_ITEMS, ...IMPORT_ITEMS, ...REPORT_CENTER_ITEMS];
   const hit = all.filter((i) => i.path && (pathname === i.path || pathname.startsWith(i.path + '/')))
     .sort((a, b) => b.path.length - a.path.length)[0];
   return hit?.label || '';
@@ -296,9 +299,10 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
   const schemeItems = SCHEME_ITEMS.filter((i) => canAccessId(user, i.id));
   const performanceItems = PERFORMANCE_ITEMS.filter((i) => canAccessId(user, i.id));
   const importItems = IMPORT_ITEMS.filter((i) => canAccessId(user, i.id));
+  const reportItems = REPORT_CENTER_ITEMS.filter((i) => canAccessId(user, i.id));
   // A module shows on the icon bar only when the user can open at least one of its pages
   const rail = RAIL.filter((r) => (r.id === 'master' ? masterItems.length > 0 : r.id === 'finance' ? financeItems.length > 0
-    : r.id === 'inventory' ? inventoryItems.length > 0 : r.id === 'sales' ? salesItems.length > 0 : r.id === 'schemes' ? schemeItems.length > 0 : r.id === 'performance' ? performanceItems.length > 0 : r.id === 'imports' ? importItems.length > 0 : r.id === 'catalog' ? canAccessId(user, 'catalog')
+    : r.id === 'inventory' ? inventoryItems.length > 0 : r.id === 'sales' ? salesItems.length > 0 : r.id === 'schemes' ? schemeItems.length > 0 : r.id === 'performance' ? performanceItems.length > 0 : r.id === 'imports' ? importItems.length > 0 : r.id === 'reportcenter' ? reportItems.length > 0 : r.id === 'catalog' ? canAccessId(user, 'catalog')
     : r.id === 'crm' ? visible.some((item) => item.id !== 'dashboard' && item.id !== 'masters') : true));
 
   // On phones the drawer always shows a menu: the chosen one, else the current module's, else CRM
@@ -433,6 +437,10 @@ export default function Sidebar({ open: drawerOpen = false, onClose = () => {} }
             )}
             {shown === 'performance' && (
               <MasterSection items={performanceItems} groupList={PERFORMANCE_GROUPS} searchLabel="performance"
+                rowClass={ROW} idleClass={IDLE} activeClass={ACTIVE} isActive={isActive} onNavigate={handleNav} />
+            )}
+            {shown === 'reportcenter' && (
+              <MasterSection items={reportItems} groupList={REPORT_CENTER_GROUPS} searchLabel="reports"
                 rowClass={ROW} idleClass={IDLE} activeClass={ACTIVE} isActive={isActive} onNavigate={handleNav} />
             )}
             {shown === 'imports' && (
