@@ -18,6 +18,7 @@ import FinancePlaceholderPage from '../pages/finance/FinancePlaceholderPage.jsx'
 import InventoryPlaceholderPage from '../pages/inventory/InventoryPlaceholderPage.jsx';
 import SalesPlaceholderPage from '../pages/sales/SalesPlaceholderPage.jsx';
 import { StaffTargetsPage, BranchTargetsPage, IncentiveSetupPage, StaffIncentivesPage } from '../pages/performance/PerformancePages.jsx';
+import { ImportHubPage, BulkStockImportPage } from '../pages/imports/ImportPages.jsx';
 import { SchemeDashboardPage, SchemeManagementPage, EnrollmentApprovalsPage, SchemeMasterPage, SchemeAgreementPage, PaymentDuePage, CollectionHistoryPage, AdvanceBookingPage, LifecycleReportPage, SchemePlaceholderPage } from '../pages/schemes/SchemePages.jsx';
 import { SalesDashboardPage, CashCounterPage, RetailPosPage, EstimatesPage } from '../pages/sales/SalesPages.jsx';
 import CustomerDirectoryPage from '../pages/sales/CustomerDirectoryPage.jsx';
@@ -271,7 +272,10 @@ export default function AppRoutes() {
           <Route path="/sales/wholesale-billing" element={<RoleGuard roles={['ADMIN']}><WholesaleBillingPage /></RoleGuard>} />
           <Route path="/sales/sales-history" element={<RoleGuard roles={['ADMIN']}><SalesHistoryPage /></RoleGuard>} />
           <Route path="/sales/estimate-history" element={<RoleGuard roles={['ADMIN']}><EstimateHistoryPage /></RoleGuard>} />
-          <Route path="/performance" element={<Navigate to="/performance/staff-targets" replace />} />
+          <Route path="/imports" element={<Navigate to="/imports/hub" replace />} />
+      <Route path="/imports/hub" element={<RoleGuard roles={['ADMIN']}><ImportHubPage /></RoleGuard>} />
+      <Route path="/imports/bulk-stock" element={<RoleGuard roles={['ADMIN']}><BulkStockImportPage /></RoleGuard>} />
+      <Route path="/performance" element={<Navigate to="/performance/staff-targets" replace />} />
       <Route path="/performance/staff-targets" element={<RoleGuard roles={['ADMIN']}><StaffTargetsPage /></RoleGuard>} />
       <Route path="/performance/branch-targets" element={<RoleGuard roles={['ADMIN']}><BranchTargetsPage /></RoleGuard>} />
       <Route path="/performance/incentive-setup" element={<RoleGuard roles={['ADMIN']}><IncentiveSetupPage /></RoleGuard>} />

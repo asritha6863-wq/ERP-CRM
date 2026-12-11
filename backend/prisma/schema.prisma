@@ -2995,3 +2995,43 @@ model StaffIncentive {
   @@index([userId, status])
   @@index([date])
 }
+
+// ── Excel Import ──────────────────────────────────────────
+// One upload through the Import Hub (history)
+model ImportJob {
+  id        String   @id @default(cuid())
+  kind      String   // LEADS | CUSTOMERS | SUPPLIERS | SKU
+  fileName  String?
+  rows      Int
+  imported  Int
+  skipped   Int      @default(0)
+  failed    Int      @default(0)
+  errors    Json?    // first 200 row errors
+  userId    String?
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
+
+// Bulk Stock Import: non-barcode stock and old gold entered by weight. Lines post LooseStockMovement (BULK_IMPORT).
+// Cancelling posts the reverse movements (BULK_IMPORT_CANCEL) if the stock is still there.
+model BulkStockImport {
+  id            String   @id @default(cuid())
+  importNo      String   @unique // BSI/2026-27/0001
+  financialYear String
+  date          DateTime @db.Date
+  branchId      String
+  remarks       String?
+  lines         Json     // [{ productId, label, qty, touch, grossWt, stoneWt, netWt, pureWt }]
+  qty           Int
+  grossWt       Decimal  @db.Decimal(12, 3)
+  stoneWt       Decimal  @db.Decimal(12, 3)
+  netWt         Decimal  @db.Decimal(12, 3)
+  pureWt        Decimal  @db.Decimal(12, 3)
+  status        String   @default("ACTIVE") // ACTIVE | CANCELLED
+  cancelReason  String?
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  @@index([date])
+  @@index([branchId])
+}

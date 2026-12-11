@@ -39,6 +39,7 @@ import salesRoutes from './routes/sales.routes.js';
 import sysconfigRoutes from './routes/sysconfig.routes.js';
 import schemeRoutes from './routes/scheme.routes.js';
 import performanceRoutes from './routes/performance.routes.js';
+import importsRoutes from './routes/imports.routes.js';
 import financeMasterRoutes from './routes/finMastersLedger.routes.js';
 import { errorHandler } from './middleware/error.middleware.js';
 
@@ -98,6 +99,7 @@ app.use('/api/sales', salesRoutes);
 app.use('/api/sysconfig', sysconfigRoutes);
 app.use('/api/schemes', schemeRoutes);
 app.use('/api/performance', performanceRoutes);
+app.use('/api/imports', importsRoutes);
 app.use('/api/finance-masters', financeMasterRoutes);
 
 // 404 handler
