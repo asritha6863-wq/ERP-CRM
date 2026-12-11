@@ -10,6 +10,7 @@ export const getOne  = asyncHandler(async (req, res) => {
   if (!lead) return res.status(404).json({ error: 'Lead not found' });
   res.json(lead);
 });
+export const checkPhone = asyncHandler(async (req, res) => res.json(await leadService.checkPhone(req.query)));
 export const create  = asyncHandler(async (req, res) => res.status(201).json(await leadService.createLead(req.user, req.body)));
 export const update  = asyncHandler(async (req, res) => res.json(await leadService.updateLead(req.user, req.params.id, req.body)));
 export const bulkAssign = asyncHandler(async (req, res) => res.json(await leadService.bulkAssign(req.user, req.body)));

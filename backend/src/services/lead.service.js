@@ -248,6 +248,30 @@ async function checkOwner(ownerId, branchId) {
   return ownerId;
 }
 
+/**
+ * A mobile number can belong to one lead only: it may not match another lead's mobile or alternate phone.
+ * phones are already normalised; excludeId skips the lead being edited.
+ */
+async function assertPhonesFree(phones, excludeId) {
+  const list = [...new Set(phones.filter(Boolean))];
+  if (!list.length) return;
+  const dup = await prisma.lead.findFirst({
+    where: { OR: [{ phone: { in: list } }, { altPhone: { in: list } }], ...(excludeId && { NOT: { id: excludeId } }) },
+    select: { firstName: true, lastName: true, phone: true, altPhone: true },
+  });
+  if (dup) {
+    const n = list.find((p) => p === dup.phone || p === dup.altPhone);
+    throw { statusCode: 409, message: `${n} is already registered for the lead ${[dup.firstName, dup.lastName].filter(Boolean).join(' ')}. Duplicate mobile numbers are not allowed.` };
+  }
+}
+/** For the lead form: is this number free? Query: { phone, excludeId? } */
+export async function checkPhone(q = {}) {
+  const phone = normalizeMobile(q.phone);
+  if (!phone) return { taken: false };
+  try { await assertPhonesFree([phone], q.excludeId || null); return { taken: false }; }
+  catch (e) { if (e.statusCode === 409) return { taken: true, message: e.message }; throw e; }
+}
+
 export async function createLead(user, data) {
   data = { ...data };
   validateLeadInput(data, true);
@@ -258,6 +282,7 @@ export async function createLead(user, data) {
           altPhone, area } = data;
 
   if (!firstName?.trim()) throw { statusCode: 400, message: 'firstName is required' };
+  await assertPhonesFree([phone, altPhone]);
 
   // An explicit Outdoor/Instore choice wins; otherwise use the lead source's default channel
   let derivedChannel = CHANNELS.includes(channel) ? channel : 'OUTDOOR';
@@ -344,13 +369,8 @@ export async function updateLead(user, id, data) {
           assignedToId, tagNames, sentiment, rating, dueDate, notes,
           priority, marriageDate, dnf, expectedWeight, expectedAmount, altPhone, area, stageId } = data;
 
-  // Duplicate phone check (exclude self)
-  if (phone?.trim() && phone.trim() !== existing.phone) {
-    const dup = await prisma.lead.findFirst({
-      where: { phone: phone.trim(), NOT: { id } },
-    });
-    if (dup) throw { statusCode: 409, message: `Phone ${phone} is already registered` };
-  }
+  // Duplicate phone check (exclude self): a changed mobile or alternate phone must not belong to another lead
+  await assertPhonesFree([phone && phone !== existing.phone ? phone : null, altPhone && altPhone !== existing.altPhone ? altPhone : null], id);
 
   const activities = [];
 

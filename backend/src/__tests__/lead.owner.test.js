@@ -7,7 +7,7 @@ const users = {
 };
 const db = { user: { findUnique: async (q) => users[q?.where?.id] || null } };
 vi.mock('../utils/prisma.js', () => ({ default: db }));
-const { createLead, updateLead } = await import('../services/lead.service.js');
+const { createLead, updateLead, checkPhone } = await import('../services/lead.service.js');
 
 const admin = { id: 'admin', name: 'Admin', role: 'ADMIN' };
 const base = { firstName: 'Meera', phone: '9847012345', branchId: 'b1' };
@@ -26,5 +26,13 @@ describe('lead owner / employee', () => {
   it('on edit, moving the lead to another branch re-checks the current owner', async () => {
     db.lead = { findFirst: vi.fn(async () => ({ id: 'L1', phone: '9847012345', branchId: 'b1', ownerId: 'kochi' })) };
     await expect(updateLead(admin, 'L1', { branchId: 'b2' })).rejects.toMatchObject({ message: 'Anu does not belong to the selected branch' });
+  });
+
+  it('refuses a mobile number that is already another lead\'s mobile or alternate phone', async () => {
+    const other = { firstName: 'Ravi', lastName: 'K', phone: '9847099999', altPhone: '9847012345' };
+    db.lead = { findFirst: vi.fn(async ({ where }) => (where.OR ? (where.OR.some((c) => (c.phone || c.altPhone).in.includes('9847012345')) && where.NOT?.id !== 'R1' ? other : null) : null)) };
+    await expect(createLead(admin, base)).rejects.toMatchObject({ statusCode: 409, message: expect.stringContaining('9847012345 is already registered for the lead Ravi K') });
+    expect(await checkPhone({ phone: '9847012345' })).toMatchObject({ taken: true });
+    expect(await checkPhone({ phone: '9847012345', excludeId: 'R1' })).toEqual({ taken: false });
   });
 });

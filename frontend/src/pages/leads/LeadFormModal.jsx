@@ -3,6 +3,7 @@ import { X, ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import api from '../../services/api.js';
 import { rules } from '../../utils/validation.js';
 import PhoneInput from '../../components/ui/PhoneInput.jsx';
+import SearchSelect from '../../components/ui/SearchSelect.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 
 const EMPTY = {
@@ -126,6 +127,21 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
     }
   }, [open, form.selectExisting, contacts.length]);
 
+  // Warn as soon as a typed number already belongs to another lead (the server refuses it too)
+  const [dupPhone, setDupPhone] = useState({});
+  useEffect(() => {
+    if (!open) return undefined;
+    const t = setTimeout(() => {
+      for (const k of ['phone', 'altPhone']) {
+        const v = form[k];
+        if (!v || rules.mobile(v, { required: false })) { setDupPhone((d) => ({ ...d, [k]: undefined })); continue; }
+        api.get('/leads/check-phone', { params: { phone: v, excludeId: initial?.id || undefined } })
+          .then((r) => setDupPhone((d) => ({ ...d, [k]: r.data.taken ? r.data.message : undefined })))
+          .catch(() => {});
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [open, form.phone, form.altPhone, initial?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!open) return null;
 
   const pickContact = (id) => {
@@ -156,6 +172,8 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
       add('fullName', rules.name(form.fullName));
       add('phone',    rules.mobile(form.phone));
       add('altPhone', rules.mobile(form.altPhone, { required: false, label: 'Alternate phone' }));
+      if (!e.phone && dupPhone.phone) e.phone = dupPhone.phone;
+      if (!e.altPhone && dupPhone.altPhone) e.altPhone = dupPhone.altPhone;
       if (!e.altPhone && form.altPhone && form.altPhone === form.phone) {
         e.altPhone = 'Alternate phone must be different from the mobile number';
       }
@@ -363,11 +381,11 @@ export default function LeadFormModal({ open, onClose, initial, onSave, lookups 
                   </div>
                 </Field>
 
-                <Field label="MOBILE NUMBER *" error={err('phone')}>
+                <Field label="MOBILE NUMBER *" error={err('phone') || dupPhone.phone}>
                   <PhoneInput value={form.phone} onChange={(v) => set('phone', v)} invalid={!!err('phone')} />
                 </Field>
 
-                <Field label="ALTERNATE PHONE" error={err('altPhone')}>
+                <Field label="ALTERNATE PHONE" error={err('altPhone') || dupPhone.altPhone}>
                   <PhoneInput value={form.altPhone} onChange={(v) => set('altPhone', v)} invalid={!!err('altPhone')} placeholder="Alternate phone" />
                 </Field>
 
@@ -623,14 +641,9 @@ function MasterSelect({ value, onChange, options, placeholder }) {
   if (options.length === 0) {
     return <input value={value} onChange={(e) => onChange(e.target.value)} className={INPUT} placeholder={placeholder} />;
   }
-  const names = options.map((o) => o.name);
-  return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} className={INPUT}>
-      <option value="">{placeholder}</option>
-      {value && !names.includes(value) && <option value={value}>{value}</option>}
-      {names.map((n) => <option key={n} value={n}>{n}</option>)}
-    </select>
-  );
+  const opts = options.map((o) => ({ value: o.name, label: o.name, hint: o.pincode || undefined }));
+  if (value && !opts.some((o) => o.value === value)) opts.unshift({ value, label: value });
+  return <SearchSelect value={value} onChange={onChange} options={opts} placeholder={placeholder} className={INPUT} ariaLabel={placeholder} />;
 }
 
 // INPUT_BASE has no width so it can be combined with fixed/flex widths; INPUT is full width
