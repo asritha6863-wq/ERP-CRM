@@ -17,6 +17,7 @@ import ModelCatalogPage from '../pages/masters/ModelCatalogPage.jsx';
 import FinancePlaceholderPage from '../pages/finance/FinancePlaceholderPage.jsx';
 import InventoryPlaceholderPage from '../pages/inventory/InventoryPlaceholderPage.jsx';
 import SalesPlaceholderPage from '../pages/sales/SalesPlaceholderPage.jsx';
+import { SchemeDashboardPage, SchemeManagementPage, EnrollmentApprovalsPage, SchemeMasterPage, SchemeAgreementPage, PaymentDuePage, CollectionHistoryPage, SchemePlaceholderPage } from '../pages/schemes/SchemePages.jsx';
 import { SalesDashboardPage, CashCounterPage, RetailPosPage, EstimatesPage } from '../pages/sales/SalesPages.jsx';
 import CustomerDirectoryPage from '../pages/sales/CustomerDirectoryPage.jsx';
 import { B2bPosPage, WholesaleBillingPage, SalesHistoryPage, EstimateHistoryPage } from '../pages/sales/SalesBillingPages.jsx';
@@ -269,7 +270,16 @@ export default function AppRoutes() {
           <Route path="/sales/wholesale-billing" element={<RoleGuard roles={['ADMIN']}><WholesaleBillingPage /></RoleGuard>} />
           <Route path="/sales/sales-history" element={<RoleGuard roles={['ADMIN']}><SalesHistoryPage /></RoleGuard>} />
           <Route path="/sales/estimate-history" element={<RoleGuard roles={['ADMIN']}><EstimateHistoryPage /></RoleGuard>} />
-          <Route path="/sales/:page" element={<RoleGuard roles={['ADMIN']}><SalesPlaceholderPage /></RoleGuard>} />
+          <Route path="/schemes" element={<Navigate to="/schemes/scheme-dashboard" replace />} />
+      <Route path="/schemes/scheme-dashboard" element={<RoleGuard roles={['ADMIN']}><SchemeDashboardPage /></RoleGuard>} />
+      <Route path="/schemes/scheme-management" element={<RoleGuard roles={['ADMIN']}><SchemeManagementPage /></RoleGuard>} />
+      <Route path="/schemes/enrollment-approvals" element={<RoleGuard roles={['ADMIN']}><EnrollmentApprovalsPage /></RoleGuard>} />
+      <Route path="/schemes/scheme-master" element={<RoleGuard roles={['ADMIN']}><SchemeMasterPage /></RoleGuard>} />
+      <Route path="/schemes/agreement" element={<RoleGuard roles={['ADMIN']}><SchemeAgreementPage /></RoleGuard>} />
+      <Route path="/schemes/payment-due" element={<RoleGuard roles={['ADMIN']}><PaymentDuePage /></RoleGuard>} />
+      <Route path="/schemes/collection-history" element={<RoleGuard roles={['ADMIN']}><CollectionHistoryPage /></RoleGuard>} />
+      <Route path="/schemes/:page" element={<RoleGuard roles={['ADMIN']}><SchemePlaceholderPage /></RoleGuard>} />
+      <Route path="/sales/:page" element={<RoleGuard roles={['ADMIN']}><SalesPlaceholderPage /></RoleGuard>} />
           <Route path="/finance/:page"                element={<RoleGuard roles={['ADMIN']}><FinancePlaceholderPage /></RoleGuard>} />
           <Route path="/masters/items/sku-design-code" element={<RoleGuard roles={['ADMIN']}><SkuDesignCodePage /></RoleGuard>} />
           <Route path="/masters/items/models"       element={<RoleGuard roles={['ADMIN']}><ModelCatalogPage /></RoleGuard>} />

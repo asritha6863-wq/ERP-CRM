@@ -18,6 +18,7 @@ const db = {
   branch: { count: async ({ where }) => branches.filter((b) => b.id === where.id).length },
   financialYear: { findFirst: async () => null },
   postingRule: { findMany: async () => [] },
+  schemePayment: { count: async () => 0 },
   voucher: {
     findFirst: async ({ where }) => [...vouchers].reverse().find((v) => Object.entries(where).every(([k, w]) => (w && typeof w === 'object' ? String(v[k] || '').toLowerCase() === String(w.equals).toLowerCase() : v[k] === w))) || null,
     findUnique: async ({ where }) => vouchers.find((v) => v.id === where.id) || null,

@@ -34,6 +34,7 @@ const SYSTEM_ACCOUNTS = {
   OLD_GOLD_PURCHASE: ['Old Gold Purchase', 'PURCHASE_ACCOUNTS'],
   OLD_GOLD_SALES:    ['Old Gold Sales', 'SALES_ACCOUNTS'],
   REPAIR_INCOME:     ['Repair Income', 'SALES_ACCOUNTS'],
+  SCHEME_DEPOSITS:   ['Customer Scheme Deposits', 'CURRENT_LIABILITIES'],
   GST_INPUT_CGST:    ['Input CGST', 'DUTIES_TAXES'],
   GST_INPUT_SGST:    ['Input SGST', 'DUTIES_TAXES'],
   GST_INPUT_IGST:    ['Input IGST', 'DUTIES_TAXES'],
@@ -650,6 +651,7 @@ export async function cancelVoucher(user, id, reason) {
   if (v) await assertOpenDate(prisma, v.date);
   if (['PURCHASE', 'PURCHASE_RETURN', 'SALES'].includes(v?.type)) bad('This voucher was posted by Inventory or Sales. Cancel the entry there instead.');
   if (v?.type === 'CREDIT_NOTE' && await prisma.salesCreditNote.count({ where: { voucherId: v.id } })) bad('This credit note was issued from Sales and cannot be cancelled here.');
+  if (v && await prisma.schemePayment.count({ where: { voucherId: v.id } })) bad('This receipt was collected in Schemes. Cancel it in Schemes → Collection History.');
   if (!v) notFound('Voucher not found');
   if (v.status === 'CANCELLED') bad('This voucher is already cancelled');
   const why = text(reason, 300, 'Reason');

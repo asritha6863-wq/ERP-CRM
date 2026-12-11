@@ -14,7 +14,7 @@ import * as credit from '../services/sales/credit.service.js';
 const router = Router();
 const T = (p) => `sal-transactions-${p}`;
 const need = (...ids) => (req, res, next) => (can(req.user, ids) ? next() : res.status(403).json({ error: 'You do not have access to this section' }));
-const anySales = (req, res, next) => (req.user?.role === 'ADMIN' || canModule(req.user, ['sal-']) ? next() : res.status(403).json({ error: 'You do not have access to this section' }));
+const anySales = (req, res, next) => (req.user?.role === 'ADMIN' || canModule(req.user, ['sal-', 'sch-']) ? next() : res.status(403).json({ error: 'You do not have access to this section' }));
 
 const BILLING = [T('retail-pos'), T('estimates'), T('cash-counter')];
 const DIRECT = [T('b2b-pos'), T('wholesale-billing')]; // invoiced straight away, on the party's account
@@ -26,8 +26,8 @@ router.use(authenticate);
 router.get('/customers',             anySales, asyncHandler(async (req, res) => res.json(await customers.list(req.query))));
 router.get('/customers/gstin/:gstin', anySales, asyncHandler(async (req, res) => res.json(await customers.lookupGstin(req.params.gstin))));
 router.get('/customers/:id',         anySales, asyncHandler(async (req, res) => res.json(await customers.get(req.params.id))));
-router.post('/customers',            need('sal-master-customers', T('retail-pos'), ...DIRECT), asyncHandler(async (req, res) => res.status(201).json(await customers.create(req.user, req.body))));
-router.put('/customers/:id',         need('sal-master-customers', T('retail-pos'), ...DIRECT), asyncHandler(async (req, res) => res.json(await customers.update(req.params.id, req.body))));
+router.post('/customers',            need('sal-master-customers', T('retail-pos'), ...DIRECT, 'sch-transactions-scheme-management'), asyncHandler(async (req, res) => res.status(201).json(await customers.create(req.user, req.body))));
+router.put('/customers/:id',         need('sal-master-customers', T('retail-pos'), ...DIRECT, 'sch-transactions-scheme-management'), asyncHandler(async (req, res) => res.json(await customers.update(req.params.id, req.body))));
 
 router.get('/dashboard',             need('sal-dashboard'), asyncHandler(async (req, res) => res.json(await sale.dashboard(req.query))));
 
