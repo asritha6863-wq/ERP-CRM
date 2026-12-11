@@ -56,11 +56,17 @@ export default function useMaster(entity) {
     return res.data;
   };
 
+  const remove = async (id) => {
+    const res = await api.delete(`/masters/${entity}/${id}`);
+    fetchData();
+    return res.data;
+  };
+
   return {
     data, total, pages, page, setPage,
     search, setSearch: handleSearch,
     loading, error,
-    create, update, toggle, refetch: fetchData,
+    create, update, toggle, remove, refetch: fetchData,
     limit,
   };
 }

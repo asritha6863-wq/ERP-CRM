@@ -20,7 +20,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Plus, Search, Pencil, ToggleLeft, ToggleRight, Maximize2, Check } from 'lucide-react';
+import { Plus, Search, Pencil, ToggleLeft, ToggleRight, Maximize2, Check, Trash2 } from 'lucide-react';
 import useMaster from '../../hooks/useMaster.js';
 import Pagination from '../../components/ui/Pagination.jsx';
 import api from '../../services/api.js';
@@ -53,8 +53,17 @@ export default function CRMMasterScreen({ config }) {
     data, total, pages, page, setPage,
     search, setSearch,
     loading, error,
-    create, update, toggle, limit, refetch,
+    create, update, toggle, remove, limit, refetch,
   } = useMaster(config.entity);
+  const [deleting, setDeleting]   = useState(null);   // row awaiting delete confirmation
+  const [deleteError, setDeleteError] = useState('');
+  const [removing, setRemoving]   = useState(false);
+  const confirmDelete = async () => {
+    setRemoving(true); setDeleteError('');
+    try { await remove(deleting.id); setDeleting(null); }
+    catch (err) { setDeleteError(err.response?.data?.error || 'Delete failed'); }
+    finally { setRemoving(false); }
+  };
 
   const [modalOpen, setModalOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -283,6 +292,14 @@ export default function CRMMasterScreen({ config }) {
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
+                  <button
+                    onClick={() => { setDeleteError(''); setDeleting(row); }}
+                    className="p-1.5 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-600 transition-colors"
+                    title="Delete"
+                    aria-label={`Delete ${row.name}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </td>
               </tr>
             ))}
@@ -291,6 +308,19 @@ export default function CRMMasterScreen({ config }) {
       </div>
 
       <Pagination page={page} pages={pages} total={total} limit={limit} onPage={setPage} />
+      {deleting && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && setDeleting(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-3" role="dialog" aria-modal="true">
+            <h3 className="text-base font-bold text-gray-900">Delete "{deleting.name}"?</h3>
+            <p className="text-sm text-gray-500">This cannot be undone. An entry that is in use cannot be deleted; set it inactive instead.</p>
+            {deleteError && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{deleteError}</p>}
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setDeleting(null)} className="px-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100">Cancel</button>
+              <button onClick={confirmDelete} disabled={removing} className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold disabled:opacity-50">{removing ? 'Deleting…' : 'Delete'}</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Modal ────────────────────────────────────── */}
       {modalOpen && (

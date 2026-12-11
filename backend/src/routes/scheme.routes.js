@@ -9,6 +9,7 @@ import * as st from '../services/schemes/settlement.service.js';
 const router = Router();
 const T = (p) => `sch-transactions-${p}`;
 const M = (p) => `sch-master-${p}`;
+const RP = (p) => `sch-reports-${p}`;
 const deny = (res) => res.status(403).json({ error: 'You do not have access to this section' });
 const need = (...ids) => (req, res, next) => (can(req.user, ids) ? next() : deny(res));
 const anyScheme = (req, res, next) => (req.user?.role === 'ADMIN' || canModule(req.user, ['sch-']) ? next() : deny(res));
@@ -38,7 +39,7 @@ router.put('/enrollments/:id', need(MANAGE), h((r) => sc.updateEnrollment(r.para
 router.post('/enrollments/:id/approve', need(T('enrollment-approvals')), h((r) => sc.approve(r.user, r.params.id)));
 router.post('/enrollments/:id/reject', need(T('enrollment-approvals')), h((r) => sc.reject(r.user, r.params.id, r.body?.reason)));
 router.post('/enrollments/:id/cancel', need(MANAGE), h((r) => sc.cancelEnrollment(r.user, r.params.id, r.body?.reason)));
-router.post('/enrollments/:id/payments', need(MANAGE, T('payment-due')), asyncHandler(async (req, res) => res.status(201).json(await sc.collect(req.user, req.params.id, req.body || {}))));
+router.post('/enrollments/:id/payments', need(MANAGE, RP('payment-due')), asyncHandler(async (req, res) => res.status(201).json(await sc.collect(req.user, req.params.id, req.body || {}))));
 router.get('/enrollments/:id/settlement', need(MANAGE), h((r) => st.settlementPreview(r.params.id)));
 router.post('/enrollments/:id/redeem', need(MANAGE), h((r) => st.redeem(r.user, r.params.id, r.body || {})));
 router.post('/enrollments/:id/refund', need(MANAGE), h((r) => st.refund(r.user, r.params.id, r.body || {})));
@@ -55,8 +56,8 @@ router.get('/booking-rules/preview', need(BOOK), h((r) => st.previewBooking(r.qu
 router.get('/lifecycle', need('sch-reports-lifecycle-report'), h((r) => st.lifecycle(r.query)));
 
 // Collections
-router.get('/dues', need(T('payment-due')), h((r) => sc.dues(r.query)));
-router.get('/payments', need(T('collection-history'), MANAGE, T('scheme-dashboard')), h((r) => sc.listPayments(r.query)));
-router.post('/payments/:id/cancel', need(T('collection-history')), h((r) => sc.cancelPayment(r.user, r.params.id, r.body?.reason)));
+router.get('/dues', need(RP('payment-due')), h((r) => sc.dues(r.query)));
+router.get('/payments', need(RP('collection-history'), MANAGE, T('scheme-dashboard')), h((r) => sc.listPayments(r.query)));
+router.post('/payments/:id/cancel', need(RP('collection-history')), h((r) => sc.cancelPayment(r.user, r.params.id, r.body?.reason)));
 
 export default router;

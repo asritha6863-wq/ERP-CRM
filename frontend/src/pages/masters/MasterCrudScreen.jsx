@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Pencil, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Plus, Pencil, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
 import useMaster from '../../hooks/useMaster.js';
 import DataTable from '../../components/ui/DataTable.jsx';
 import Pagination from '../../components/ui/Pagination.jsx';
@@ -25,7 +25,7 @@ export default function MasterCrudScreen({ config }) {
     data, total, pages, page, setPage,
     search, setSearch,
     loading, error,
-    create, update, toggle, limit,
+    create, update, toggle, remove, limit,
   } = useMaster(config.entity);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -71,6 +71,12 @@ export default function MasterCrudScreen({ config }) {
     try { await toggle(row.id); } catch {}
   };
 
+  // Only entries nothing uses can be deleted; the server explains when one is in use
+  const handleDelete = async (row) => {
+    if (!window.confirm(`Delete "${row.name}"? This cannot be undone.`)) return;
+    try { await remove(row.id); } catch (err) { window.alert(err.response?.data?.error || 'Delete failed'); }
+  };
+
   // Build columns: config columns + optional isActive + actions
   const columns = [
     ...config.columns,
@@ -97,6 +103,14 @@ export default function MasterCrudScreen({ config }) {
             title="Edit"
           >
             <Pencil className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => handleDelete(row)}
+            className="p-1.5 rounded hover:bg-red-50 text-gray-500 hover:text-red-600"
+            title="Delete"
+            aria-label={`Delete ${row.name}`}
+          >
+            <Trash2 className="w-4 h-4" />
           </button>
           {config.hasIsActive && (
             <button

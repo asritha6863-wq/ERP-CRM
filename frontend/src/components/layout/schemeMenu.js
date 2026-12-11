@@ -7,11 +7,11 @@ const ITEMS = [
   ['transactions', 'scheme-dashboard',     'Scheme Dashboard',     Activity],
   ['transactions', 'scheme-management',    'Scheme Management',    CheckCircle2],
   ['transactions', 'enrollment-approvals', 'Enrollment Approvals', UserCheck],
-  ['transactions', 'payment-due',          'Payment Due',          Clock],
-  ['transactions', 'collection-history',   'Collection History',   DollarSign],
   ['master',       'scheme-master',        'Scheme Master',        Layers],
   ['master',       'agreement',            'Agreement',            FileText],
   ['master',       'advance-booking',      'Advance Booking',      CalendarDays],
+  ['reports',      'payment-due',          'Payment Due',          Clock],
+  ['reports',      'collection-history',   'Collection History',   DollarSign],
   ['reports',      'lifecycle-report',     'Scheme Lifecycle Report', Gift],
 ];
 export const SCHEME_GROUPS = [

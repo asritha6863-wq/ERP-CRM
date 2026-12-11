@@ -3,6 +3,8 @@ import multer from 'multer';
 import { importMasterFile } from '../controllers/import.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { can } from '../utils/access.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { isCrmMaster, deleteCrmMaster } from '../services/crmMasterDelete.service.js';
 import {
   listMaster,
   getMaster,
@@ -44,7 +46,9 @@ router.post('/:entity',      masterAccess, createMaster);
 router.put('/:entity/:id',   masterAccess, updateMaster);
 router.post('/:entity/import-rows', masterAccess, importMasterRows);   // product masters: preview / import parsed rows
 router.patch('/:entity/:id/toggle', masterAccess, toggleMaster);
-router.delete('/:entity/:id', masterAccess, deleteMaster);   // product masters only, when unused
+// CRM masters and product masters can be deleted only when nothing uses the entry
+const deleteCrm = asyncHandler(async (req, res) => res.json(await deleteCrmMaster(req.params.entity, req.params.id)));
+router.delete('/:entity/:id', masterAccess, (req, res, next) => (isCrmMaster(req.params.entity) ? deleteCrm(req, res, next) : deleteMaster(req, res, next)));
 
 export default router;
 
