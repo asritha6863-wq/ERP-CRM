@@ -17,7 +17,7 @@ import ModelCatalogPage from '../pages/masters/ModelCatalogPage.jsx';
 import FinancePlaceholderPage from '../pages/finance/FinancePlaceholderPage.jsx';
 import InventoryPlaceholderPage from '../pages/inventory/InventoryPlaceholderPage.jsx';
 import SalesPlaceholderPage from '../pages/sales/SalesPlaceholderPage.jsx';
-import { SchemeDashboardPage, SchemeManagementPage, EnrollmentApprovalsPage, SchemeMasterPage, SchemeAgreementPage, PaymentDuePage, CollectionHistoryPage, SchemePlaceholderPage } from '../pages/schemes/SchemePages.jsx';
+import { SchemeDashboardPage, SchemeManagementPage, EnrollmentApprovalsPage, SchemeMasterPage, SchemeAgreementPage, PaymentDuePage, CollectionHistoryPage, AdvanceBookingPage, LifecycleReportPage, SchemePlaceholderPage } from '../pages/schemes/SchemePages.jsx';
 import { SalesDashboardPage, CashCounterPage, RetailPosPage, EstimatesPage } from '../pages/sales/SalesPages.jsx';
 import CustomerDirectoryPage from '../pages/sales/CustomerDirectoryPage.jsx';
 import { B2bPosPage, WholesaleBillingPage, SalesHistoryPage, EstimateHistoryPage } from '../pages/sales/SalesBillingPages.jsx';
@@ -278,6 +278,8 @@ export default function AppRoutes() {
       <Route path="/schemes/agreement" element={<RoleGuard roles={['ADMIN']}><SchemeAgreementPage /></RoleGuard>} />
       <Route path="/schemes/payment-due" element={<RoleGuard roles={['ADMIN']}><PaymentDuePage /></RoleGuard>} />
       <Route path="/schemes/collection-history" element={<RoleGuard roles={['ADMIN']}><CollectionHistoryPage /></RoleGuard>} />
+      <Route path="/schemes/advance-booking" element={<RoleGuard roles={['ADMIN']}><AdvanceBookingPage /></RoleGuard>} />
+      <Route path="/schemes/lifecycle-report" element={<RoleGuard roles={['ADMIN']}><LifecycleReportPage /></RoleGuard>} />
       <Route path="/schemes/:page" element={<RoleGuard roles={['ADMIN']}><SchemePlaceholderPage /></RoleGuard>} />
       <Route path="/sales/:page" element={<RoleGuard roles={['ADMIN']}><SalesPlaceholderPage /></RoleGuard>} />
           <Route path="/finance/:page"                element={<RoleGuard roles={['ADMIN']}><FinancePlaceholderPage /></RoleGuard>} />

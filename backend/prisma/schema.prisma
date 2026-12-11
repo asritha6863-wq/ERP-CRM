@@ -2880,6 +2880,14 @@ model SchemeEnrollment {
   rejectReason  String?
   cancelReason  String?
   closedAt      DateTime?
+  // Settlement: REDEEMED (balance + bonus moved to a customer advance for a purchase) or REFUNDED (paid back, less any deduction)
+  closeType     String?
+  bonusAmount   Decimal?  @db.Decimal(14, 2)
+  deduction     Decimal?  @db.Decimal(14, 2)
+  refundAmount  Decimal?  @db.Decimal(14, 2)
+  benefits      Json?     // the agreement benefits that applied when redeemed
+  advanceId     String?   // CustomerAdvance created on redemption
+  settlementVoucherId String?
   createdById   String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -2913,4 +2921,20 @@ model SchemePayment {
   @@index([enrollmentId])
   @@index([date])
   @@index([status])
+}
+
+// Advance Booking rules: the customer pays bookingPct % of the value to lock today's rate for validityDays
+model SchemeBookingRule {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  agreementId  String?  // null = global
+  bookingPct   Decimal  @db.Decimal(5, 2)
+  validityDays Int
+  minAdvance   Decimal  @default(0) @db.Decimal(14, 2)
+  maxAdvance   Decimal? @db.Decimal(14, 2)
+  postExpiry   String   @default("NORMAL_RATE") // NORMAL_RATE | BOOKED_RATE | LOWER_RATE
+  remarks      String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }

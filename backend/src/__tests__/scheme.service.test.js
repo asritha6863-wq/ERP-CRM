@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { db, T } = vi.hoisted(() => {
+const { db, T: T_ } = vi.hoisted(() => {
   const T = {};
   let n = 0;
   const KIDS = { voucher: ['voucherLine', 'voucherId'] };
@@ -22,7 +22,7 @@ const { db, T } = vi.hoisted(() => {
     if (!r) return r;
     const o = { ...r };
     if (KIDS[name]) { const [t, fk] = KIDS[name]; o.lines = T[t].filter((l) => l[fk] === r.id); }
-    if (include?.payments) o.payments = T.schemePayment.filter((p) => p.enrollmentId === r.id).map((p) => ({ ...p }));
+    if (include?.payments) o.payments = T_.schemePayment.filter((p) => p.enrollmentId === r.id).map((p) => ({ ...p }));
     if (include?.enrollment) o.enrollment = { ...T.schemeEnrollment.find((e) => e.id === r.enrollmentId) };
     return o;
   };
@@ -51,18 +51,19 @@ const { db, T } = vi.hoisted(() => {
       return [...gs.values()].map((g) => ({ [by[0]]: g[by[0]], _count: { _all: g.rows.length }, _sum: { amount: sumOf(g.rows, 'amount'), paidAmount: sumOf(g.rows, 'paidAmount') } })); },
   });
   const db = {};
-  for (const t of ['schemePlan', 'schemeAgreement', 'schemeEnrollment', 'schemePayment', 'branch', 'customer', 'user', 'productMaster', 'metalRate', 'financeAccount', 'voucher', 'voucherLine', 'financialYear', 'postingRule']) db[t] = table(t);
+  for (const t of ['schemePlan', 'schemeAgreement', 'schemeEnrollment', 'schemePayment', 'branch', 'customer', 'user', 'productMaster', 'metalRate', 'financeAccount', 'voucher', 'voucherLine', 'financialYear', 'postingRule', 'customerAdvance', 'schemeBookingRule']) db[t] = table(t);
   db.$transaction = async (fn) => fn(db);
   return { db, T };
 });
 vi.mock('../utils/prisma.js', () => ({ default: db }));
 const sc = await import('../services/schemes/scheme.service.js');
+const st = await import('../services/schemes/settlement.service.js');
 const user = { id: 'u1' };
 
 beforeEach(() => {
-  for (const k of Object.keys(db)) if (!k.startsWith('$')) T[k] = [];
-  Object.assign(T, {
-    branch: [{ id: 'b1', name: 'Kozhikode' }], user: [{ id: 'u1', name: 'Admin', isActive: true }, { id: 's1', name: 'Sayan', isActive: true }],
+  for (const k of Object.keys(db)) if (!k.startsWith('$')) T_[k] = [];
+  Object.assign(T_, {
+    branch: [{ id: 'b1', name: 'Kozhikode', code: 'KZD' }], user: [{ id: 'u1', name: 'Admin', isActive: true }, { id: 's1', name: 'Sayan', isActive: true }],
     customer: [{ id: 'c1', firstName: 'Sakunthala', lastName: '', phone: '8086557700', address: 'Kallai', city: 'Kozhikode' }],
     productMaster: [{ id: 'p22', type: 'PURITY', name: '22K' }, { id: 'cat1', type: 'CATEGORY', name: 'Diamond' }],
     metalRate: [{ id: 'r1', branchId: 'b1', purityId: 'p22', ratePerGram: '12000.00' }],
@@ -107,10 +108,10 @@ describe('schemes', () => {
     const r = await pay(e, '2000');
     expect(r.payment).toMatchObject({ receiptNo: 'NMJ01/GF/2025-26/0001', installmentFrom: 1, installmentTo: 2, amount: 2000, goldWt: 0.166, rate: 12000 });
     expect(r.account).toMatchObject({ paidCount: 2, paidAmount: 2000, nextInstallment: 3, nextDueDate: '2026-02-10' });
-    const v = T.voucher[0];
+    const v = T_.voucher[0];
     expect(v).toMatchObject({ type: 'RECEIPT', referenceNo: 'NMJ01/GF/2025-26/0001' });
-    expect(T.voucherLine.map((l) => [l.debit, l.credit])).toEqual([['2000.00', '0.00'], ['0.00', '2000.00']]);
-    expect(T.financeAccount.find((a) => a.systemKey === 'SCHEME_DEPOSITS')).toBeTruthy();
+    expect(T_.voucherLine.map((l) => [l.debit, l.credit])).toEqual([['2000.00', '0.00'], ['0.00', '2000.00']]);
+    expect(T_.financeAccount.find((a) => a.systemKey === 'SCHEME_DEPOSITS')).toBeTruthy();
     await expect(pay(e, '2000')).rejects.toMatchObject({ message: expect.stringContaining('Only 1 installment') });
     expect((await pay(e, '1000')).account).toMatchObject({ status: 'MATURED', paidCount: 3, nextDueDate: null });
   });
@@ -135,7 +136,7 @@ describe('schemes', () => {
     await expect(sc.cancelPayment(user, a.payment.id, 'wrong entry')).rejects.toMatchObject({ message: 'Cancel the latest receipt of this account first' });
     const after = await sc.cancelPayment(user, b.payment.id, 'wrong entry');
     expect(after).toMatchObject({ paidCount: 1, paidAmount: 1000, status: 'ACTIVE' });
-    expect(T.voucher.find((v) => v.id === T.schemePayment[1].voucherId).status).toBe('CANCELLED');
+    expect(T_.voucher.find((v) => v.id === T_.schemePayment[1].voucherId).status).toBe('CANCELLED');
     await expect(sc.cancelEnrollment(user, e.id, 'customer left')).rejects.toMatchObject({ message: expect.stringContaining('has payments') });
   });
 
@@ -155,5 +156,51 @@ describe('schemes', () => {
     const d = await sc.dues({ from: '2026-01-01', to: '2026-01-31' });
     expect(d.data.map((x) => [x.accountNo, x.nextDueDate, x.nextInstallment])).toEqual([['NMJ01/GFAP/2025-26/0001', '2026-01-10', 2]]);
     expect((await sc.dues({ from: '2026-02-01', to: '2026-02-28' })).data).toEqual([]);
+  });
+
+  it('Finish: paid + best agreement bonus becomes an open customer advance; discounts are noted', async () => {
+    const p = await plan({ duration: 2, requiresApproval: false });
+    await sc.saveAgreement(null, { schemeId: p.id, label: 'Loyalty', categoryIds: ['cat1'], rules: [
+      { minInstallments: 1, benefitType: 'BONUS_PCT', value: 5 }, { minInstallments: 2, benefitType: 'BONUS_PCT', value: 10 }, { minInstallments: 2, benefitType: 'DIAMOND_DISCOUNT_PCT', value: 30 }, { minInstallments: 5, benefitType: 'BONUS_AMOUNT', value: 999 }] });
+    const e = await join(p);
+    await pay(e, '2000');
+    const pv = await st.settlementPreview(e.id);
+    expect(pv).toMatchObject({ paid: 2000, bonus: 200, redeemValue: 2200, matured: true });
+    expect(pv.benefits.map((b) => b.text)).toEqual(['10% Bonus on Diamond', '30% Diamond discount on Diamond']);
+    const done = await st.redeem(user, e.id, {});
+    expect(done).toMatchObject({ status: 'CLOSED', closeType: 'REDEEMED', bonusAmount: 200 });
+    const adv = T_.customerAdvance[0];
+    expect(adv).toMatchObject({ status: 'OPEN', amount: '2200.00', customerId: 'c1', advanceNo: expect.stringMatching(/^ADV\/KZD\//) });
+    expect(adv.note).toContain('30% Diamond discount');
+    const j = T_.voucher.find((v) => v.type === 'JOURNAL');
+    expect(T_.voucherLine.filter((l) => l.voucherId === j.id).map((l) => [l.debit, l.credit])).toEqual([['2000.00', '0.00'], ['200.00', '0.00'], ['0.00', '2200.00']]);
+    await expect(st.redeem(user, e.id, {})).rejects.toMatchObject({ message: 'This account is closed' });
+  });
+
+  it('Repay: refunds paid less the deduction', async () => {
+    const p = await plan({ requiresApproval: false });
+    const e = await join(p);
+    await pay(e, '3000');
+    await expect(st.refund(user, e.id, { deduction: '4000', method: 'CASH', accountId: 'cash', reason: 'leaving town' })).rejects.toMatchObject({ message: expect.stringContaining('between') });
+    const done = await st.refund(user, e.id, { deduction: '300', method: 'CASH', accountId: 'cash', reason: 'leaving town' });
+    expect(done).toMatchObject({ status: 'CLOSED', closeType: 'REFUNDED', refundAmount: 2700, deduction: 300 });
+    const v = T_.voucher.find((x) => x.type === 'PAYMENT');
+    expect(T_.voucherLine.filter((l) => l.voucherId === v.id).map((l) => [l.debit, l.credit])).toEqual([['3000.00', '0.00'], ['0.00', '2700.00'], ['0.00', '300.00']]);
+  });
+
+  it('booking preview: the advance is the booking % of the value it locks', async () => {
+    const rules = await st.saveBookingRule(null, { name: 'Ten percent', bookingPct: '10', validityDays: '30', minAdvance: '1000' });
+    await expect(st.previewBooking({ ruleId: rules[0].id, amount: '500', rate: '12000' })).rejects.toMatchObject({ message: 'The minimum advance is ₹1000.00' });
+    expect(await st.previewBooking({ ruleId: rules[0].id, amount: '12000', rate: '12000' })).toMatchObject({ bookedValue: 120000, bookedWt: 10 });
+  });
+
+  it('lifecycle report places accounts in stages', async () => {
+    const p = await plan({ duration: 2, requiresApproval: false });
+    const a = await join(p, { startDate: '2025-12-10' });
+    const b = await join(p, { startDate: '2025-10-01' });
+    await pay(b, '2000', '2025-11-01');
+    const r = await st.lifecycle({ from: '2025-12-01', to: '2025-12-31' });
+    expect(Object.fromEntries(r.rows.map((x) => [x.accountNo, x.stage]))).toEqual({ [a.accountNo]: 'NEW', [b.accountNo]: 'MATURED' });
+    expect(r.summary).toMatchObject({ all: { count: 2, paid: 2000, liability: 2000 }, NEW: { count: 1, target: 2000 }, MATURED: { count: 1, paid: 2000 } });
   });
 });

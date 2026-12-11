@@ -185,13 +185,14 @@ export async function deleteAgreement(id) {
 
 async function enrollmentsOut(rows, { withPayments = false } = {}) {
   const ids = (a) => [...new Set(a.filter(Boolean))];
-  const [plans, customers, branches, users] = await Promise.all([
+  const [plans, customers, branches, users, advances] = await Promise.all([
     prisma.schemePlan.findMany({ where: { id: { in: ids(rows.map((r) => r.schemeId)) } } }),
     prisma.customer.findMany({ where: { id: { in: ids(rows.map((r) => r.customerId)) } }, select: { id: true, title: true, firstName: true, lastName: true, phone: true, address: true, city: true, pincode: true, area: true } }),
     prisma.branch.findMany({ where: { id: { in: ids(rows.map((r) => r.branchId)) } }, select: { id: true, name: true } }),
     prisma.user.findMany({ where: { id: { in: ids(rows.flatMap((r) => [r.staffId, r.createdById, r.approvedById, ...(r.payments || []).map((p) => p.createdById)])) } }, select: { id: true, name: true } }),
+    ids(rows.map((r) => r.advanceId)).length ? prisma.customerAdvance.findMany({ where: { id: { in: ids(rows.map((r) => r.advanceId)) } }, select: { id: true, advanceNo: true } }) : [],
   ]);
-  const pn = new Map(plans.map((p) => [p.id, p])), cn = new Map(customers.map((c) => [c.id, c]));
+  const pn = new Map(plans.map((p) => [p.id, p])), cn = new Map(customers.map((c) => [c.id, c])), an = new Map(advances.map((x) => [x.id, x.advanceNo]));
   const [bn, un] = [branches, users].map((a) => new Map(a.map((x) => [x.id, x.name])));
   const today = todayIST();
   return rows.map((e) => {
@@ -208,6 +209,8 @@ async function enrollmentsOut(rows, { withPayments = false } = {}) {
       paidCount: e.paidCount, paidAmount: R(e.paidAmount), goldWt: W(e.goldWt), target: R(e.emiAmount) * (plan?.emiType === 'SINGLE' ? 1 : e.installments),
       nextDueDate: next, nextInstallment: open ? e.paidCount + 1 : null, overdue: !!next && next < today,
       nomineeName: e.nomineeName, nomineeRelation: e.nomineeRelation, remarks: e.remarks, rejectReason: e.rejectReason, cancelReason: e.cancelReason,
+      closeType: e.closeType || null, closedAt: e.closedAt || null, bonusAmount: R(e.bonusAmount), deduction: R(e.deduction), refundAmount: R(e.refundAmount),
+      benefits: e.benefits || [], advanceNo: an.get(e.advanceId) || null,
       approvedBy: un.get(e.approvedById) || null, approvedAt: e.approvedAt, createdBy: un.get(e.createdById) || null, createdAt: e.createdAt,
       ...(withPayments && { payments: (e.payments || []).sort((a, b) => b.installmentTo - a.installmentTo || b.createdAt - a.createdAt).map((p) => paymentOut(p, un)) }),
       lastPayments: pays.sort((a, b) => b.installmentTo - a.installmentTo).slice(0, 3).map((p) => ({ receiptNo: p.receiptNo, date: iso(p.date), amount: R(p.amount) })),

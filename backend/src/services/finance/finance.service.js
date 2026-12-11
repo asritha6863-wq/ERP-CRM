@@ -35,6 +35,8 @@ const SYSTEM_ACCOUNTS = {
   OLD_GOLD_SALES:    ['Old Gold Sales', 'SALES_ACCOUNTS'],
   REPAIR_INCOME:     ['Repair Income', 'SALES_ACCOUNTS'],
   SCHEME_DEPOSITS:   ['Customer Scheme Deposits', 'CURRENT_LIABILITIES'],
+  SCHEME_BONUS:      ['Scheme Bonus', 'INDIRECT_EXPENSES'],
+  SCHEME_DEDUCTIONS: ['Scheme Closure Deductions', 'INDIRECT_INCOMES'],
   GST_INPUT_CGST:    ['Input CGST', 'DUTIES_TAXES'],
   GST_INPUT_SGST:    ['Input SGST', 'DUTIES_TAXES'],
   GST_INPUT_IGST:    ['Input IGST', 'DUTIES_TAXES'],

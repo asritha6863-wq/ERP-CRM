@@ -3,6 +3,7 @@ import { authenticate } from '../middleware/auth.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { can, canModule } from '../utils/access.js';
 import * as sc from '../services/schemes/scheme.service.js';
+import * as st from '../services/schemes/settlement.service.js';
 
 // Schemes module. Page ids: sch-transactions-<page>, sch-master-<page>, sch-reports-<page>.
 const router = Router();
@@ -38,6 +39,20 @@ router.post('/enrollments/:id/approve', need(T('enrollment-approvals')), h((r) =
 router.post('/enrollments/:id/reject', need(T('enrollment-approvals')), h((r) => sc.reject(r.user, r.params.id, r.body?.reason)));
 router.post('/enrollments/:id/cancel', need(MANAGE), h((r) => sc.cancelEnrollment(r.user, r.params.id, r.body?.reason)));
 router.post('/enrollments/:id/payments', need(MANAGE, T('payment-due')), asyncHandler(async (req, res) => res.status(201).json(await sc.collect(req.user, req.params.id, req.body || {}))));
+router.get('/enrollments/:id/settlement', need(MANAGE), h((r) => st.settlementPreview(r.params.id)));
+router.post('/enrollments/:id/redeem', need(MANAGE), h((r) => st.redeem(r.user, r.params.id, r.body || {})));
+router.post('/enrollments/:id/refund', need(MANAGE), h((r) => st.refund(r.user, r.params.id, r.body || {})));
+
+// Advance Booking rules
+const BOOK = M('advance-booking');
+router.get('/booking-rules', anyScheme, h(() => st.listBookingRules()));
+router.post('/booking-rules', need(BOOK), h((r) => st.saveBookingRule(null, r.body)));
+router.put('/booking-rules/:id', need(BOOK), h((r) => st.saveBookingRule(r.params.id, r.body)));
+router.delete('/booking-rules/:id', need(BOOK), h((r) => st.deleteBookingRule(r.params.id)));
+router.get('/booking-rules/preview', need(BOOK), h((r) => st.previewBooking(r.query)));
+
+// Reports
+router.get('/lifecycle', need('sch-reports-lifecycle-report'), h((r) => st.lifecycle(r.query)));
 
 // Collections
 router.get('/dues', need(T('payment-due')), h((r) => sc.dues(r.query)));

@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate, useLocation, useParams, Navigate } from 'react-router-dom';
 import {
   Activity, CheckCircle2, UserCheck, Layers, FileText, CalendarDays, Clock, DollarSign, Users, Plus, Search, X, Printer, Pencil, Trash2,
-  LayoutGrid, List, ChevronRight, ChevronLeft, User, Wallet, Coins, Settings, Hash, Construction, IndianRupee, XCircle, Receipt, BookOpen,
+  LayoutGrid, List, ChevronRight, ChevronLeft, User, Wallet, Coins, Settings, Hash, Construction, IndianRupee, XCircle, Receipt, BookOpen, Gift, Flag, RotateCcw, Sparkles, ShoppingBag, FileSpreadsheet,
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import api from '../../services/api.js';
@@ -11,7 +11,7 @@ import { useTabs } from '../../context/TabContext.jsx';
 import { Alert, useFinanceMeta, useAccounts, today, fmtDate } from '../finance/financeUi.jsx';
 import { ReasonDialog } from '../finance/TransactionPages.jsx';
 import { useLookups } from '../inventory/ProcurementPages.jsx';
-import { errText, IN, LB, inr, num, Chip, PageHead } from '../inventory/skuKit.jsx';
+import { errText, IN, LB, inr, num, Chip, PageHead, downloadExcel, printTable } from '../inventory/skuKit.jsx';
 import { CustomerPicker, CustomerWizard } from '../sales/salesKit.jsx';
 import { SCHEME_TABS, schemeItem } from '../../components/layout/schemeMenu.js';
 
@@ -171,6 +171,7 @@ export function SchemeManagementPage() {
   const [paying, setPaying] = useState(null);
   const [ledger, setLedger] = useState(null);
   const [editing, setEditing] = useState(null);
+  const [settling, setSettling] = useState(null);
   const refresh = useCallback(() => setReload((n) => n + 1), []);
   useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, search: q.trim() })), 300); return () => clearTimeout(t); }, [q]);
   useEffect(() => { setPage(1); }, [f]);
@@ -199,7 +200,7 @@ export function SchemeManagementPage() {
       {!data && <p className="text-sm text-gray-400">Loading…</p>}
       {data && !rows.length && <div className="bg-white rounded-2xl shadow-soft py-14 text-center text-sm text-gray-400">No {TABS.find(([v]) => v === f.status)?.[1].toLowerCase()} accounts.</div>}
       {view === 'grid' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">{rows.map((a) => <AccountCard key={a.id} a={a} onPay={() => setPaying(a)} onLedger={() => setLedger(a.id)} onEdit={() => setEditing(a)} />)}</div>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">{rows.map((a) => <AccountCard key={a.id} a={a} onPay={() => setPaying(a)} onLedger={() => setLedger(a.id)} onEdit={() => setEditing(a)} onFinish={() => setSettling({ a, mode: 'finish' })} onRepay={() => setSettling({ a, mode: 'repay' })} />)}</div>
       ) : rows.length > 0 && (
         <div className="bg-white rounded-2xl shadow-soft overflow-x-auto"><table className="w-full"><thead className="border-b border-gray-100"><tr>{['Account', 'Customer', 'Scheme', 'Branch', 'Paid', 'Next Due', 'Status', ''].map((h) => <Th key={h}>{h}</Th>)}</tr></thead>
           <tbody>{rows.map((a) => (
@@ -215,11 +216,12 @@ export function SchemeManagementPage() {
       {paying && <PaymentDialog account={paying} onClose={() => setPaying(null)} onDone={() => { setPaying(null); refresh(); }} />}
       {ledger && <LedgerDialog id={ledger} onClose={() => setLedger(null)} />}
       {editing && <EditDialog account={editing} staff={staff} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />}
+      {settling && <SettleDialog account={settling.a} mode={settling.mode} onClose={() => setSettling(null)} onDone={() => { setSettling(null); refresh(); }} />}
     </div>
   );
 }
 
-function AccountCard({ a, onPay, onLedger, onEdit }) {
+function AccountCard({ a, onPay, onLedger, onEdit, onFinish, onRepay }) {
   return (
     <div className="bg-white rounded-2xl shadow-soft p-4 flex flex-col gap-3 text-xs">
       <div className="flex items-start gap-3">
@@ -239,6 +241,8 @@ function AccountCard({ a, onPay, onLedger, onEdit }) {
       <div className="mt-auto space-y-2">
         {a.status === 'ACTIVE' && <button onClick={onPay} className="w-full h-9 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-[11px] font-bold uppercase">Payment</button>}
         <div className="grid grid-cols-3 gap-2">{[['Ledger', onLedger], ['App Form', () => printAppForm(a)], ['Edit', onEdit]].map(([l, fn]) => <button key={l} onClick={fn} className="h-8 rounded-lg border border-gray-200 bg-gray-50 text-[10px] font-bold uppercase text-gray-600 hover:text-gray-900">{l}</button>)}</div>
+        {['ACTIVE', 'MATURED'].includes(a.status) && a.paidAmount > 0 && <div className="grid grid-cols-2 gap-2"><button onClick={onFinish} className="flex items-center justify-center gap-1 h-9 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold uppercase"><Flag className="w-3.5 h-3.5" /> Finish</button><button onClick={onRepay} className="flex items-center justify-center gap-1 h-9 rounded-lg bg-red-50 border border-red-200 text-red-600 text-[10px] font-bold uppercase"><RotateCcw className="w-3.5 h-3.5" /> Repay</button></div>}
+        {a.closeType && <p className={`rounded-lg px-3 py-2 text-[11px] ${a.closeType === 'REDEEMED' ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-50 text-gray-600'}`}>{a.closeType === 'REDEEMED' ? `Redeemed into advance ${a.advanceNo || ''}${a.bonusAmount ? ` (bonus ${inr(a.bonusAmount)})` : ''}` : `Refunded ${inr(a.refundAmount)}${a.deduction ? ` after ${inr(a.deduction)} deduction` : ''}`}</p>}
       </div>
     </div>
   );
@@ -711,6 +715,194 @@ export function CollectionHistoryPage() {
       {data?.pages > 1 && <Pagination page={page} pages={data.pages} total={data.total} limit={25} onPage={setPage} />}
       {cancelling && <ReasonDialog title={`Cancel receipt ${cancelling.receiptNo}?`} label="Reason * (only the latest receipt of an account can be cancelled; its voucher is cancelled too)" confirm="Cancel receipt" onClose={() => setCancelling(null)}
         onSubmit={async (reason) => { await api.post(`/schemes/payments/${cancelling.id}/cancel`, { reason }); setCancelling(null); setReload((n) => n + 1); }} />}
+    </div>
+  );
+}
+
+// ── Finish / Repay ───────────────────────────────────────
+
+const printSettlement = (a, pv) => printHtml(`Settlement ${a.accountNo}`, `<h1>Scheme ${a.closeType === 'REDEEMED' ? 'Redemption' : 'Closure'} Slip</h1><p><b>${esc(a.accountNo)}</b> · ${esc(a.scheme?.name)} · ${esc(a.branch)}</p>
+  <p>${esc(a.customer?.name)} · ${esc(a.customer?.phone || '')}</p><table><tr><th>Installments paid</th><td>${a.paidCount} / ${a.installments}</td></tr><tr><th>Amount paid</th><td>${inr(a.paidAmount)}</td></tr>
+  ${a.closeType === 'REDEEMED' ? `<tr><th>Bonus</th><td>${inr(a.bonusAmount)}</td></tr><tr><th>Advance for purchase</th><td><b>${esc(a.advanceNo || '')} · ${inr(a.paidAmount + (a.bonusAmount || 0))}</b></td></tr>${(pv?.benefits || []).filter((b) => b.amount === null).map((b) => `<tr><th>Benefit</th><td>${esc(b.text)}${b.note ? ` · ${esc(b.note)}` : ''}</td></tr>`).join('')}`
+    : `<tr><th>Deduction</th><td>${inr(a.deduction)}</td></tr><tr><th>Refunded</th><td><b>${inr(a.refundAmount)}</b></td></tr>`}</table><div class="sig"><span>Customer signature</span><span>Authorised signatory</span></div>`);
+
+function SettleDialog({ account: a, mode, onClose, onDone }) {
+  const [pv, setPv] = useState(null);
+  const [f, setF] = useState({ deduction: '', method: 'CASH', accountId: '', reference: '', reason: '', note: '' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const cash = useAccounts('CASH_IN_HAND'), bank = useAccounts('BANK_ACCOUNTS');
+  const accs = f.method === 'CASH' ? cash : bank;
+  useEffect(() => { api.get(`/schemes/enrollments/${a.id}/settlement`).then((r) => setPv(r.data)).catch((e) => setError(errText(e, 'Could not load the account'))); }, [a.id]);
+  const finish = mode === 'finish';
+  const back = Math.max(0, a.paidAmount - num(f.deduction));
+  const save = async () => {
+    setError('');
+    if (!finish && back > 0 && !f.accountId) return setError(`Choose the ${f.method === 'CASH' ? 'cash' : 'bank'} account`);
+    if (!finish && f.reason.trim().length < 3) return setError('Enter the reason for closing');
+    setBusy(true);
+    try {
+      const { data } = await api.post(`/schemes/enrollments/${a.id}/${finish ? 'redeem' : 'refund'}`, finish ? { note: f.note } : f);
+      printSettlement(data, pv); onDone(data);
+    } catch (e) { setError(errText(e, 'Could not close the account')); setBusy(false); }
+  };
+  return (
+    <Modal title={finish ? `Finish ${a.accountNo}` : `Repay ${a.accountNo}`} subtitle={finish ? 'Redeem for a purchase' : 'Close without purchase'} onClose={onClose} size="max-w-lg"
+      footer={<><button onClick={onClose} className="px-4 h-10 rounded-lg text-sm text-gray-600">Cancel</button><button onClick={save} disabled={busy || !pv} className={`flex items-center gap-1.5 px-5 h-10 rounded-full text-white text-xs font-bold uppercase disabled:opacity-50 ${finish ? 'bg-emerald-600' : 'bg-red-600'}`}>{finish ? <Flag className="w-4 h-4" /> : <RotateCcw className="w-4 h-4" />} {busy ? 'Saving…' : finish ? 'Redeem to Advance' : 'Refund & Close'}</button></>}>
+      {!pv ? <p className="text-sm text-gray-400">{error || 'Loading…'}</p> : <div className="space-y-3">
+        <div className="rounded-xl bg-gray-50 p-3 grid grid-cols-2 gap-2 text-xs"><span>Customer<b className="block">{a.customer?.name}</b></span><span>Scheme<b className="block">{a.scheme?.name}</b></span><span>Installments<b className="block">{a.paidCount} / {a.installments}{pv.matured ? ' · matured' : ' · not matured yet'}</b></span><span>Amount paid<b className="block font-mono">{inr(pv.paid)}</b></span></div>
+        {finish ? <>
+          <div><p className={LB}>Agreement benefits earned</p>{!pv.benefits.length ? <p className="text-xs text-gray-400">None for {a.paidCount} installment(s).</p> : <ul className="space-y-1">{pv.benefits.map((b, i) => <li key={i} className="flex items-center gap-2 text-xs"><Sparkles className="w-3.5 h-3.5 text-amber-500" /><span className="flex-1">{b.text}{b.note ? <span className="text-gray-400"> · {b.note}</span> : null}<span className="block text-[10px] text-gray-400">{b.agreement}</span></span>{b.amount !== null && <b className="font-mono">{inr(b.amount)}</b>}</li>)}</ul>}</div>
+          <div className="flex justify-between rounded-xl bg-emerald-600 text-white px-4 py-3"><span className="text-xs font-bold uppercase">Advance for purchase</span><b className="font-mono text-lg">{inr(pv.redeemValue)}</b></div>
+          <label className="block"><span className={LB}>Note</span><input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. Ring order #" className={IN} /></label>
+          <p className="text-[10px] text-gray-400">Creates an open customer advance for this amount. Use it on the purchase bill at the Cash Counter. Discount benefits are printed on the slip and noted on the advance; apply them on the bill.</p>
+        </> : <>
+          <div className="grid grid-cols-2 gap-2">
+            <label><span className={LB}>Deduction ₹</span><input value={f.deduction} onChange={(e) => setF({ ...f, deduction: e.target.value })} inputMode="decimal" placeholder="0" className={IN} /></label>
+            <div className="rounded-xl bg-gray-900 text-white px-3 py-2"><span className="block text-[10px] uppercase opacity-70">Refund</span><b className="font-mono text-lg">{inr(back)}</b></div>
+            {back > 0 && <><label><span className={LB}>Mode</span><select value={f.method} onChange={(e) => setF({ ...f, method: e.target.value, accountId: '' })} className={IN}><option value="CASH">Cash</option><option value="BANK">Bank</option></select></label>
+              <label><span className={LB}>Account *</span><select value={f.accountId} onChange={(e) => setF({ ...f, accountId: e.target.value })} className={IN}><option value="">Choose…</option>{accs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label></>}
+            <label><span className={LB}>Reference</span><input value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} className={IN} /></label>
+            <label><span className={LB}>Reason *</span><input value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} className={IN} /></label>
+          </div>
+          <p className="text-[10px] text-gray-400">Posts a payment voucher: Customer Scheme Deposits to cash / bank, and the deduction to Scheme Closure Deductions (income).</p>
+        </>}
+        {error && <Alert>{error}</Alert>}
+      </div>}
+    </Modal>
+  );
+}
+
+// ── Advance Booking ──────────────────────────────────────
+
+const EXPIRY = [['NORMAL_RATE', 'Apply Normal Rate'], ['BOOKED_RATE', 'Keep Booked Rate'], ['LOWER_RATE', 'Lower of Booked / Current Rate']];
+export function AdvanceBookingPage() {
+  const [ags, setAgs] = useState([]);
+  const [rules, setRules] = useState(null);
+  const blank = { id: null, name: '', agreementId: '', bookingPct: '10', validityDays: '30', minAdvance: '0', maxAdvance: '', postExpiry: 'NORMAL_RATE', remarks: '', isActive: true };
+  const [f, setF] = useState(blank);
+  const [pv, setPv] = useState({ ruleId: '', amount: '', rate: '' });
+  const [result, setResult] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [reload, setReload] = useState(0);
+  useEffect(() => { api.get('/schemes/agreements').then((r) => setAgs(r.data)).catch(() => {}); }, []);
+  useEffect(() => { api.get('/schemes/booking-rules').then((r) => setRules(r.data)).catch((e) => { setMsg({ tone: 'red', text: errText(e, 'Could not load rules') }); setRules([]); }); }, [reload]);
+  const save = async () => {
+    setMsg(null);
+    try { const { data } = f.id ? await api.put(`/schemes/booking-rules/${f.id}`, f) : await api.post('/schemes/booking-rules', f); setRules(data); setF(blank); setMsg({ tone: 'green', text: 'Rule saved.' }); }
+    catch (e) { setMsg({ tone: 'red', text: errText(e, 'Could not save the rule') }); }
+  };
+  const del = async (r) => { if (!window.confirm(`Delete ${r.name}?`)) return; try { setRules((await api.delete(`/schemes/booking-rules/${r.id}`)).data); } catch (e) { setMsg({ tone: 'red', text: errText(e, 'Could not delete') }); } };
+  const calc = async () => { setResult(null); setMsg(null); try { setResult((await api.get('/schemes/booking-rules/preview', { params: pv })).data); } catch (e) { setMsg({ tone: 'red', text: errText(e, 'Could not calculate') }); } };
+  const S = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  return (
+    <div className="p-4 sm:p-6 space-y-4">
+      <SchemeHead icon={CalendarDays} title="Advance Gold Booking Rules" badge="Advance Bookings" subtitle="Configure booking percentages, validity windows, expiry behaviors, and calculate booked weights" onRefresh={() => setReload((n) => n + 1)} />
+      {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
+      <div className="grid grid-cols-1 xl:grid-cols-[22rem_1fr] gap-4 items-start">
+        <div className="bg-white rounded-2xl shadow-soft p-4 space-y-3">
+          <p className="text-xs font-bold uppercase tracking-wider text-gray-800">{f.id ? 'Edit Rule' : 'New Rule'}</p>
+          <label className="block"><span className={LB}>Rule Name</span><input value={f.name} onChange={S('name')} className={IN} /></label>
+          <label className="block"><span className={LB}>Agreement</span><select value={f.agreementId} onChange={S('agreementId')} className={IN}><option value="">Global / No agreement</option>{ags.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
+          <div className="grid grid-cols-2 gap-2"><label><span className={LB}>Booking %</span><input value={f.bookingPct} onChange={S('bookingPct')} inputMode="decimal" className={IN} /></label><label><span className={LB}>Validity Days</span><input value={f.validityDays} onChange={S('validityDays')} inputMode="numeric" className={IN} /></label>
+            <label><span className={LB}>Min Advance</span><input value={f.minAdvance} onChange={S('minAdvance')} inputMode="decimal" className={IN} /></label><label><span className={LB}>Max Advance</span><input value={f.maxAdvance} onChange={S('maxAdvance')} inputMode="decimal" placeholder="No limit" className={IN} /></label></div>
+          <label className="block"><span className={LB}>Post Expiry</span><select value={f.postExpiry} onChange={S('postExpiry')} className={IN}>{EXPIRY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+          <label className="block"><span className={LB}>Remarks</span><input value={f.remarks} onChange={S('remarks')} className={IN} /></label>
+          <label className="flex items-center justify-between rounded-lg border border-gray-200 px-3 h-10 text-xs font-bold uppercase text-gray-600">Active<input type="checkbox" checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} /></label>
+          <div className="flex gap-2">{f.id && <button onClick={() => setF(blank)} className="h-10 px-4 rounded-xl border border-gray-200 text-xs font-semibold">Cancel</button>}<DarkBtn icon={CheckCircle2} onClick={save} className="flex-1 rounded-xl">{f.id ? 'Update Rule' : 'Save Rule'}</DarkBtn></div>
+        </div>
+        <div className="space-y-4">
+          <div className="bg-white rounded-2xl shadow-soft overflow-x-auto"><p className="flex items-center gap-2 px-4 pt-4 text-xs font-bold uppercase text-gray-800"><CalendarDays className="w-4 h-4 text-brand-500" /> Configured Booking Rules</p>
+            <table className="w-full mt-2"><thead className="border-b border-gray-100"><tr>{['Rule', 'Agreement', 'Booking', 'Validity', 'Expiry', 'Actions'].map((h) => <Th key={h} right={h === 'Actions'}>{h}</Th>)}</tr></thead>
+              <tbody>{rules && !rules.length && <tr><td colSpan={6} className="px-4 py-8 text-center text-xs text-gray-400">No rules yet</td></tr>}
+                {rules?.map((r) => <tr key={r.id} className="border-b border-gray-50 text-xs"><td className="px-3 py-2.5"><b>{r.name}</b>{!r.isActive && <span className="ml-1 text-[10px] text-red-500">INACTIVE</span>}<span className="block text-[10px] text-gray-400">{inr(r.minAdvance)}{r.maxAdvance !== null ? ` – ${inr(r.maxAdvance)}` : '+'}</span></td><td className="px-3 py-2.5">{r.agreement || 'Global'}</td><td className="px-3 py-2.5 font-mono">{r.bookingPct}%</td><td className="px-3 py-2.5">{r.validityDays} days</td><td className="px-3 py-2.5">{EXPIRY.find(([k]) => k === r.postExpiry)?.[1]}</td>
+                  <td className="px-3 py-2.5"><div className="flex justify-end gap-1"><button onClick={() => setF({ ...blank, ...r, agreementId: r.agreementId || '', bookingPct: String(r.bookingPct), validityDays: String(r.validityDays), minAdvance: String(r.minAdvance), maxAdvance: r.maxAdvance === null ? '' : String(r.maxAdvance), remarks: r.remarks || '' })} aria-label="Edit" className="p-1.5 text-gray-400 hover:text-gray-900"><Pencil className="w-4 h-4" /></button><button onClick={() => del(r)} aria-label="Delete" className="p-1.5 text-gray-400 hover:text-red-600"><Trash2 className="w-4 h-4" /></button></div></td></tr>)}</tbody></table></div>
+          <div className="bg-white rounded-2xl shadow-soft p-4 space-y-3"><p className="text-xs font-bold uppercase text-gray-800">Booking Weight Preview</p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3"><label><span className={LB}>Rule</span><select value={pv.ruleId} onChange={(e) => setPv({ ...pv, ruleId: e.target.value })} className={IN}><option value="">Select rule</option>{(rules || []).filter((r) => r.isActive).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+              <label><span className={LB}>Advance Amount</span><input value={pv.amount} onChange={(e) => setPv({ ...pv, amount: e.target.value })} inputMode="decimal" className={IN} /></label><label><span className={LB}>Current Rate (per g)</span><input value={pv.rate} onChange={(e) => setPv({ ...pv, rate: e.target.value })} inputMode="decimal" className={IN} /></label></div>
+            <button onClick={calc} disabled={!pv.ruleId || !pv.amount || !pv.rate} className="h-10 px-5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold disabled:opacity-40">Calculate Booking</button>
+            {result && <div className="grid grid-cols-2 md:grid-cols-4 gap-3 rounded-xl bg-gray-50 p-3 text-xs">{[['Booked value', inr(result.bookedValue)], ['Booked weight', `${result.bookedWt.toFixed(3)} g`], ['Valid until', fmtDate(result.validUntil)], ['After expiry', EXPIRY.find(([k]) => k === result.postExpiry)?.[1]]].map(([l, v]) => <span key={l}><span className="block text-[10px] uppercase text-gray-400">{l}</span><b className="text-sm">{v}</b></span>)}</div>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Lifecycle Report ─────────────────────────────────────
+
+const LC = [['NEW', '1. New Opening', 'bg-sky-50 text-sky-700 border-sky-200'], ['BALANCE_PENDING', '2. Balance Pending', 'bg-amber-50 text-amber-700 border-amber-200'], ['MATURED', '3. Matured (Ready)', 'bg-violet-50 text-violet-700 border-violet-200'],
+  ['REDEEMED', '4. Purchased (Redeemed)', 'bg-emerald-50 text-emerald-700 border-emerald-200'], ['SETTLED', '5. Settled (No Purchase)', 'bg-gray-100 text-gray-600 border-gray-200']];
+const lcName = (s) => LC.find(([k]) => k === s)?.[1].replace(/^\d\. /, '') || s;
+export function LifecycleReportPage() {
+  const meta = useFinanceMeta();
+  const plans = usePlans(0, true);
+  const ymd = (d) => d.toLocaleDateString('en-CA');
+  const preset = (k) => { const d = new Date(); const t = ymd(d);
+    if (k === 'today') return [t, t]; if (k === 'week') { const s = new Date(d); s.setDate(d.getDate() - d.getDay()); return [ymd(s), t]; }
+    if (k === 'month') return [ymd(new Date(d.getFullYear(), d.getMonth(), 1)), t]; if (k === 'quarter') return [ymd(new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3, 1)), t];
+    if (k === 'fy') return [ymd(new Date(d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1, 3, 1)), t]; return ['2000-01-01', t]; };
+  const [range, setRange] = useState(() => { const [from, to] = preset('month'); return { key: 'month', from, to }; });
+  const [f, setF] = useState({ branchId: '', schemeId: '', search: '', stage: '' });
+  const [q, setQ] = useState('');
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [reload, setReload] = useState(0);
+  const [show, setShow] = useState(25);
+  useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, search: q.trim() })), 300); return () => clearTimeout(t); }, [q]);
+  useEffect(() => { setError(''); api.get('/schemes/lifecycle', { params: { from: range.from, to: range.to, ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)) } }).then((r) => setData(r.data)).catch((e) => setError(errText(e, 'Could not build the report'))); }, [range, f, reload]);
+  const s = data?.summary;
+  const rows = data?.rows || [];
+  const headers = ['Account', 'Customer', 'Phone', 'Scheme', 'Stage', 'Start', 'Maturity', 'Installments', 'Paid', 'Pending / Redeemed', 'Gold (g)', 'Branch'];
+  const flat = rows.map((r) => [r.accountNo, r.customer, r.phone || '', r.scheme, lcName(r.stage), r.startDate, r.maturityDate, `${r.paidCount}/${r.installments}`, r.paid, r.stage === 'REDEEMED' ? r.redeemed : r.stage === 'SETTLED' ? r.refund : r.pending, r.goldWt, r.branch]);
+  return (
+    <div className="p-4 sm:p-6 space-y-4">
+      <PageHead icon={Gift} title="Scheme Lifecycle Report" badge="5-Stage Audit" subtitle="Tracking of new opening, balance pending, matured (ready to buy) and purchased (redeemed) schemes" onRefresh={() => setReload((n) => n + 1)}>
+        <button onClick={() => downloadExcel('scheme-lifecycle.xlsx', headers, flat)} disabled={!rows.length} className="flex items-center gap-1.5 h-10 px-4 rounded-full border border-gray-200 bg-white text-xs font-semibold disabled:opacity-40"><FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Excel</button>
+        <button onClick={() => printTable('Scheme Lifecycle Report', headers, flat, `${fmtDate(range.from)} – ${fmtDate(range.to)}`)} disabled={!rows.length} className="flex items-center gap-1.5 h-10 px-4 rounded-full border border-gray-200 bg-white text-xs font-semibold disabled:opacity-40"><Printer className="w-4 h-4" /> Print</button>
+      </PageHead>
+      {error && <Alert>{error}</Alert>}
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+        <div className="rounded-2xl bg-gray-900 text-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider opacity-70">All Portfolio</p><p className="text-3xl font-bold">{s?.all.count ?? '…'}</p><p className="text-[10px] opacity-70">Paid: {inr(s?.all.paid)}<br />Liability: {inr(s?.all.liability)}</p></div>
+        {[['NEW', s && `Enrolled deposit ${inr(s.NEW.paid)}`, s && `Target ${inr(s.NEW.target)}`, Sparkles], ['BALANCE_PENDING', s && `Pending ${inr(s.BALANCE_PENDING.pending)}`, s && `Collected ${inr(s.BALANCE_PENDING.paid)}`, Clock],
+          ['MATURED', s && `Liability ${inr(s.MATURED.paid)}`, s && `Gold ${s.MATURED.goldWt.toFixed(3)} g`, Gift], ['REDEEMED', s && `Redeemed ${inr(s.REDEEMED.redeemed)}`, 'Moved to advances', ShoppingBag], ['SETTLED', s && `Paid out ${inr(s.SETTLED.refund)}`, 'Cash / bank refund', Wallet]].map(([k, a, b, I]) => { const [, l, tone] = LC.find(([x]) => x === k); return (
+          <button key={k} onClick={() => setF({ ...f, stage: f.stage === k ? '' : k })} className={`text-left bg-white rounded-2xl shadow-soft p-4 ${f.stage === k ? 'ring-2 ring-brand-200' : ''}`}><div className="flex justify-between"><span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">{l}</span><span className={`w-7 h-7 rounded-lg border flex items-center justify-center ${tone}`}><I className="w-3.5 h-3.5" /></span></div>
+            <p className="text-2xl font-bold">{s?.[k].count ?? '…'}</p><p className="text-[10px] text-gray-500">{a}<br />{b}</p></button>); })}
+      </div>
+      <div className="bg-white rounded-2xl shadow-soft p-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-gray-200 p-0.5">{[['today', 'Today'], ['week', 'This Week'], ['month', 'This Month'], ['quarter', 'Quarter'], ['fy', 'This FY'], ['all', 'All Time']].map(([k, l]) => <button key={k} onClick={() => { const [from, to] = preset(k); setRange({ key: k, from, to }); }} aria-pressed={range.key === k} className={`h-8 px-3 rounded-md text-xs font-semibold ${range.key === k ? 'bg-gray-900 text-white' : 'text-gray-600'}`}>{l}</button>)}</div>
+          <div className="ml-auto inline-flex flex-wrap gap-1">{[['', 'All Stages'], ...LC.map(([k, l]) => [k, l.replace(/^\d\. /, '')])].map(([k, l]) => <button key={k || 'all'} onClick={() => setF({ ...f, stage: k })} aria-pressed={f.stage === k} className={`h-8 px-3 rounded-full border text-[11px] font-semibold ${f.stage === k ? 'bg-gray-900 text-white border-gray-900' : 'border-gray-200 text-gray-600'}`}>{l}</button>)}</div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+          <label><span className={LB}>From Date</span><input type="date" value={range.from} onChange={(e) => setRange({ ...range, key: '', from: e.target.value })} className={IN} /></label>
+          <label><span className={LB}>To Date</span><input type="date" value={range.to} onChange={(e) => setRange({ ...range, key: '', to: e.target.value })} className={IN} /></label>
+          <label><span className={LB}>Branch</span><select value={f.branchId} onChange={(e) => setF({ ...f, branchId: e.target.value })} className={IN}><option value="">All Branches</option>{meta.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+          <label><span className={LB}>Scheme Plan</span><select value={f.schemeId} onChange={(e) => setF({ ...f, schemeId: e.target.value })} className={IN}><option value="">All Schemes</option>{plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <label><span className={LB}>Search A/C or Customer</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, phone, a/c…" className={IN} /></label>
+        </div>
+      </div>
+      <div className="bg-white rounded-2xl shadow-soft overflow-x-auto">
+        <div className="flex items-center justify-between px-4 pt-3"><p className="text-xs font-bold text-gray-800">All Scheme Accounts <span className="ml-1 rounded-full bg-gray-100 px-2 text-[10px] text-gray-600">{rows.length} records</span></p>
+          <label className="text-xs text-gray-500">Show <select value={show} onChange={(e) => setShow(+e.target.value)} className="ml-1 h-8 rounded-lg border border-gray-200 px-2">{[25, 50, 100, 500].map((n) => <option key={n}>{n}</option>)}</select></label></div>
+        <table className="w-full mt-2"><thead className="border-b border-gray-100"><tr>{['Account #', 'Customer Info', 'Scheme Plan', 'Lifecycle Stage', 'Start / Maturity', 'Installments', 'Total Paid', 'Pending / Redeemed', 'Gold Accrued', 'Branch'].map((h) => <Th key={h} right={['Total Paid', 'Pending / Redeemed', 'Gold Accrued'].includes(h)}>{h}</Th>)}</tr></thead>
+          <tbody>
+            {!data && <tr><td colSpan={10} className="px-4 py-10 text-center text-sm text-gray-400">Loading…</td></tr>}
+            {data && !rows.length && <tr><td colSpan={10} className="px-4 py-12 text-center text-sm text-gray-400">No scheme accounts in this view.</td></tr>}
+            {rows.slice(0, show).map((r) => (
+              <tr key={r.id} className="border-b border-gray-50 text-xs">
+                <td className="px-3 py-2.5 font-mono font-semibold">{r.accountNo}</td><td className="px-3 py-2.5"><b className="uppercase">{r.customer}</b><span className="block text-[10px] text-gray-400">{r.phone}</span></td>
+                <td className="px-3 py-2.5"><b className="uppercase">{r.scheme}</b><span className="block text-[10px] text-gray-400">EMI {inr(r.emi)}</span></td>
+                <td className="px-3 py-2.5"><Chip s={lcName(r.stage).toUpperCase()} tone={LC.find(([k]) => k === r.stage)?.[2]} /></td>
+                <td className="px-3 py-2.5">{fmtDate(r.startDate)}<span className="block text-[10px] text-gray-400">Mat: {fmtDate(r.maturityDate)}</span></td>
+                <td className="px-3 py-2.5">{r.paidCount} / {r.installments}<div className="mt-1 h-1 w-16 rounded-full bg-gray-100"><div className="h-full rounded-full bg-indigo-500" style={{ width: `${Math.min(100, (r.paidCount / r.installments) * 100)}%` }} /></div></td>
+                <td className="px-3 py-2.5 text-right font-mono">{inr(r.paid)}</td>
+                <td className="px-3 py-2.5 text-right font-mono text-amber-700">{inr(r.stage === 'REDEEMED' ? r.redeemed : r.stage === 'SETTLED' ? r.refund : r.pending)}<span className="block text-[10px] text-gray-400">Target {inr(r.target)}</span></td>
+                <td className="px-3 py-2.5 text-right font-mono text-amber-600">{r.goldWt.toFixed(3)}g</td><td className="px-3 py-2.5">{r.branch}</td>
+              </tr>
+            ))}
+          </tbody></table>
+      </div>
     </div>
   );
 }
