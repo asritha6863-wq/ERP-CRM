@@ -1,5 +1,14 @@
 import prisma from '../utils/prisma.js';
 import { getScopeFilter } from '../middleware/scope.middleware.js';
+
+// Sales staff see leads assigned to them, plus leads they created or own.
+// (The shared scope only checks assignedToId, which hid a lead from the person who just created it.)
+function leadScope(user, opts) {
+  const scope = getScopeFilter(user, opts);
+  if (user?.role !== 'SALES') return scope;
+  const { assignedToId: _mine, ...rest } = scope;
+  return { ...rest, AND: [{ OR: [{ assignedToId: user.id }, { createdById: user.id }, { ownerId: user.id }] }] };
+}
 import { findOrCreateContact } from './contact.service.js';
 import { ensureFeedbackRequest } from './feedbackRequest.service.js';
 import { normalizeMobile, mobileError } from '../utils/phone.js';
@@ -43,7 +52,7 @@ export async function listLeads(user, query) {
   const take = Math.min(100, +limit);
 
   // Leads have no company column, so only the branch selector applies here
-  const scope  = getScopeFilter(user, { branchId });
+  const scope  = leadScope(user, { branchId });
   const where  = { ...scope };
 
   if (channel) where.channel = channel;
@@ -109,7 +118,7 @@ export async function listLeads(user, query) {
     ] });
   }
   if (pendingCalls) and.push(pendingCalls);
-  if (and.length) where.AND = and;
+  if (and.length) where.AND = [...(where.AND || []), ...and];
 
   // Date ranges. YYYY-MM-DD only; "to" dates include the whole day.
   const dayStartOf = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? new Date(`${v}T00:00:00.000Z`) : null);
@@ -137,7 +146,7 @@ export async function listLeads(user, query) {
 // Latest activity across the leads this user may see (dashboard timeline)
 export async function recentActivity(user, query) {
   const take  = Math.min(20, Math.max(1, +query.limit || 8));
-  const scope = getScopeFilter(user, { branchId: query.branchId });
+  const scope = leadScope(user, { branchId: query.branchId });
   return prisma.activity.findMany({
     where:   Object.keys(scope).length ? { lead: scope } : {},
     orderBy: { createdAt: 'desc' },
@@ -151,7 +160,7 @@ export async function recentActivity(user, query) {
 }
 
 export async function getLead(user, id) {
-  const scope = getScopeFilter(user);
+  const scope = leadScope(user);
   const lead  = await prisma.lead.findFirst({
     where: { id, ...scope },
     include: {
@@ -409,7 +418,7 @@ export async function bulkAssign(user, { leadIds, assignedToId }) {
   if (!leadIds?.length) throw { statusCode: 400, message: 'leadIds required' };
   if (!assignedToId)    throw { statusCode: 400, message: 'assignedToId required' };
 
-  const scope = getScopeFilter(user);
+  const scope = leadScope(user);
   await prisma.lead.updateMany({
     where: { id: { in: leadIds }, ...scope },
     data: { assignedToId },

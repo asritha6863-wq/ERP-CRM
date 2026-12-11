@@ -9,6 +9,7 @@ import { Plus, Upload, Download, Filter, CheckSquare, Users, Maximize2,
 import useLeads    from '../../hooks/useLeads.js';
 import useLookups  from '../../hooks/useLookups.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useGlobalFilter } from '../../context/GlobalFilterContext.jsx';
 import api         from '../../services/api.js';
 import { downloadCsvResponseAsExcel } from '../../utils/excel.js';
 import Pagination  from '../../components/ui/Pagination.jsx';
@@ -83,6 +84,8 @@ export default function LeadsPage() {
   const [dialog, setDialog]           = useState(null);   // { type, lead }
   const [stageModal, setStageModal]   = useState(null);   // lead
   const [notice, setNotice]           = useState('');
+  const [savedInfo, setSavedInfo]     = useState('');
+  const { branchId: topBranchId, branches: topBranches = [] } = useGlobalFilter();
   const menuRef = useRef(null);
   const [copied, setCopied] = useState('');
 
@@ -152,7 +155,16 @@ export default function LeadsPage() {
 
   const handleSave = async (form) => {
     if (editing) await updateLead(editing.id, form);
-    else         await createLead(form);
+    else {
+      const lead = await createLead(form);
+      // Tell the user when the new lead is saved but hidden by this page's channel or the top-bar branch
+      const name = [lead?.firstName, lead?.lastName].filter(Boolean).join(' ') || 'The lead';
+      if (lead?.channel === 'INSTORE') setSavedInfo(`${name} was saved as an Instore lead, so it is listed under Leads → Instore Leads, not here.`);
+      else if (topBranchId && lead?.branchId !== topBranchId) {
+        const b = topBranches.find((x) => x.id === topBranchId);
+        setSavedInfo(`${name} was saved, but the branch selected at the top (${b?.name || 'another branch'}) hides it. Choose All Branches to see it.`);
+      } else setSavedInfo('');
+    }
   };
 
   const myTasks = () => { setSubTab('tasks'); if (user?.id) setFilter('assignedToId', user.id); };
@@ -268,7 +280,8 @@ export default function LeadsPage() {
 
       {/* Table */}
       <div className="px-6 py-4 space-y-4">
-        {(error || notice) && <div className="bg-red-50 text-red-600 text-sm rounded-lg px-4 py-3 border border-red-200">{error || notice}</div>}
+        {savedInfo && <div className="bg-amber-50 text-amber-700 text-sm rounded-lg px-4 py-3 border border-amber-200 flex justify-between gap-3"><span>{savedInfo}</span><button type="button" onClick={() => setSavedInfo('')} className="text-amber-500 hover:text-amber-700">✕</button></div>}
+      {(error || notice) && <div className="bg-red-50 text-red-600 text-sm rounded-lg px-4 py-3 border border-red-200">{error || notice}</div>}
 
         <div className="bg-white border border-gray-200 rounded-2xl overflow-x-auto">
           <table className="w-full text-sm">
