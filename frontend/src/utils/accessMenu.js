@@ -8,6 +8,7 @@ import { FINANCE_GROUPS, FINANCE_ITEMS } from '../components/layout/financeMenu.
 import { INVENTORY_GROUPS, INVENTORY_ITEMS } from '../components/layout/inventoryMenu.js';
 import { SALES_GROUPS, SALES_ITEMS } from '../components/layout/salesMenu.js';
 import { SCHEME_GROUPS, SCHEME_ITEMS } from '../components/layout/schemeMenu.js';
+import { PERFORMANCE_GROUPS, PERFORMANCE_ITEMS } from '../components/layout/performanceMenu.js';
 
 // Products & Items masters: [url kind, menu label]
 export const PRODUCT_ITEMS = [
@@ -146,6 +147,7 @@ export const ACCESS_MODULES = [
   { id: 'inventory', label: 'Inventory', sections: grouped(INVENTORY_GROUPS, INVENTORY_ITEMS) },
   { id: 'sales', label: 'Sales', sections: grouped(SALES_GROUPS, SALES_ITEMS) },
   { id: 'schemes', label: 'Schemes', sections: grouped(SCHEME_GROUPS, SCHEME_ITEMS) },
+  { id: 'performance', label: 'Performance', sections: grouped(PERFORMANCE_GROUPS, PERFORMANCE_ITEMS) },
 ];
 // Kept for older imports: the CRM part of the catalogue
 export const ACCESS_MENU = CRM_SECTIONS;
@@ -159,15 +161,15 @@ export const ALL_ACCESS_IDS = LEAVES.map((l) => l.id);
 // CRM masters: need an explicit grant (as before)
 export const MASTER_IDS = ['stage-master', 'area-master', 'location-master', 'lead-source', 'channel', 'lead-status'];
 // Pages a user without a custom list cannot open: CRM masters and everything in Master, Finance and Inventory
-const GRANT_ONLY = new Set([...MASTER_IDS, ...['master', 'finance', 'inventory', 'sales', 'schemes'].flatMap((id) => moduleIds(ACCESS_MODULES.find((m) => m.id === id)))]);
+const GRANT_ONLY = new Set([...MASTER_IDS, ...['master', 'finance', 'inventory', 'sales', 'schemes', 'performance'].flatMap((id) => moduleIds(ACCESS_MODULES.find((m) => m.id === id)))]);
 /** The pages ticked when an admin first switches a user to a custom list (the role defaults) */
 export const DEFAULT_ACCESS_IDS = ALL_ACCESS_IDS.filter((id) => !GRANT_ONLY.has(id));
-const ADMIN_ONLY_PREFIXES = ['/masters', '/finance', '/inventory', '/sales', '/schemes'];
+const ADMIN_ONLY_PREFIXES = ['/masters', '/finance', '/inventory', '/sales', '/schemes', '/performance'];
 
 export function canAccessId(user, id) {
   if (!user) return false;
   if (user.role === 'ADMIN' || id === 'dashboard') return true;
-  if (!Array.isArray(user.permissions)) return !GRANT_ONLY.has(id) && !id.startsWith('fin-') && !id.startsWith('inv-') && !id.startsWith('sal-') && !id.startsWith('sch-') && !id.startsWith('pm-');
+  if (!Array.isArray(user.permissions)) return !GRANT_ONLY.has(id) && !id.startsWith('fin-') && !id.startsWith('inv-') && !id.startsWith('sal-') && !id.startsWith('sch-') && !id.startsWith('prf-') && !id.startsWith('pm-');
   return user.permissions.includes(id);
 }
 /** The catalogue page a path belongs to (longest matching path), if any */

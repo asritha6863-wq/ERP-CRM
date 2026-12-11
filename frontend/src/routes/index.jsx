@@ -17,6 +17,7 @@ import ModelCatalogPage from '../pages/masters/ModelCatalogPage.jsx';
 import FinancePlaceholderPage from '../pages/finance/FinancePlaceholderPage.jsx';
 import InventoryPlaceholderPage from '../pages/inventory/InventoryPlaceholderPage.jsx';
 import SalesPlaceholderPage from '../pages/sales/SalesPlaceholderPage.jsx';
+import { StaffTargetsPage, BranchTargetsPage, IncentiveSetupPage, StaffIncentivesPage } from '../pages/performance/PerformancePages.jsx';
 import { SchemeDashboardPage, SchemeManagementPage, EnrollmentApprovalsPage, SchemeMasterPage, SchemeAgreementPage, PaymentDuePage, CollectionHistoryPage, AdvanceBookingPage, LifecycleReportPage, SchemePlaceholderPage } from '../pages/schemes/SchemePages.jsx';
 import { SalesDashboardPage, CashCounterPage, RetailPosPage, EstimatesPage } from '../pages/sales/SalesPages.jsx';
 import CustomerDirectoryPage from '../pages/sales/CustomerDirectoryPage.jsx';
@@ -270,7 +271,12 @@ export default function AppRoutes() {
           <Route path="/sales/wholesale-billing" element={<RoleGuard roles={['ADMIN']}><WholesaleBillingPage /></RoleGuard>} />
           <Route path="/sales/sales-history" element={<RoleGuard roles={['ADMIN']}><SalesHistoryPage /></RoleGuard>} />
           <Route path="/sales/estimate-history" element={<RoleGuard roles={['ADMIN']}><EstimateHistoryPage /></RoleGuard>} />
-          <Route path="/schemes" element={<Navigate to="/schemes/scheme-dashboard" replace />} />
+          <Route path="/performance" element={<Navigate to="/performance/staff-targets" replace />} />
+      <Route path="/performance/staff-targets" element={<RoleGuard roles={['ADMIN']}><StaffTargetsPage /></RoleGuard>} />
+      <Route path="/performance/branch-targets" element={<RoleGuard roles={['ADMIN']}><BranchTargetsPage /></RoleGuard>} />
+      <Route path="/performance/incentive-setup" element={<RoleGuard roles={['ADMIN']}><IncentiveSetupPage /></RoleGuard>} />
+      <Route path="/performance/staff-incentives" element={<RoleGuard roles={['ADMIN']}><StaffIncentivesPage /></RoleGuard>} />
+      <Route path="/schemes" element={<Navigate to="/schemes/scheme-dashboard" replace />} />
       <Route path="/schemes/scheme-dashboard" element={<RoleGuard roles={['ADMIN']}><SchemeDashboardPage /></RoleGuard>} />
       <Route path="/schemes/scheme-management" element={<RoleGuard roles={['ADMIN']}><SchemeManagementPage /></RoleGuard>} />
       <Route path="/schemes/enrollment-approvals" element={<RoleGuard roles={['ADMIN']}><EnrollmentApprovalsPage /></RoleGuard>} />

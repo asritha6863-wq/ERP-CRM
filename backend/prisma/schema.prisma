@@ -2938,3 +2938,60 @@ model SchemeBookingRule {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
+
+// ── Performance: targets and incentives ───────────────────
+// A staff or branch goal. Achievement is read from invoiced sales (pre-GST value, net weight, pieces, invoice count) in the period.
+// FIXED: one period from startDate to endDate. RECURRING: the same goal every cycle from startDate; the current cycle is measured.
+model PerfTarget {
+  id          String   @id @default(cuid())
+  kind        String   // STAFF | BRANCH
+  userId      String?
+  branchId    String?
+  metric      String   // SALES_VALUE | SALES_WEIGHT | SALES_QTY | INVOICE_COUNT
+  goal        Decimal  @db.Decimal(16, 3)
+  cycle       String   // MONTHLY | QUARTERLY | YEARLY | CUSTOM
+  targetType  String   @default("FIXED") // FIXED | RECURRING
+  startDate   DateTime @db.Date
+  endDate     DateTime @db.Date
+  notes       String?
+  isActive    Boolean  @default(true)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([kind, isActive])
+}
+
+// Commission rule. For each invoice line the first active rule (lowest priority number) whose scope matches gives the incentive.
+model IncentiveRule {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  scope     String   @default("GLOBAL") // GLOBAL | BRANCH | STAFF | CATEGORY
+  scopeId   String?
+  method    String   // PERCENT | PER_GRAM | PER_PIECE | FORMULA
+  rate      Decimal? @db.Decimal(14, 4)
+  formula   String?  // uses v (line value), w (net weight g), q (pieces)
+  priority  Int      @default(1)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Incentive earned on one invoice by its salesman
+model StaffIncentive {
+  id        String    @id @default(cuid())
+  saleId    String    @unique
+  invoiceNo String
+  date      DateTime  @db.Date
+  userId    String
+  branchId  String
+  salesValue Decimal  @db.Decimal(14, 2)
+  amount    Decimal   @db.Decimal(14, 2)
+  details   Json      // [{ barcode, name, rule, base, amount }]
+  status    String    @default("PENDING") // PENDING | PAID | CANCELLED
+  paidAt    DateTime?
+  paidRef   String?
+  paidById  String?
+  createdAt DateTime  @default(now())
+  @@index([userId, status])
+  @@index([date])
+}
